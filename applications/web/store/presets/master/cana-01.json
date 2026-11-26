@@ -1,0 +1,272 @@
+{
+  "name": "Cana_01",
+  "data": {
+    "paramUi": {
+      "controllers": {
+        "Class": "particle",
+        "Cell Mode": "Velocity",
+        "Mode": "Velocity",
+        "Sensitivity": 0.82,
+        "FadInSpd": 0.02,
+        "FadOutSpd": 0.29,
+        "Time Step": 0.021,
+        "SimSpeed": 1,
+        "PicFlipRatio": 0
+      }
+    },
+    "particleUi": {
+      "controllers": {
+        "P-Count": 1888,
+        "P-Size": 0.004,
+        "P-VeloMax": 1,
+        "P-VeloDamp": 0,
+        "P-Opacity": 1,
+        "P-Color": "FFFFFF"
+      }
+    },
+    "gravityUi": {
+      "controllers": {
+        "G-X": 0,
+        "G-Y": 0
+      }
+    },
+    "collisionUi": {
+      "controllers": {
+        "C-Enabled": true,
+        "C-Repulse": 1.22,
+        "C-GridRez": 8,
+        "C-Bounce": 0.4,
+        "C-Damping": 0.8,
+        "C-RestDens": 23.7
+      }
+    },
+    "boundaryUi": {
+      "controllers": {
+        "B-Mode": "WARP",
+        "B-Scale": 1,
+        "B-Repulse": 0.06,
+        "B-Friction": 0,
+        "B-Bounce": 0
+      }
+    },
+    "pulseModUi": {
+      "modulators": [
+        {
+          "type": "sine",
+          "enabled": false,
+          "frequency": 1,
+          "amplitude": 1,
+          "phase": 0,
+          "waveform": "sine",
+          "min": -1,
+          "max": -1,
+          "targetName": "None",
+          "beatDivision": "2",
+          "frequencyBpm": 60
+        }
+      ]
+    },
+    "inputModUi": {
+      "enabled": true,
+      "sensitivity": 5,
+      "modulators": []
+    },
+    "turbulenceUi": {
+      "controllers": {
+        "T-AfPosition": false,
+        "T-AfScaleF": true,
+        "T-AfScale": true,
+        "T-Strength": 0,
+        "T-Scale": 1.01,
+        "T-Speed": 0,
+        "T-Min Size": 0.003,
+        "T-Max Size": 0.02,
+        "T-Rot": 0,
+        "T-RotSpd": 0,
+        "T-Decay": 0.9399,
+        "T-DirX": 0,
+        "T-DirY": 0,
+        "T-DomWarp": 0,
+        "T-DomWarpSp": 0,
+        "T-Pull Mode": -1,
+        "T-PatternStyle": "spline",
+        "T-SplineLook": "fill",
+        "T-Freq": 2,
+        "T-PhaseSp": -1,
+        "T-Phase": 0.40662999957915874,
+        "T-Symmetry": 0,
+        "T-Blur": 0,
+        "T-OffsetX": 0,
+        "T-OffsetY": 0.01,
+        "T-BiasX Spd": 0,
+        "T-BiasY Spd": 0,
+        "T-Bias Amt": 0.3,
+        "T-Contrast": 0.5,
+        "T-Quantize": 0,
+        "T-SplineFile": "cana.svg"
+      },
+      "splineFile": "cana.svg",
+      "splineSvg": "<svg width=\"800\" height=\"800\" viewBox=\"0 0 800 800\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M763.762 467.459C763.762 467.459 663.164 460.703 563.584 502.784C582.254 480.96 600.533 456.679 617.071 429.789C699.389 295.779 706.782 150.662 706.782 150.662C706.782 150.662 580.693 222.851 498.345 356.86C486.239 376.547 475.952 396.456 466.864 416.13C472.413 383.225 476.058 347.915 476.058 310.936C476.058 139.219 399.987 0 399.987 0C399.987 0 323.947 139.219 323.947 310.939C323.947 347.917 327.595 383.228 333.138 416.122C324.046 396.445 313.734 376.549 301.653 356.861C219.315 222.852 93.2181 150.663 93.2181 150.663C93.2181 150.663 100.618 295.781 182.934 429.791C199.467 456.68 217.748 480.962 236.421 502.785C136.81 460.703 36.2385 467.459 36.2385 467.459C36.2385 467.459 97.0468 543.216 196.972 585.754C235.096 601.98 273.377 610.987 306.185 615.976C290.689 617.122 274.177 619.389 257.361 623.515C184.623 641.3 134.102 685.794 134.102 685.794C134.102 685.794 201.497 701.429 274.255 683.632C321.421 672.08 358.974 649.463 379.726 634.896L362.356 773.865C361.546 780.467 363.373 787.105 367.409 792.118C371.446 797.12 377.249 799.998 383.374 799.998H416.653C422.777 799.998 428.579 797.12 432.619 792.118C436.656 787.105 438.478 780.467 437.671 773.865L420.301 634.907C441.056 649.477 478.606 672.082 525.743 683.632C598.503 701.428 665.897 685.794 665.897 685.794C665.897 685.794 615.374 641.3 542.644 623.515C525.818 619.389 509.306 617.122 493.812 615.976C526.632 610.987 564.912 601.98 603.036 585.754C702.958 543.216 763.762 467.459 763.762 467.459Z\" fill=\"black\"/>\n</svg>\n"
+    },
+    "voronoiUi": {
+      "controllers": {
+        "V-Strength": 0,
+        "V-CellSpeed": 0.2,
+        "V-EdgeWidth": 0.3,
+        "V-Attract": 1,
+        "V-CellCount": 10,
+        "V-Decay": 0.99,
+        "V-Pull Mode": false
+      }
+    },
+    "organicUi": {
+      "controllers": {
+        "O-Behavior": "None",
+        "O-Force": 0.1,
+        "O-Radius": 30,
+        "F-SurfaceT": 0.5,
+        "F-Visco": 0.2,
+        "F-Damp": 0.98,
+        "S-Cohesion": 1,
+        "S-Align": 0.7,
+        "S-Separation": 1.2,
+        "S-MaxSpeed": 0.5,
+        "A-Repulse": 0.8,
+        "A-Attract": 0.5,
+        "A-Threshold": 0.2,
+        "Ch-LinkDist": 0,
+        "Ch-LinkStr": 10,
+        "Ch-Align": 0.5,
+        "Ch-Branch": 2,
+        "Ch-MaxLinks": 10
+      }
+    },
+    "randomizerUi": {
+      "controllers": {
+        "Class": false,
+        "Cell Mode": false,
+        "C-Enabled": false,
+        "T-SplineLook": false,
+        "Enable External": false,
+        "Enable EMU": false,
+        "Mode": false,
+        "Sensitivity": false,
+        "FadInSpd": false,
+        "FadOutSpd": false,
+        "SimSpeed": false,
+        "PicFlipRatio": false,
+        "P-Count": false,
+        "P-Size": false,
+        "P-VeloMax": false,
+        "P-VeloDamp": false,
+        "P-Opacity": false,
+        "P-Color": false,
+        "G-X": false,
+        "G-Y": false,
+        "C-Repulse": false,
+        "C-GridRez": false,
+        "C-Bounce": false,
+        "C-Damping": false,
+        "C-RestDens": false,
+        "B-Mode": false,
+        "B-Scale": false,
+        "B-Repulse": false,
+        "B-Friction": false,
+        "B-Bounce": false,
+        "T-AfPosition": false,
+        "T-AfScaleF": false,
+        "T-AfScale": false,
+        "T-Strength": false,
+        "T-Scale": false,
+        "T-Speed": false,
+        "T-Min Size": false,
+        "T-Max Size": false,
+        "T-Rot": false,
+        "T-RotSpd": false,
+        "T-Decay": false,
+        "T-DirX": false,
+        "T-DirY": false,
+        "T-DomWarp": false,
+        "T-DomWarpSp": false,
+        "T-Pull Mode": false,
+        "T-PatternStyle": false,
+        "T-Freq": false,
+        "T-PhaseSp": false,
+        "T-Phase": false,
+        "T-Symmetry": false,
+        "T-Blur": false,
+        "T-OffsetX": false,
+        "T-OffsetY": false,
+        "T-BiasX Spd": false,
+        "T-BiasY Spd": false,
+        "T-Bias Amt": false,
+        "T-Contrast": false,
+        "T-Quantize": false,
+        "V-Strength": false,
+        "V-CellSpeed": false,
+        "V-EdgeWidth": false,
+        "V-Attract": false,
+        "V-CellCount": false,
+        "V-Decay": false,
+        "V-Pull Mode": false,
+        "O-Behavior": false,
+        "O-Force": false,
+        "O-Radius": false,
+        "F-SurfaceT": false,
+        "F-Visco": false,
+        "F-Damp": false,
+        "S-Cohesion": false,
+        "S-Align": false,
+        "S-Separation": false,
+        "S-MaxSpeed": false,
+        "A-Repulse": false,
+        "A-Attract": false,
+        "A-Threshold": false,
+        "Ch-LinkDist": false,
+        "Ch-LinkStr": false,
+        "Ch-Align": false,
+        "Ch-Branch": false,
+        "Ch-MaxLinks": false,
+        "J-X": false,
+        "J-Y": false,
+        "J-G-Strength": false,
+        "J-T-BiasStrength": false
+      }
+    },
+    "gridUi": {
+      "screen": {
+        "width": 240,
+        "height": 240,
+        "shape": "circular"
+      },
+      "gridSpecs": {
+        "targetCellCount": 341,
+        "gap": 1,
+        "aspectRatio": 1,
+        "scale": 1,
+        "allowCut": 3,
+        "centerOffsetX": 0,
+        "centerOffsetY": 0
+      },
+      "shadow": {
+        "shadowIntensity": 0.17,
+        "shadowThreshold": 0,
+        "blurAmount": 0.23
+      },
+      "flags": {
+        "showGridCells": true,
+        "showIndices": false,
+        "showCellCenters": false,
+        "showBoundary": false
+      },
+      "colors": {
+        "gradientPreset": "c0",
+        "gridBackgroundColor": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

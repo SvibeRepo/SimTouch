@@ -1,4 +1,6 @@
 use crate::config::params::{pattern, Params};
+use super::phase::apply_phase;
+use crate::particles::turbulences::patterns::spline;
 use crate::particles::turbulences::turbulence_manager::{
     bilinear_sample, pattern_value, process_xy, sample_analytic, FIELD_N,
 };
@@ -16,15 +18,14 @@ pub fn sample_force(
     bias_x: f32,
     bias_y: f32,
 ) -> (f32, f32, f32) {
-    let drive = p.turb_affect_position || p.turb_scale_field;
-    let active = drive || p.turb_affect_scale;
+    let active = p.turb_affect_position || p.turb_scale_field || p.turb_affect_scale;
     if !active {
         return (vx, vy, 0.0);
     }
-    // Size-only must not apply T-Decay: that path only writes radii, and decaying
-    // velocity here starved collision/boundary feedback (Gate_02 "restricted" feel).
-    let mut nvx = if drive { vx * p.turb_decay } else { vx };
-    let mut nvy = if drive { vy * p.turb_decay } else { vy };
+    // T-Decay runs for every live turbulence path, including size-only.
+    // JavaScript and C++ both scale velocity here on that path.
+    let mut nvx = vx * p.turb_decay;
+    let mut nvy = vy * p.turb_decay;
     if p.turb_strength.abs() < 0.001 && !p.turb_affect_scale {
         return (nvx, nvy, 0.0);
     }
@@ -43,6 +44,20 @@ pub fn sample_force(
         }
     };
     let n1 = sample(x, y);
+    // Fill's picture is flat, so its slope is only the outline. T-Pull follows
+    // a wide version of that same raw value after phase, so a looping phase
+    // walks the white side the way it does for noise, and flipping T-Pull
+    // still reverses it. Size and scale field keep the crisp sample in `n1`.
+    let fill_pull = p.turb_pattern == pattern::SPLINE;
+    let pull_at = |sx: f32, sy: f32| {
+        if fill_pull {
+            let (px, py, _, _) = process_xy(sx, sy, p, time, rotation, bias_x, bias_y);
+            if let Some(raw) = spline::pull_raw(px, py) {
+                return apply_phase(raw, p, time);
+            }
+        }
+        sample(sx, sy)
+    };
     // Pull follows the gradient, then normalizes it, so a shallow slope shoves
     // as hard as a ring. Classic Drop's folded surface is that slope. Steer
     // only where a ripple is present. Reshape stays off, so the slider does
@@ -55,13 +70,16 @@ pub fn sample_force(
     if p.turb_affect_position && pull_force != 0.0 && on_ripple {
         // Match the JS epsilon so soft grids still produce usable gradients.
         let eps = 0.01;
-        let gx = (sample(x + eps, y) - n1) / eps;
-        let gy = (sample(x, y + eps) - n1) / eps;
+        let here = pull_at(x, y);
+        let gx = (pull_at(x + eps, y) - here) / eps;
+        let gy = (pull_at(x, y + eps) - here) / eps;
         let mag = (gx * gx + gy * gy).sqrt();
         if mag > 1e-5 {
             let mut nx = gx / mag;
             let mut ny = gy / mag;
-            if pull_force < 0.0 && pull_force > -0.5 {
+            // Positive follows the gradient (toward white). Any negative
+            // value pushes away from white. Strength stays |pull|.
+            if pull_force < 0.0 {
                 nx = -nx;
                 ny = -ny;
             }

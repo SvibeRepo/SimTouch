@@ -6,9 +6,9 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.77,
+        "Sensitivity": 0.17,
         "FadInSpd": 0,
-        "FadOutSpd": 0.04,
+        "FadOutSpd": 0.5,
         "Time Step": 0.023,
         "SimSpeed": 1,
         "PicFlipRatio": 0
@@ -16,10 +16,10 @@
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 2142,
+        "P-Count": 1254,
         "P-Size": 0.012,
-        "P-VeloMax": 1,
-        "P-VeloDamp": 0.036,
+        "P-VeloMax": 0.5,
+        "P-VeloDamp": 0.136,
         "P-Opacity": 1,
         "P-Color": "FFFFFF"
       }
@@ -33,20 +33,20 @@
     "collisionUi": {
       "controllers": {
         "C-Enabled": true,
-        "C-Repulse": 0.5,
+        "C-Repulse": 1.3,
         "C-GridRez": 10,
         "C-Bounce": 0.8,
         "C-Damping": 0.98,
-        "C-RestDens": 2
+        "C-RestDens": 20.6
       }
     },
     "boundaryUi": {
       "controllers": {
         "B-Mode": "WARP",
         "B-Scale": 1,
-        "B-Repulse": 0.17,
+        "B-Repulse": 0,
         "B-Friction": 0.2,
-        "B-Bounce": 1
+        "B-Bounce": 0.95
       }
     },
     "pulseModUi": {
@@ -62,7 +62,7 @@
           "max": 0.34,
           "targetName": "T-Phase",
           "beatDivision": "2",
-          "frequencyBpm": 40
+          "frequencyBpm": 85
         }
       ]
     },
@@ -73,14 +73,14 @@
     },
     "turbulenceUi": {
       "controllers": {
-        "T-AfPosition": true,
+        "T-AfPosition": false,
         "T-AfScaleF": false,
         "T-AfScale": true,
-        "T-Strength": 8.48,
+        "T-Strength": 0,
         "T-Scale": 1.67,
         "T-Speed": 0,
-        "T-Min Size": 0.003,
-        "T-Max Size": 0.011,
+        "T-Min Size": 0.005,
+        "T-Max Size": 0.008,
         "T-Rot": 0,
         "T-RotSpd": 0,
         "T-Decay": 0.9972,
@@ -91,9 +91,9 @@
         "T-Pull Mode": 0.9999834136273433,
         "T-PatternStyle": "spline",
         "T-SplineLook": "fill",
-        "T-Freq": 2,
+        "T-Freq": 0,
         "T-PhaseSp": -1,
-        "T-Phase": 0.40144375503025115,
+        "T-Phase": 0.8447018650374752,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,

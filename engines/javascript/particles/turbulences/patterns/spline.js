@@ -1,7 +1,19 @@
 /** Pattern case "spline". Bands, fill, and along a flattened contour. */
 const PI = Math.PI;
-const EDGE = 0.03;
 const STROKE = 0.015;
+// Flat interior. Phase turns 0.5 into the opposite of an empty 0.
+const SOLID = 0.5;
+// Distance samples. Dense enough that a hard edge stays on the curve.
+const GRID_MIN = -4;
+const GRID_MAX = 5;
+const CELLS_PER_UNIT = 64;
+const GRID_N = (GRID_MAX - GRID_MIN) * CELLS_PER_UNIT;
+const GRID_STEP = (GRID_MAX - GRID_MIN) / GRID_N;
+
+function smooth(t) {
+  const c = Math.max(0, Math.min(1, t));
+  return c * c * (3 - 2 * c);
+}
 
 function distToSegment(px, py, ax, ay, bx, by) {
   const abx = bx - ax;
@@ -66,30 +78,35 @@ function filled(x, y, contours) {
   return w !== 0;
 }
 
-function smooth(t) {
-  const c = Math.max(0, Math.min(1, t));
-  return c * c * (3 - 2 * c);
+/** 0.5 deep inside, 0 far outside, one slope between. Not a bands wave. */
+export function fillPullRaw(signed) {
+  const reach = 0.75;
+  const t = Math.max(0, Math.min(1, 0.5 - signed / reach));
+  return 0.5 * smooth(t);
 }
 
-const GRID = 64;
+/** Negative inside a filled contour. */
+export function signedDistance(x, y, field) {
+  const contours = (field && field.splineContours) || [];
+  if (contours.length === 0) return 0;
+  const closed = contours.filter((c) => c.closed);
+  const hit = nearest(x, y, closed.length ? closed : contours);
+  if (!hit) return 0;
+  return filled(x, y, contours) ? -hit.dist : hit.dist;
+}
 
 export function exact(x, y, _centerX, _centerY, freq, field) {
   const mode = field && field.splineMode;
   const contours = (field && field.splineContours) || [];
   if (contours.length === 0) return 0;
-  if (mode === "fill") {
-    if (!filled(x, y, contours)) {
-      const hit = nearest(x, y, contours.filter((c) => c.closed));
-      if (!hit || hit.dist >= EDGE) return 0;
-      return 0.5 * smooth(0.5 - hit.dist / EDGE);
-    }
-    const hit = nearest(x, y, contours.filter((c) => c.closed));
-    const signed = hit ? -hit.dist : -1;
-    return 0.5 * smooth(0.5 - signed / EDGE);
+  if (mode === "fill" || mode === "bands") {
+    if (filled(x, y, contours)) return SOLID;
+    const hit = nearest(x, y, contours);
+    if (!hit || mode === "fill") return 0;
+    return Math.sin(hit.dist * freq * PI * 0.3);
   }
   const hit = nearest(x, y, contours);
   if (!hit) return 0;
-  if (mode === "bands") return Math.sin(hit.dist * freq * PI * 0.3);
   if (mode === "along") {
     if (hit.dist > STROKE) return 0;
     return Math.sin(hit.arc * freq * PI * 0.3);
@@ -97,23 +114,38 @@ export function exact(x, y, _centerX, _centerY, freq, field) {
   return 0;
 }
 
-function sampleGrid(grid, x, y) {
-  if (x < 0 || y < 0 || x > 1 || y > 1) return 0;
-  const u = Math.min(GRID - 1.001, Math.max(0, x * GRID - 0.5));
-  const v = Math.min(GRID - 1.001, Math.max(0, y * GRID - 0.5));
+function samplePair(signedGrid, arcGrid, x, y) {
+  if (x < GRID_MIN || y < GRID_MIN || x > GRID_MAX || y > GRID_MAX) return null;
+  const u = (x - GRID_MIN) / GRID_STEP - 0.5;
+  const v = (y - GRID_MIN) / GRID_STEP - 0.5;
+  if (u < 0 || v < 0 || u > GRID_N - 1 || v > GRID_N - 1) return null;
   const x0 = Math.floor(u);
   const y0 = Math.floor(v);
-  const x1 = Math.min(x0 + 1, GRID - 1);
-  const y1 = Math.min(y0 + 1, GRID - 1);
+  const x1 = Math.min(x0 + 1, GRID_N - 1);
+  const y1 = Math.min(y0 + 1, GRID_N - 1);
   const tx = u - x0;
   const ty = v - y0;
-  const i00 = grid[y0 * GRID + x0];
-  const i10 = grid[y0 * GRID + x1];
-  const i01 = grid[y1 * GRID + x0];
-  const i11 = grid[y1 * GRID + x1];
-  const a = i00 * (1 - tx) + i10 * tx;
-  const b = i01 * (1 - tx) + i11 * tx;
-  return a * (1 - ty) + b * ty;
+  const blend = (grid) => {
+    const i00 = grid[y0 * GRID_N + x0];
+    const i10 = grid[y0 * GRID_N + x1];
+    const i01 = grid[y1 * GRID_N + x0];
+    const i11 = grid[y1 * GRID_N + x1];
+    return (i00 * (1 - tx) + i10 * tx) * (1 - ty) + (i01 * (1 - tx) + i11 * tx) * ty;
+  };
+  return { signed: blend(signedGrid), arc: blend(arcGrid) };
+}
+
+function fromDistance(signed, arc, mode, freq) {
+  if (mode === "fill" || mode === "bands") {
+    if (signed < 0) return SOLID;
+    if (mode === "fill") return 0;
+    return Math.sin(signed * freq * PI * 0.3);
+  }
+  if (mode === "along") {
+    if (Math.abs(signed) > STROKE) return 0;
+    return Math.sin(arc * freq * PI * 0.3);
+  }
+  return 0;
 }
 
 export function value(x, y, centerX, centerY, freq, field) {
@@ -121,22 +153,27 @@ export function value(x, y, centerX, centerY, freq, field) {
   if (contours.length === 0 || !field || field._splineExact) {
     return exact(x, y, centerX, centerY, freq, field);
   }
-  const key = `${field.splineRevision || 0}|${field.splineMode}|${freq}`;
-  if (field._splineKey !== key) {
-    const grid = new Float32Array(GRID * GRID);
-    const probe = {
-      splineMode: field.splineMode,
-      splineContours: contours,
-      _splineExact: true,
-    };
-    for (let j = 0; j < GRID; j++) {
-      const py = (j + 0.5) / GRID;
-      for (let i = 0; i < GRID; i++) {
-        grid[j * GRID + i] = exact((i + 0.5) / GRID, py, 0, 0, freq, probe);
+  const key = `${field.splineRevision || 0}`;
+  if (field._splineKey !== key || !field._splineDist) {
+    const dist = new Float32Array(GRID_N * GRID_N);
+    const arc = new Float32Array(GRID_N * GRID_N);
+    const probe = { splineContours: contours };
+    for (let j = 0; j < GRID_N; j++) {
+      const py = GRID_MIN + (j + 0.5) * GRID_STEP;
+      const row = j * GRID_N;
+      for (let i = 0; i < GRID_N; i++) {
+        const px = GRID_MIN + (i + 0.5) * GRID_STEP;
+        const signed = signedDistance(px, py, probe);
+        dist[row + i] = signed;
+        const hit = nearest(px, py, contours);
+        arc[row + i] = hit ? hit.arc : 0;
       }
     }
-    field._splineGrid = grid;
+    field._splineDist = dist;
+    field._splineArc = arc;
     field._splineKey = key;
   }
-  return sampleGrid(field._splineGrid, x, y);
+  const hit = samplePair(field._splineDist, field._splineArc, x, y);
+  if (!hit) return exact(x, y, centerX, centerY, freq, field);
+  return fromDistance(hit.signed, hit.arc, field.splineMode, freq);
 }

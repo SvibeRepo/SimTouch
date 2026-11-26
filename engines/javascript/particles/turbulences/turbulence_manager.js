@@ -19,7 +19,8 @@ import { value as voronoiPattern } from "./patterns/voronoi.js";
 import { value as fractal } from "./patterns/fractal.js";
 import { value as vortex } from "./patterns/vortex.js";
 import { value as bubbles } from "./patterns/bubbles.js";
-import { value as spline } from "./patterns/spline.js";
+import { fillPullRaw, signedDistance, value as spline } from "./patterns/spline.js";
+//import { value as spline } from "./patterns/spline.js"
 
 const patternFns = {
   checkerboard,
@@ -475,6 +476,14 @@ export class TurbulenceField {
     return phase(this, noise, time);
   }
 
+  /** Phased fill slope. A half turn of phase flips it, the same as flipping T-Pull. */
+  fillPullSample(x, y, time = this.time) {
+    if (this.splineMode !== "fill") return null;
+    const { nx, ny } = this._getCorrectedNoiseCoordinates(x, y);
+    const [px, py] = this.processCoordinates(nx, ny, time);
+    return this.applyPhase(fillPullRaw(signedDistance(px, py, this)), time);
+  }
+
   // Completely redesigned noise2D function that supports geometric patterns
   noise2D(x, y, time = this.time, applyBlur = false) {
     try {
@@ -916,10 +925,10 @@ export class TurbulenceField {
     let moveDir;
     if (this.pullFactor > 0) {
       moveDir = "TOWARD white (gradient direction)";
-    } else if (this.pullFactor > -0.5) {
+    } else if (this.pullFactor < 0) {
       moveDir = "AWAY from white (opposite gradient)";
     } else {
-      moveDir = "TOWARD white (gradient direction)";
+      moveDir = "Neutral (0)";
     }
 
     if (this.db) console.log(`Particle movement: ${moveDir}`);

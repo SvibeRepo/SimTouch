@@ -6,20 +6,20 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.97,
-        "FadInSpd": 0.04,
-        "FadOutSpd": 0.02,
+        "Sensitivity": 0.26,
+        "FadInSpd": 0.05,
+        "FadOutSpd": 0,
         "Time Step": 0.023,
         "SimSpeed": 1,
-        "PicFlipRatio": 0.33
+        "PicFlipRatio": 0
       }
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 2396,
-        "P-Size": 0.012,
-        "P-VeloMax": 1,
-        "P-VeloDamp": 0.105,
+        "P-Count": 1508,
+        "P-Size": 0.013,
+        "P-VeloMax": 0.04,
+        "P-VeloDamp": 0,
         "P-Opacity": 1,
         "P-Color": "FFFFFF"
       }
@@ -33,11 +33,11 @@
     "collisionUi": {
       "controllers": {
         "C-Enabled": true,
-        "C-Repulse": 1.06,
+        "C-Repulse": 0.1,
         "C-GridRez": 8,
-        "C-Bounce": 1,
-        "C-Damping": 0.85,
-        "C-RestDens": 0
+        "C-Bounce": 0,
+        "C-Damping": 0.8,
+        "C-RestDens": 24
       }
     },
     "boundaryUi": {
@@ -46,7 +46,7 @@
         "B-Scale": 1,
         "B-Repulse": 0,
         "B-Friction": 1,
-        "B-Bounce": 1
+        "B-Bounce": 0
       }
     },
     "pulseModUi": {
@@ -73,14 +73,14 @@
     },
     "turbulenceUi": {
       "controllers": {
-        "T-AfPosition": true,
-        "T-AfScaleF": true,
+        "T-AfPosition": false,
+        "T-AfScaleF": false,
         "T-AfScale": true,
-        "T-Strength": 1.82,
+        "T-Strength": 1.04,
         "T-Scale": 1.54,
         "T-Speed": 0,
         "T-Min Size": 0.005,
-        "T-Max Size": 0.013,
+        "T-Max Size": 0.01,
         "T-Rot": 0,
         "T-RotSpd": 0,
         "T-Decay": 1,
@@ -88,12 +88,12 @@
         "T-DirY": 0,
         "T-DomWarp": 0,
         "T-DomWarpSp": 0,
-        "T-Pull Mode": -1,
+        "T-Pull Mode": 1,
         "T-PatternStyle": "spline",
         "T-SplineLook": "fill",
         "T-Freq": 2,
         "T-PhaseSp": -1,
-        "T-Phase": 0.7430536771808488,
+        "T-Phase": 0.3800968259123679,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,
@@ -103,10 +103,10 @@
         "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
-        "T-SplineFile": "heart.svg"
+        "T-SplineFile": "heart2.svg"
       },
-      "splineFile": "heart.svg",
-      "splineSvg": "<svg width=\"400\" height=\"398\" viewBox=\"0 0 400 398\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M400 120.92C400 54.2496 353.043 0 295.34 0C254.591 0 219.234 27.0378 201.947 66.3798C201.216 68.0433 198.769 68.0429 198.038 66.3792C180.765 27.0375 145.401 0 104.672 0C46.9447 0 0 54.2496 0 120.92C0 134.984 2.09087 148.472 5.93794 161.044C10.315 175.353 16.9499 188.424 25.3612 199.697C28.9477 204.521 34.1429 211.497 38.3482 215.612L196.695 396.299C197.677 397.436 198.957 398 200.249 398C201.553 398 202.841 397.436 203.831 396.299C204.821 395.162 369.405 206.271 369.405 206.271L374.665 199.697C385.395 187.273 388.54 178.743 393.81 161.913C397.811 149.11 400 135.302 400 120.92Z\" fill=\"white\"/>\n</svg>\n"
+      "splineFile": "heart2.svg",
+      "splineSvg": "<svg width=\"800\" height=\"800\" viewBox=\"0 0 800 800\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\">\n<path d=\"M368.74 720.456C351.656 701.31 308.994 663.986 273.937 637.512C170.069 559.072 155.932 547.72 113.759 508.888C36.0109 437.296 2.99263 365.372 3.10674 267.846C3.16131 220.238 6.40596 201.896 19.7381 173.834C42.3588 126.224 75.6773 90.8464 118.276 69.208C148.448 53.8839 163.327 47.0746 213.711 46.7955C266.416 46.5041 277.51 52.6498 308.514 69.6817C346.25 90.4123 385.09 134.719 393.12 166.192L398.079 185.63L410.307 158.859C479.412 7.57447 700.042 9.83803 776.821 162.618C801.178 211.085 803.852 314.572 782.255 372.867C754.08 448.909 701.163 506.882 578.835 595.721C498.611 653.983 407.815 742.134 401.496 754.515C394.158 768.889 401.145 756.769 368.74 720.456Z\" fill=\"#FF0000\"/>\n</svg>\n"
     },
     "voronoiUi": {
       "controllers": {

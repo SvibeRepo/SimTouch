@@ -191,6 +191,10 @@ cpp/src/
 
 **LOCKED winner:** Keep current force path. Classic Drop `onRipple` (`pattern > 0.08`) gates pullForce on C++ to match JS/Rust. Bias second-step fixture stays GOALS queue.
 
+**T-Decay on size-only (2026-11-24):** when only particle size is on, velocity still scales by `turbDecay`. JavaScript and C++ already did. Rust matched them: a radius write and the decay are the same step. Position-off and scale-field-off do not skip the multiply.
+
+**T-Pull (2026-11-24):** slider stays `[-1, 1]`. Positive follows the gradient (toward white). Any negative value pushes away from white, including below `-0.5`. Zero applies no shove. Strength is `|pull| * turbStrength`. JavaScript and Rust. C++ still folds back toward white at or below `-0.5`.
+
 **Lock:** LOCKED — executed with §4 (see Turbulence sample/force pass status).
 
 ---

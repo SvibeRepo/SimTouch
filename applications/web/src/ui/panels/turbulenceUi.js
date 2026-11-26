@@ -837,9 +837,11 @@ export class TurbulenceUi extends BaseUi {
     const content = splineFolder.domElement.querySelector(".children");
     const canvas = document.createElement("canvas");
     canvas.className = "spline-preview-canvas";
-    canvas.width = 48;
-    canvas.height = 48;
+    canvas.width = 180;
+    canvas.height = 180;
     canvas.style.width = "100%";
+    canvas.style.height = "auto";
+    canvas.style.imageRendering = "auto";
     canvas.style.display = "block";
     canvas.style.marginBottom = "8px";
     this.splinePreviewCanvas = canvas;
@@ -1178,7 +1180,12 @@ export class TurbulenceUi extends BaseUi {
     if (!canvas || !field?.noise2D) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const { width, height } = canvas;
+    const width = 160;
+    const height = 160;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
     const image = ctx.createImageData(width, height);
     const data = image.data;
     for (let y = 0; y < height; y++) {

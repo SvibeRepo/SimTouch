@@ -33,56 +33,30 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         onRipple = field.calculatePattern(patternName, px, py, cx, cy) > 0.08;
       }
 
-      if (field.affectPosition && onRipple) {
-        if (pullForce > 0) {
-          // PULL MODE: Move toward noise peaks (positive pullForce)
-          // Sample additional points to calculate gradient
-          const epsilon = 0.01;  // Small sampling distance
-          const nx = field.noise2D(x + epsilon, y, field.time, true);
-          const ny = field.noise2D(x, y + epsilon, field.time, true);
-
-          // Calculate approximate gradient (direction toward higher values)
-          const gradX = (nx - n1) / epsilon;
-          const gradY = (ny - n1) / epsilon;
-
-          // Calculate gradient magnitude and normalize
-          const gradMag = Math.sqrt(gradX * gradX + gradY * gradY);
-          if (gradMag > 0.001) {
-            const normalizedGradX = gradX / gradMag;
-            const normalizedGradY = gradY / gradMag;
-
-            const pullStrength = pullForce * field.strength;
-            newVx += normalizedGradX * pullStrength * dt;
-            newVy += normalizedGradY * pullStrength * dt;
-          }
-        } else if (pullForce < 0) {
-          // PUSH MODE: Particles are pushed by the noise field values
-          const epsilon = 0.01;  // Small sampling distance
-          const nx = field.noise2D(x + epsilon, y, field.time, true);
-          const ny = field.noise2D(x, y + epsilon, field.time, true);
-
-          const gradX = (nx - n1) / epsilon;
-          const gradY = (ny - n1) / epsilon;
-
-          const gradMag = Math.sqrt(gradX * gradX + gradY * gradY);
-          if (gradMag > 0.001) {
-            // Mild negative: push away from white. Stronger negative: pull toward white.
-            let normalizedGradX, normalizedGradY;
-
-            if (pullForce > -0.5) {
-              normalizedGradX = -gradX / gradMag;
-              normalizedGradY = -gradY / gradMag;
-            } else {
-              normalizedGradX = gradX / gradMag;
-              normalizedGradY = gradY / gradMag;
-            }
-
-            const pushStrength = Math.abs(pullForce) * field.strength;
-            newVx += normalizedGradX * pushStrength * dt;
-            newVy += normalizedGradY * pushStrength * dt;
-          }
+      if (field.affectPosition && onRipple && pullForce !== 0) {
+        // Positive: toward white. Negative: away from white.
+        // Strength is |pull| * T-Strength. Zero applies no shove.
+        // Fill is a flat disk, so its picture has no slope except the outline.
+        // T-Pull follows the distance to the shape instead, the same reach a
+        // noise slope has across the field. The picture stays the crisp fill.
+        const useFill = patternName === "spline" && field.splineMode === "fill"
+          && typeof field.fillPullSample === "function";
+        const at = (sx, sy) => useFill
+          ? field.fillPullSample(sx, sy, field.time)
+          : field.noise2D(sx, sy, field.time, true);
+        const epsilon = 0.01;
+        const here = at(x, y);
+        const nx = at(x + epsilon, y);
+        const ny = at(x, y + epsilon);
+        const gradX = (nx - here) / epsilon;
+        const gradY = (ny - here) / epsilon;
+        const gradMag = Math.sqrt(gradX * gradX + gradY * gradY);
+        if (gradMag > 0.001) {
+          const sign = pullForce > 0 ? 1 : -1;
+          const pullStrength = Math.abs(pullForce) * field.strength;
+          newVx += (sign * gradX / gradMag) * pullStrength * dt;
+          newVy += (sign * gradY / gradMag) * pullStrength * dt;
         }
-        // At pullFactor = 0, no additional forces are applied
       }
 
       // Apply velocity scaling if enabled - works the same in either mode

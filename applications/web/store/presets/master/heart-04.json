@@ -6,9 +6,9 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.94,
-        "FadInSpd": 0.03,
-        "FadOutSpd": 0.05,
+        "Sensitivity": 0.46,
+        "FadInSpd": 0.01,
+        "FadOutSpd": 0.1,
         "Time Step": 0.016666666666666666,
         "SimSpeed": 1,
         "PicFlipRatio": 0
@@ -37,14 +37,14 @@
         "C-GridRez": 8,
         "C-Bounce": 0.8,
         "C-Damping": 1,
-        "C-RestDens": 24.6
+        "C-RestDens": 26.2
       }
     },
     "boundaryUi": {
       "controllers": {
         "B-Mode": "BOUNCE",
         "B-Scale": 1,
-        "B-Repulse": 0.22,
+        "B-Repulse": 0,
         "B-Friction": 0.05,
         "B-Bounce": 0.8
       }
@@ -89,11 +89,11 @@
         "T-AfPosition": true,
         "T-AfScaleF": false,
         "T-AfScale": true,
-        "T-Strength": 9.8,
-        "T-Scale": 1.54,
+        "T-Strength": 0.97,
+        "T-Scale": 1.184803056430501,
         "T-Speed": 0,
-        "T-Min Size": 0.004,
-        "T-Max Size": 0.008,
+        "T-Min Size": 0.003,
+        "T-Max Size": 0.011,
         "T-Rot": 0,
         "T-RotSpd": 0,
         "T-Decay": 0.9,
@@ -106,7 +106,7 @@
         "T-SplineLook": "fill",
         "T-Freq": 0.2645084382826479,
         "T-PhaseSp": -1,
-        "T-Phase": 0.397813684849198,
+        "T-Phase": 0.5182407703247544,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,

@@ -200,6 +200,99 @@ mod tests {
     use super::*;
 
     #[test]
+    fn spline_position_pull_matches_circles_order() {
+        use crate::particles::turbulences::patterns::spline;
+        let mut p = Params::default();
+        p.turb_freq = 2.0;
+        p.turb_speed = 0.0;
+        p.turb_phase_speed = 0.0;
+        p.turb_scale = 3.0;
+        p.turb_offset_x = 0.0;
+        p.turb_offset_y = 0.0;
+        p.turb_blur = 0.0;
+        p.turb_contrast = 0.0;
+        p.turb_separation = 0.0;
+        p.turb_pull = 1.0;
+        p.turb_strength = 4.0;
+        p.turb_decay = 1.0;
+        p.turb_affect_position = true;
+        p.turb_affect_scale = false;
+        p.turb_scale_field = false;
+        p.turb_center_x = 0.5;
+        p.turb_center_y = 0.5;
+        // Square 0.2..0.8. Bands, same distance sine as circles.
+        spline::set_buffer(&[
+            0.0, 1.0, 4.0, 1.0, 0.2, 0.2, 0.8, 0.2, 0.8, 0.8, 0.2, 0.8,
+        ]);
+        let mut spline_fast = 0.0_f32;
+        let mut circle_fast = 0.0_f32;
+        p.turb_pattern = pattern::SPLINE;
+        for i in 1..8 {
+            for j in 1..8 {
+                let x = i as f32 / 8.0;
+                let y = j as f32 / 8.0;
+                let (vx, vy, _) = sample_force(&[], x, y, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+                spline_fast = spline_fast.max((vx * vx + vy * vy).sqrt());
+            }
+        }
+        p.turb_pattern = pattern::CIRCLES;
+        for i in 1..8 {
+            for j in 1..8 {
+                let x = i as f32 / 8.0;
+                let y = j as f32 / 8.0;
+                let (vx, vy, _) = sample_force(&[], x, y, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+                circle_fast = circle_fast.max((vx * vx + vy * vy).sqrt());
+            }
+        }
+        assert!(
+            spline_fast > 1.0 && circle_fast > 1.0,
+            "position pull spline {spline_fast} circles {circle_fast}"
+        );
+    }
+
+    #[test]
+    fn fill_pull_reaches_outside_the_outline_and_reverses() {
+        use crate::particles::turbulences::patterns::spline;
+        let mut p = Params::default();
+        p.turb_pattern = pattern::SPLINE;
+        p.turb_scale = 1.0;
+        p.turb_offset_x = 0.0;
+        p.turb_offset_y = 0.0;
+        p.turb_freq = 2.0;
+        p.turb_speed = 0.0;
+        p.turb_phase_speed = 0.0;
+        p.turb_blur = 0.0;
+        p.turb_pull = 1.0;
+        p.turb_strength = 1.0;
+        p.turb_decay = 1.0;
+        p.turb_affect_position = true;
+        p.turb_affect_scale = false;
+        p.turb_scale_field = false;
+        p.turb_center_x = 0.5;
+        p.turb_center_y = 0.5;
+        // mode 1 = fill. Square from y=0.2. Point sits below it, off the crisp edge.
+        spline::set_buffer(&[
+            1.0, 1.0, 4.0, 1.0, 0.2, 0.2, 0.8, 0.2, 0.8, 0.8, 0.2, 0.8,
+        ]);
+        p.turb_phase = 0.0;
+        let (_vx, toward, _) = sample_force(&[], 0.5, 0.0, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+        p.turb_pull = -1.0;
+        let (_vx, away, _) = sample_force(&[], 0.5, 0.0, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+        assert!(
+            toward * away < 0.0 && toward.abs() > 0.2 && away.abs() > 0.2,
+            "T-Pull should reverse the shove, toward={toward} away={away}"
+        );
+        // Half a turn of phase flips the field, same as flipping T-Pull.
+        p.turb_pull = 1.0;
+        p.turb_phase = 0.5;
+        let (_vx, phased, _) = sample_force(&[], 0.5, 0.0, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+        assert!(
+            toward * phased < 0.0 && phased.abs() > 0.2,
+            "phase loop should reverse like T-Pull, toward={toward} phased={phased}"
+        );
+    }
+
+    #[test]
     fn spline_index_is_15_and_empty_store_returns_0_without_changing_checkerboard() {
         use crate::particles::turbulences::patterns::spline;
         let mut p = Params::default();
@@ -546,6 +639,13 @@ mod tests {
         assert!(
             same_way < 0.0,
             "negative T-Pull should reverse the shove, dot {same_way}"
+        );
+        p.turb_pull = -1.0;
+        let (cx, cy, _) = sample_force(&[], site.0, site.1, 0.0, 0.0, dt, &p, 0.0, 0.0, 0.0, 0.0);
+        let full_neg = ax * cx + ay * cy;
+        assert!(
+            full_neg < 0.0,
+            "T-Pull -1 should still push away from white, dot {full_neg}"
         );
     }
 

@@ -681,7 +681,7 @@ mod tests {
     }
 
     #[test]
-    fn size_only_turbulence_does_not_decay_velocity() {
+    fn size_only_turbulence_decays_velocity() {
         let mut ps = quiet(1);
         ps.params.turb_affect_scale = true;
         ps.params.turb_affect_position = false;
@@ -699,8 +699,8 @@ mod tests {
         ps.vy[0] = 0.0;
         ps.step(1.0 / 60.0);
         assert!(
-            (ps.vx[0] - 0.5).abs() < 1e-4,
-            "Size-only must leave velocity alone, got vx={}",
+            (ps.vx[0] - 0.495).abs() < 1e-4,
+            "Size-only must apply T-Decay, got vx={}",
             ps.vx[0]
         );
     }
