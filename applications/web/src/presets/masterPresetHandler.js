@@ -142,6 +142,8 @@ export class MasterPresetHandler extends PresetBaseHandler {
           success = false;
         }
 
+        this.applyStoredGridTheme(defaultState);
+
         if (success) {
           this.selectedPreset = "Default";
           if (this.db) console.log(`Successfully applied master preset: ${presetName}`);
@@ -204,12 +206,20 @@ export class MasterPresetHandler extends PresetBaseHandler {
       }
     }
 
+    this.applyStoredGridTheme(preset);
+
     if (allSuccess) {
       this.selectedPreset = presetName;
       if (this.db) console.log(`Successfully applied master preset: ${presetName}`);
     }
 
     return allSuccess;
+  }
+
+  applyStoredGridTheme(preset) {
+    const theme = preset?.gridUi?.colors?.gradientPreset;
+    if (typeof theme !== "string" || !theme) return;
+    this.uiComponents.gridUi?.applyStoredTheme?.(theme);
   }
 
   captureData() {

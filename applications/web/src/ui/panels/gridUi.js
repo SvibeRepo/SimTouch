@@ -96,10 +96,9 @@ export class GridUi extends BaseUi {
     const presetOptions = gradient.getPresetOptions();
 
     this.themeController = this.appearanceGui
-      .add({ theme: gradient.getCurrentPreset() }, "theme", presetOptions)
+      .add(this.uiGridParams.colors, "gradientPreset", presetOptions)
       .name("Theme")
       .onChange((presetName) => {
-        // Emit event to update central state
         eventBus.emit('gridChanged', { paramPath: 'colors.gradientPreset', value: presetName });
       });
     this.themeController.domElement.classList.add("full-width");
@@ -431,13 +430,14 @@ export class GridUi extends BaseUi {
     if (newGridParams.renderSize) {
       Object.assign(this.uiGridParams.renderSize, newGridParams.renderSize);
     }
-    if (newGridParams.colors) {
+      if (newGridParams.colors) {
       Object.assign(this.uiGridParams.colors, newGridParams.colors);
       if (Array.isArray(newGridParams.colors.gridBackgroundColor)) {
         this.uiGridParams.colors.gridBackgroundColor = newGridParams.colors.gridBackgroundColor.slice(0, 3);
       }
       this.syncBackgroundSwatch();
       this.backgroundColorController?.updateDisplay();
+      this.themeController?.updateDisplay();
     }
     // --- END REFACTOR ---
 
@@ -509,24 +509,29 @@ export class GridUi extends BaseUi {
         Object.assign(this.uiGridParams.flags, presetData.flags);
       }
       if (presetData.colors) {
-        if (presetData.colors.gradientPreset) {
-          this.uiGridParams.colors.gradientPreset = presetData.colors.gradientPreset;
-        }
         const savedBackground = presetData.colors.gridBackgroundColor;
         this.uiGridParams.colors.gridBackgroundColor = Array.isArray(savedBackground) && savedBackground.length >= 3
           ? [savedBackground[0], savedBackground[1], savedBackground[2]]
           : [0, 0, 0];
       }
 
+      const savedTheme = presetData.colors?.gradientPreset;
+      const themeApplied = typeof savedTheme === "string" && savedTheme
+        ? this.applyStoredTheme(savedTheme, { emit: false })
+        : false;
+
       // Refresh displays of all controllers/buttons
       this.updateControllerDisplays();
 
-      // Emit events to notify main simulation of the changes
+      // Emit events to notify main simulation of the changes.
+      // A missing or unknown theme leaves the current palette in place.
       eventBus.emit('gridChanged', { paramPath: 'screen', value: this.uiGridParams.screen });
       eventBus.emit('gridChanged', { paramPath: 'gridSpecs', value: this.uiGridParams.gridSpecs });
       eventBus.emit('gridChanged', { paramPath: 'shadow', value: this.uiGridParams.shadow });
       eventBus.emit('gridChanged', { paramPath: 'flags', value: this.uiGridParams.flags });
-      eventBus.emit('gridChanged', { paramPath: 'colors.gradientPreset', value: this.uiGridParams.colors.gradientPreset });
+      if (themeApplied) {
+        eventBus.emit('gridChanged', { paramPath: 'colors.gradientPreset', value: this.uiGridParams.colors.gradientPreset });
+      }
       eventBus.emit('gridChanged', { paramPath: 'colors.gridBackgroundColor', value: this.uiGridParams.colors.gridBackgroundColor });
 
       return true;
@@ -539,6 +544,18 @@ export class GridUi extends BaseUi {
   syncBackgroundSwatch() {
     if (!this.backgroundColorUi) return;
     this.backgroundColorUi.color = rgbToHex(this.uiGridParams.colors.gridBackgroundColor);
+  }
+
+  /** Apply a stored theme id (c0–c10). Unknown or empty names leave the current theme. */
+  applyStoredTheme(presetName, { emit = true } = {}) {
+    const names = this.main?.gridGenRenderer?.gradient?.getPresetNames?.() || [];
+    if (typeof presetName !== "string" || !names.includes(presetName)) return false;
+    this.uiGridParams.colors.gradientPreset = presetName;
+    this.themeController?.updateDisplay();
+    if (emit) {
+      eventBus.emit('gridChanged', { paramPath: 'colors.gradientPreset', value: presetName });
+    }
+    return true;
   }
 }
 
