@@ -1,3 +1,7 @@
+.gui-titleless > .title {
+  display: none;
+}
+
 .slider-cellCount-container {
   display: flex;
   flex-wrap: nowrap;

@@ -360,13 +360,47 @@ function parseLineContours(d, evenodd) {
   return contours;
 }
 
+function attrNumber(attrs, name) {
+  const raw = (attrs.match(new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, "i")) || [])[1];
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : 0;
+}
+
+function sampleOval(cx, cy, rx, ry, vb, evenodd) {
+  const points = [];
+  const steps = 48;
+  for (let i = 0; i < steps; i++) {
+    const angle = (i / steps) * Math.PI * 2;
+    points.push(normalizePoint(cx + Math.cos(angle) * rx, cy + Math.sin(angle) * ry, vb));
+  }
+  return { closed: true, evenodd, points };
+}
+
 function lineContoursFromSvg(svgText) {
-  if (/<(circle|ellipse|polygon|polyline|rect)\b/i.test(svgText)) return null;
+  if (/<(polygon|polyline|rect)\b/i.test(svgText)) return null;
   const paths = [...svgText.matchAll(/<path\b([^>]*)\/?>/gi)];
-  if (!paths.length) return null;
+  const ovals = [...svgText.matchAll(/<(circle|ellipse)\b([^>]*)\/?>/gi)];
+  if (!paths.length && !ovals.length) return null;
   const vb = parseViewBox(svgText, "");
   const evenoddFile = /fill-rule\s*=\s*["']evenodd["']/i.test(svgText);
   const contours = [];
+  for (const match of ovals) {
+    const tag = match[1].toLowerCase();
+    const attrs = match[2];
+    const evenodd = evenoddFile || /fill-rule\s*=\s*["']evenodd["']/i.test(attrs);
+    const cx = attrNumber(attrs, "cx");
+    const cy = attrNumber(attrs, "cy");
+    if (tag === "circle") {
+      const radius = attrNumber(attrs, "r");
+      if (!(radius > 0)) continue;
+      contours.push(sampleOval(cx, cy, radius, radius, vb, evenodd));
+      continue;
+    }
+    const rx = attrNumber(attrs, "rx");
+    const ry = attrNumber(attrs, "ry");
+    if (!(rx > 0) || !(ry > 0)) continue;
+    contours.push(sampleOval(cx, cy, rx, ry, vb, evenodd));
+  }
   for (const match of paths) {
     const attrs = match[1];
     const d = (attrs.match(/\bd\s*=\s*["']([^"']*)["']/i) || [])[1];
@@ -385,13 +419,18 @@ function lineContoursFromSvg(svgText) {
   return contours;
 }
 
+function withoutDefs(svgText) {
+  return String(svgText).replace(/<defs\b[^>]*>[\s\S]*?<\/defs>/gi, "");
+}
+
 export function flattenSvg(svgText) {
-  const lines = lineContoursFromSvg(svgText);
+  const body = withoutDefs(svgText);
+  const lines = lineContoursFromSvg(body);
   if (lines && lines.length) return lines;
   if (typeof globalThis.DOMParser === "function") {
-    return flattenWithDom(svgText);
+    return flattenWithDom(body);
   }
-  return tagScan(svgText);
+  return tagScan(body);
 }
 
 export async function loadSplineList(origin = presetFlags.storeOrigin) {
@@ -400,6 +439,51 @@ export async function loadSplineList(origin = presetFlags.storeOrigin) {
   const names = await response.json();
   if (!Array.isArray(names)) throw new Error("spline list was not an array");
   return names.filter((name) => SVG_NAME.test(name));
+}
+
+export function normalizeContours(contours) {
+  if (!Array.isArray(contours)) return [];
+  const out = [];
+  for (const contour of contours) {
+    const points = [];
+    for (const point of contour.points || []) {
+      const x = Array.isArray(point) ? point[0] : point.x;
+      const y = Array.isArray(point) ? point[1] : point.y;
+      if (Number.isFinite(x) && Number.isFinite(y)) points.push({ x, y });
+    }
+    if (points.length >= 2) {
+      out.push({ closed: !!contour.closed, evenodd: !!contour.evenodd, points });
+    }
+  }
+  return out;
+}
+
+export function contourDocument(source, contours) {
+  return {
+    source,
+    contours: normalizeContours(contours).map((contour) => ({
+      closed: contour.closed,
+      evenodd: contour.evenodd,
+      points: contour.points.map((point) => [point.x, point.y]),
+    })),
+  };
+}
+
+export function splineStem(name) {
+  return String(name || "").replace(/\.svg$/i, "");
+}
+
+export async function loadSplineContours(origin, name) {
+  const stem = splineStem(name);
+  const response = await fetch(`${origin}/splines/contours/${encodeURIComponent(stem)}.json`);
+  if (!response.ok) throw new Error(`spline contours ${response.status}`);
+  const body = await response.json();
+  return normalizeContours(body && body.contours);
+}
+
+export function splineThumbnailUrl(origin, name) {
+  const stem = splineStem(name);
+  return `${origin}/splines/thumbnails/${encodeURIComponent(stem)}.png`;
 }
 
 export async function loadSplineFile(origin, name) {

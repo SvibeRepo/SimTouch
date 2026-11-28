@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { exact, value as sampled } from "./spline.js";
+import { readFileSync } from "node:fs";
+import { flattenSvg } from "../../../../../applications/web/src/splines/spline_loader.js";
+import { exact, signedDistance, SPLINE_GRID, value as sampled } from "./spline.js";
 
 const value = exact;
 
@@ -47,6 +49,38 @@ test("bands continue outside the unit square the way circles do", () => {
   assert.ok(Math.abs(want) > 0.1, `expected a live ring, got ${want}`);
   const got = sampled(1.7, 0.5, 0.5, 0.5, 2, f);
   assert.ok(Math.abs(got - want) < 0.02, `${got} vs ${want}`);
+});
+
+test("sampled square signs match the exact field at every cell center", () => {
+  const f = field("bands");
+  sampled(0.5, 0.5, 0.5, 0.5, 2, f);
+  const { min, n, step } = SPLINE_GRID;
+  const dist = f._splineDist;
+  assert.ok(dist[Math.floor(n / 2) * n + Math.floor(n / 2)] < 0);
+  for (let j = 0; j < n; j++) {
+    const y = min + (j + 0.5) * step;
+    const row = j * n;
+    for (let i = 0; i < n; i++) {
+      const x = min + (i + 0.5) * step;
+      const want = signedDistance(x, y, f);
+      const got = dist[row + i];
+      if (want === 0) continue;
+      assert.ok((want < 0) === (got < 0), `sign at ${x},${y}: ${got} vs ${want}`);
+    }
+  }
+  assert.ok(signedDistance(0.1, 0.1, f) > 0);
+  assert.ok(dist.length === n * n);
+});
+
+test("batman distance field builds within 100 ms", () => {
+  const svg = readFileSync(new URL("../../../../../applications/web/store/splines/batman.svg", import.meta.url), "utf8");
+  const contours = flattenSvg(svg);
+  assert.ok(contours.length > 0);
+  const f = { splineMode: "bands", splineContours: contours, splineRevision: 1 };
+  const start = performance.now();
+  sampled(0.5, 0.5, 0.5, 0.5, 2, f);
+  const elapsed = performance.now() - start;
+  assert.ok(elapsed < 100, `batman rebuild took ${elapsed.toFixed(1)} ms`);
 });
 
 test("empty contours and an unknown look return 0", () => {

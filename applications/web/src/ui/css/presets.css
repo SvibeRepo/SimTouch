@@ -55,20 +55,7 @@
 }
 
 .preset-select {
-  width: calc(100% - 10px) !important;
-  flex: 2;
-  padding: 3px !important;
-  margin: 0 4px;
-  border: 1px solid #000000;
-  /* border-radius: 0px !important; */
-  background-color: #000000;
-  text-align: center !important;
-  font-size: 10px;
-  color: #ffbb00;
   scrollbar-width: thin;
-  /* scrollbar-color: #555 #333; */
-  padding: 3px !important;
-
 }
 
 .preset-select::-webkit-scrollbar {
@@ -82,10 +69,6 @@
 .preset-select::-webkit-scrollbar-thumb {
   background: #555; /* Lighter grey for the thumb */
   border-radius: 4px;
-}
-
-.preset-select option {
-  background-color: #1d1d1d !important;
 }
 
 /* Common UI component styles */
@@ -110,4 +93,22 @@
   align-items: center;
   margin: 8px;
   gap: 5px;
+}
+
+.spline-file-row {
+  margin: 8px 0;
+}
+
+.lil-gui .spline-file-row > .controller {
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 8px;
+  padding: 0;
+}
+
+.lil-gui .spline-file-row > .preset-control-button {
+  flex: 0 0 auto;
+  width: auto;
+  margin-right: 8px;
+  padding: 0 10px;
 }

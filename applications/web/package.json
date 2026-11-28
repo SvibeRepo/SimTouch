@@ -10,7 +10,8 @@
     "store": "node src/com/store/storeServer.js",
     "client": "node scripts/link-javascript-core.mjs && live-server src --port=8080 --no-browser",
     "dev": "npm run start",
-    "build:core": "node scripts/build-core.mjs"
+    "build:core": "node scripts/build-core.mjs",
+    "bake:splines": "node scripts/bake-splines.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",

@@ -191,28 +191,194 @@ pub fn pull_raw(x: f32, y: f32) -> Option<f32> {
     Some(0.5 * smooth(t))
 }
 
-fn measure(x: f32, y: f32, contours: &[Contour]) -> (f32, f32) {
-    let (dist, arc) = nearest(x, y, contours, false).unwrap_or((0.0, 0.0));
-    let w = winding(x, y, contours);
+fn splat_seed(seed_x: &mut [f32], seed_y: &mut [f32], seed_arc: &mut [f32], seed_d2: &mut [f32], x: f32, y: f32, arc: f32) {
+    if x < GRID_MIN || y < GRID_MIN || x > GRID_MAX || y > GRID_MAX {
+        return;
+    }
+    let i = ((x - GRID_MIN) / GRID_STEP).floor() as isize;
+    let j = ((y - GRID_MIN) / GRID_STEP).floor() as isize;
+    if i < 0 || j < 0 || i >= GRID_N as isize || j >= GRID_N as isize {
+        return;
+    }
+    let i = i as usize;
+    let j = j as usize;
+    let cx = GRID_MIN + (i as f32 + 0.5) * GRID_STEP;
+    let cy = GRID_MIN + (j as f32 + 0.5) * GRID_STEP;
+    let d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+    let idx = j * GRID_N + i;
+    if d2 < seed_d2[idx] {
+        seed_d2[idx] = d2;
+        seed_x[idx] = x;
+        seed_y[idx] = y;
+        seed_arc[idx] = arc;
+    }
+}
+
+fn sep(f: &[f64], q: usize, vk: usize) -> f64 {
+    ((f[q] + (q * q) as f64) - (f[vk] + (vk * vk) as f64)) / (2.0 * q as f64 - 2.0 * vk as f64)
+}
+
+fn dt1d(f: &[f64], n: usize, v: &mut [usize], z: &mut [f64], origin: &mut [usize]) {
+    let mut k: isize = 0;
+    v[0] = 0;
+    z[0] = f64::NEG_INFINITY;
+    z[1] = f64::INFINITY;
+    for q in 1..n {
+        let mut s = sep(f, q, v[k as usize]);
+        while k >= 0 && s <= z[k as usize] {
+            k -= 1;
+            if k < 0 {
+                break;
+            }
+            s = sep(f, q, v[k as usize]);
+        }
+        if k < 0 {
+            k = 0;
+            v[0] = q;
+            z[0] = f64::NEG_INFINITY;
+            z[1] = f64::INFINITY;
+            continue;
+        }
+        k += 1;
+        let ku = k as usize;
+        v[ku] = q;
+        z[ku] = s;
+        z[ku + 1] = f64::INFINITY;
+    }
+    k = 0;
+    for q in 0..n {
+        while z[k as usize + 1] < q as f64 {
+            k += 1;
+        }
+        origin[q] = v[k as usize];
+    }
+}
+
+fn apply_sign(dist: &mut [f32], contours: &[Contour]) {
+    let n = GRID_N;
     let evenodd = contours.iter().any(|c| c.evenodd);
-    let inside = if evenodd { w.abs() % 2 == 1 } else { w != 0 };
-    let signed = if inside { -dist } else { dist };
-    (signed, arc)
+    let mut hits: Vec<(f32, i32)> = Vec::new();
+    for j in 0..n {
+        let y = GRID_MIN + (j as f32 + 0.5) * GRID_STEP;
+        hits.clear();
+        for contour in contours {
+            if !contour.closed {
+                continue;
+            }
+            for seg in &contour.segs {
+                let ay = seg.ay;
+                let by = seg.by;
+                if (ay <= y && by > y) || (by <= y && ay > y) {
+                    let t = (y - ay) / (by - ay);
+                    let dir = if ay <= y { 1 } else { -1 };
+                    hits.push((seg.ax + t * (seg.bx - seg.ax), dir));
+                }
+            }
+        }
+        let row = j * n;
+        for i in 0..n {
+            let px = GRID_MIN + (i as f32 + 0.5) * GRID_STEP;
+            let mut w = 0;
+            for (hx, dir) in &hits {
+                if px < *hx {
+                    w += *dir;
+                }
+            }
+            let inside = if evenodd { w.abs() % 2 == 1 } else { w != 0 };
+            let idx = row + i;
+            dist[idx] = if inside { -dist[idx].abs() } else { dist[idx].abs() };
+        }
+    }
 }
 
 fn rebuild(store: &mut Store) {
     let n = GRID_N;
-    let mut signed = vec![0.0; n * n];
-    let mut arc = vec![0.0; n * n];
-    for j in 0..n {
-        let y = GRID_MIN + (j as f32 + 0.5) * GRID_STEP;
-        for i in 0..n {
-            let x = GRID_MIN + (i as f32 + 0.5) * GRID_STEP;
-            let (s, a) = measure(x, y, &store.contours);
-            signed[j * n + i] = s;
-            arc[j * n + i] = a;
+    let cells = n * n;
+    let mut seed_x = vec![0.0_f32; cells];
+    let mut seed_y = vec![0.0_f32; cells];
+    let mut seed_arc = vec![0.0_f32; cells];
+    let mut seed_d2 = vec![f32::INFINITY; cells];
+    let half = GRID_STEP * 0.5;
+    for contour in &store.contours {
+        let mut travelled = 0.0_f32;
+        for seg in &contour.segs {
+            let pieces = ((seg.len / half).ceil() as usize).max(1);
+            for p in 0..pieces {
+                let t = p as f32 / pieces as f32;
+                splat_seed(
+                    &mut seed_x,
+                    &mut seed_y,
+                    &mut seed_arc,
+                    &mut seed_d2,
+                    seg.ax + (seg.bx - seg.ax) * t,
+                    seg.ay + (seg.by - seg.ay) * t,
+                    travelled + t * seg.len,
+                );
+            }
+            splat_seed(
+                &mut seed_x,
+                &mut seed_y,
+                &mut seed_arc,
+                &mut seed_d2,
+                seg.bx,
+                seg.by,
+                travelled + seg.len,
+            );
+            travelled += seg.len;
         }
     }
+    let mut src = vec![-1_i32; cells];
+    for i in 0..cells {
+        if seed_d2[i].is_finite() {
+            src[i] = i as i32;
+        }
+    }
+    let mut col_src = vec![-1_i32; cells];
+    let mut f = vec![0.0_f64; n];
+    let mut v = vec![0_usize; n];
+    let mut z = vec![0.0_f64; n + 1];
+    let mut origin = vec![0_usize; n];
+    for i in 0..n {
+        for j in 0..n {
+            f[j] = if src[j * n + i] >= 0 { 0.0 } else { 1e20 };
+        }
+        dt1d(&f, n, &mut v, &mut z, &mut origin);
+        for j in 0..n {
+            col_src[j * n + i] = src[origin[j] * n + i];
+        }
+    }
+    let mut signed = vec![0.0_f32; cells];
+    let mut arc = vec![0.0_f32; cells];
+    for j in 0..n {
+        for i in 0..n {
+            let s = col_src[j * n + i];
+            f[i] = if s < 0 {
+                1e20
+            } else {
+                let sj = (s as usize) / n;
+                ((j as isize - sj as isize) * (j as isize - sj as isize)) as f64
+            };
+        }
+        dt1d(&f, n, &mut v, &mut z, &mut origin);
+        let cy = GRID_MIN + (j as f32 + 0.5) * GRID_STEP;
+        let row = j * n;
+        for i in 0..n {
+            let s = col_src[j * n + origin[i]];
+            let idx = row + i;
+            if s < 0 {
+                signed[idx] = 0.0;
+                arc[idx] = 0.0;
+                continue;
+            }
+            let cx = GRID_MIN + (i as f32 + 0.5) * GRID_STEP;
+            let si = s as usize;
+            let dx = seed_x[si] - cx;
+            let dy = seed_y[si] - cy;
+            signed[idx] = (dx * dx + dy * dy).sqrt();
+            arc[idx] = seed_arc[si];
+        }
+    }
+    apply_sign(&mut signed, &store.contours);
     store.signed = signed;
     store.arc = arc;
     store.ready = true;
@@ -336,6 +502,24 @@ mod tests {
         let _guard = TEST_LOCK.lock().expect("spline test lock");
         set_buffer(&[]);
         assert_eq!(value(0.5, 0.5, 0.5, 0.5, 2.0), 0.0);
+    }
+
+    #[test]
+    fn sampled_square_signs_match_exact_fill() {
+        let _guard = TEST_LOCK.lock().expect("spline test lock");
+        let mut buf = square();
+        buf[0] = 1.0;
+        set_buffer(&buf);
+        let n = GRID_N;
+        for j in 0..n {
+            let y = GRID_MIN + (j as f32 + 0.5) * GRID_STEP;
+            for i in 0..n {
+                let x = GRID_MIN + (i as f32 + 0.5) * GRID_STEP;
+                let want = exact(x, y, 2.0);
+                let got = value(x, y, 0.5, 0.5, 2.0);
+                assert!((got - want).abs() < 1e-4, "{got} vs {want} at {x},{y}");
+            }
+        }
     }
 
     /// T-Scale 3 sends this screen point to x=1.7. Bands must keep the sine

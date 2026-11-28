@@ -148,6 +148,177 @@ function fromDistance(signed, arc, mode, freq) {
   return 0;
 }
 
+function splatSeed(seedX, seedY, seedArc, seedD2, x, y, arc) {
+  if (x < GRID_MIN || y < GRID_MIN || x > GRID_MAX || y > GRID_MAX) return;
+  const i = Math.floor((x - GRID_MIN) / GRID_STEP);
+  const j = Math.floor((y - GRID_MIN) / GRID_STEP);
+  if (i < 0 || j < 0 || i >= GRID_N || j >= GRID_N) return;
+  const cx = GRID_MIN + (i + 0.5) * GRID_STEP;
+  const cy = GRID_MIN + (j + 0.5) * GRID_STEP;
+  const d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+  const idx = j * GRID_N + i;
+  if (d2 < seedD2[idx]) {
+    seedD2[idx] = d2;
+    seedX[idx] = x;
+    seedY[idx] = y;
+    seedArc[idx] = arc;
+  }
+}
+
+function sep(f, q, vk) {
+  return ((f[q] + q * q) - (f[vk] + vk * vk)) / (2 * q - 2 * vk);
+}
+
+/** 1D squared-distance lower envelope. Writes the nearest source index into origin. */
+function dt1d(f, n, v, z, origin) {
+  let k = 0;
+  v[0] = 0;
+  z[0] = -Infinity;
+  z[1] = Infinity;
+  for (let q = 1; q < n; q++) {
+    let s = sep(f, q, v[k]);
+    while (k >= 0 && s <= z[k]) {
+      k -= 1;
+      if (k < 0) break;
+      s = sep(f, q, v[k]);
+    }
+    if (k < 0) {
+      k = 0;
+      v[0] = q;
+      z[0] = -Infinity;
+      z[1] = Infinity;
+      continue;
+    }
+    k += 1;
+    v[k] = q;
+    z[k] = s;
+    z[k + 1] = Infinity;
+  }
+  k = 0;
+  for (let q = 0; q < n; q++) {
+    while (z[k + 1] < q) k += 1;
+    origin[q] = v[k];
+  }
+}
+
+function applySign(dist, contours) {
+  const n = GRID_N;
+  const evenodd = contours.some((c) => c.evenodd);
+  const edges = [];
+  for (const contour of contours) {
+    if (!contour.closed) continue;
+    const pts = contour.points || [];
+    for (let i = 0, count = pts.length; i < count; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % count];
+      edges.push(a.x, a.y, b.x, b.y);
+    }
+  }
+  const hits = [];
+  for (let j = 0; j < n; j++) {
+    const y = GRID_MIN + (j + 0.5) * GRID_STEP;
+    hits.length = 0;
+    for (let e = 0; e < edges.length; e += 4) {
+      const ay = edges[e + 1];
+      const by = edges[e + 3];
+      if ((ay <= y && by > y) || (by <= y && ay > y)) {
+        const t = (y - ay) / (by - ay);
+        hits.push(edges[e] + t * (edges[e + 2] - edges[e]), ay <= y ? 1 : -1);
+      }
+    }
+    const row = j * n;
+    for (let i = 0; i < n; i++) {
+      const px = GRID_MIN + (i + 0.5) * GRID_STEP;
+      let w = 0;
+      for (let h = 0; h < hits.length; h += 2) {
+        if (px < hits[h]) w += hits[h + 1];
+      }
+      const inside = evenodd ? Math.abs(w) % 2 === 1 : w !== 0;
+      const idx = row + i;
+      dist[idx] = inside ? -Math.abs(dist[idx]) : Math.abs(dist[idx]);
+    }
+  }
+}
+
+/** Signed distance and arc grids. Seeds every half cell, then a linear distance transform. */
+function buildDistanceField(contours) {
+  const n = GRID_N;
+  const dist = new Float32Array(n * n);
+  const arc = new Float32Array(n * n);
+  const seedX = new Float32Array(n * n);
+  const seedY = new Float32Array(n * n);
+  const seedArc = new Float32Array(n * n);
+  const seedD2 = new Float32Array(n * n);
+  seedD2.fill(Infinity);
+  const half = GRID_STEP * 0.5;
+  for (const contour of contours) {
+    const pts = contour.points || [];
+    const count = pts.length;
+    if (count < 2) continue;
+    const limit = contour.closed ? count : count - 1;
+    let travelled = 0;
+    for (let s = 0; s < limit; s++) {
+      const a = pts[s];
+      const b = pts[(s + 1) % count];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy);
+      const pieces = Math.max(1, Math.ceil(len / half));
+      for (let p = 0; p < pieces; p++) {
+        const t = p / pieces;
+        splatSeed(seedX, seedY, seedArc, seedD2, a.x + dx * t, a.y + dy * t, travelled + t * len);
+      }
+      travelled += len;
+    }
+    if (!contour.closed) {
+      const last = pts[count - 1];
+      splatSeed(seedX, seedY, seedArc, seedD2, last.x, last.y, travelled);
+    }
+  }
+
+  const src = new Int32Array(n * n);
+  src.fill(-1);
+  for (let i = 0; i < src.length; i++) {
+    if (seedD2[i] < Infinity) src[i] = i;
+  }
+  const colSrc = new Int32Array(n * n);
+  colSrc.fill(-1);
+  const f = new Float64Array(n);
+  const v = new Int32Array(n);
+  const z = new Float64Array(n + 1);
+  const origin = new Int32Array(n);
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) f[j] = src[j * n + i] >= 0 ? 0 : 1e20;
+    dt1d(f, n, v, z, origin);
+    for (let j = 0; j < n; j++) colSrc[j * n + i] = src[origin[j] * n + i];
+  }
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const s = colSrc[j * n + i];
+      f[i] = s < 0 ? 1e20 : (j - Math.floor(s / n)) ** 2;
+    }
+    dt1d(f, n, v, z, origin);
+    const cy = GRID_MIN + (j + 0.5) * GRID_STEP;
+    const row = j * n;
+    for (let i = 0; i < n; i++) {
+      const s = colSrc[j * n + origin[i]];
+      const idx = row + i;
+      if (s < 0) {
+        dist[idx] = 0;
+        arc[idx] = 0;
+        continue;
+      }
+      const cx = GRID_MIN + (i + 0.5) * GRID_STEP;
+      dist[idx] = Math.hypot(seedX[s] - cx, seedY[s] - cy);
+      arc[idx] = seedArc[s];
+    }
+  }
+  applySign(dist, contours);
+  return { dist, arc };
+}
+
+export const SPLINE_GRID = { min: GRID_MIN, max: GRID_MAX, n: GRID_N, step: GRID_STEP };
+
 export function value(x, y, centerX, centerY, freq, field) {
   const contours = (field && field.splineContours) || [];
   if (contours.length === 0 || !field || field._splineExact) {
@@ -155,22 +326,9 @@ export function value(x, y, centerX, centerY, freq, field) {
   }
   const key = `${field.splineRevision || 0}`;
   if (field._splineKey !== key || !field._splineDist) {
-    const dist = new Float32Array(GRID_N * GRID_N);
-    const arc = new Float32Array(GRID_N * GRID_N);
-    const probe = { splineContours: contours };
-    for (let j = 0; j < GRID_N; j++) {
-      const py = GRID_MIN + (j + 0.5) * GRID_STEP;
-      const row = j * GRID_N;
-      for (let i = 0; i < GRID_N; i++) {
-        const px = GRID_MIN + (i + 0.5) * GRID_STEP;
-        const signed = signedDistance(px, py, probe);
-        dist[row + i] = signed;
-        const hit = nearest(px, py, contours);
-        arc[row + i] = hit ? hit.arc : 0;
-      }
-    }
-    field._splineDist = dist;
-    field._splineArc = arc;
+    const built = buildDistanceField(contours);
+    field._splineDist = built.dist;
+    field._splineArc = built.arc;
     field._splineKey = key;
   }
   const hit = samplePair(field._splineDist, field._splineArc, x, y);

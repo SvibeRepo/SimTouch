@@ -137,6 +137,9 @@ export class PresetManager {
 
     const presetSelect = document.createElement("select");
     presetSelect.classList.add("preset-select");
+    const presetWrap = document.createElement("div");
+    presetWrap.className = "preset-select-wrap";
+    presetWrap.appendChild(presetSelect);
 
 
     // Capture presetType in a closure to ensure it's preserved
@@ -167,7 +170,7 @@ export class PresetManager {
     this._updatePresetDropdown(presetType, presetSelect);
 
     container.appendChild(saveButton);
-    container.appendChild(presetSelect);
+    container.appendChild(presetWrap);
     container.appendChild(deleteButton);
     container.appendChild(exportButton);
     container.appendChild(importButton);

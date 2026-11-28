@@ -118,7 +118,10 @@ export class PresetUi extends BaseUi {
 
   _createPresetSelector(containerElement) {
     const presetSelect = document.createElement("select");
-    presetSelect.classList = "preset-select";
+    presetSelect.className = "preset-select";
+    const presetWrap = document.createElement("div");
+    presetWrap.className = "preset-select-wrap";
+    presetWrap.appendChild(presetSelect);
 
 
     this.updatePresetDropdown(presetSelect);
@@ -129,7 +132,7 @@ export class PresetUi extends BaseUi {
       this.presetManager.loadPreset(PresetManager.TYPES.MASTER, selected);
     });
 
-    containerElement.appendChild(presetSelect);
+    containerElement.appendChild(presetWrap);
     return presetSelect;
   }
 

@@ -46,8 +46,72 @@ canvas#glCanvas {
   scrollbar-color: #555 #333;
 }
 
-.select.option :hover {
-  background-color: #ffffff !important;
+/* Dropdown theme. Every select and lil-gui option face reads this block. */
+.lil-gui select,
+.lil-gui .controller.option .display,
+select.preset-select {
+  color-scheme: dark;
+  color: #ffbb00 !important;
+  background-color: #000 !important;
+  border: 0;
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 400;
+  text-align: left;
+}
+
+select.preset-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 20px;
+  line-height: 20px;
+  margin: 0;
+  padding: 0 17.5px 0 5.5px !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background-image: none;
+}
+
+.preset-select-wrap {
+  position: relative;
+  flex: 2;
+  min-width: 0;
+  margin: 0 4px;
+}
+
+.preset-select-wrap::after,
+.lil-gui .controller.option .display::after {
+  content: "↕";
+  font-family: lil-gui;
+  font-size: 10px;
+  line-height: 20px;
+  color: #ffbb00;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  padding-right: 0.375em;
+  pointer-events: none;
+}
+
+.lil-gui select option,
+select.preset-select option,
+.lil-gui select option:hover,
+.lil-gui select option:checked,
+select.preset-select option:hover,
+select.preset-select option:checked {
+  background-color: #1d1d1d;
+  color: #ffbb00;
+}
+
+.lil-gui select option:hover,
+.lil-gui select option:checked,
+select.preset-select option:hover,
+select.preset-select option:checked {
+  background-color: #3a3a3a;
 }
 
 .lil-gui .title {
@@ -72,9 +136,6 @@ canvas#glCanvas {
 .full-width select {
   width: 100% !important;
   margin-right: 0 !important;
-  text-align: left;
-  color: #ffbb00;
-  background-color: #000000;
 }
 
 /* Class and Mode share one row; equal name width keeps the dropdowns aligned. */
@@ -110,9 +171,6 @@ canvas#glCanvas {
   min-width: 0;
   margin-right: 0 !important;
   text-overflow: ellipsis;
-  text-align: left;
-  color: #ffbb00;
-  background-color: #000000;
 }
 
 .flex-container {
@@ -148,10 +206,6 @@ canvas#glCanvas {
 
 
 
-
-.lil-gui .controller.option .widget, .lil-gui .controller.option select {
-  color: #ffbb00 !important;
-}
 
 .noClick input[type="text"] {
   pointer-events: none !important;

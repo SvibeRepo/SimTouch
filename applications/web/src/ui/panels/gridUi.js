@@ -1,3 +1,4 @@
+import GUI from "lil-gui";
 import { BaseUi } from "../baseUi.js";
 import { eventBus } from '../../util/eventManager.js';
 import { PresetManager } from "../../presets/presetManager.js";
@@ -30,6 +31,10 @@ export class GridUi extends BaseUi {
 
     try {
       this.gui.title("Grid");
+      const appearance = new GUI({ container: this.gui.domElement.parentElement, title: "Appearance" });
+      appearance.domElement.classList.add("gui-titleless");
+      this.gui.domElement.parentElement.insertBefore(appearance.domElement, this.gui.domElement);
+      this.appearanceGui = appearance;
 
       // Initialize internal UI state with deep copies
       this.uiGridParams = {
@@ -48,6 +53,11 @@ export class GridUi extends BaseUi {
     } catch (error) {
       console.error("Error initializing GridUi:", error);
     }
+  }
+
+  dispose() {
+    this.appearanceGui?.destroy();
+    super.dispose();
   }
 
   get db() {
@@ -85,7 +95,7 @@ export class GridUi extends BaseUi {
     // Add theme selector at the top level
     const presetOptions = gradient.getPresetOptions();
 
-    this.themeController = this.gui
+    this.themeController = this.appearanceGui
       .add({ theme: gradient.getCurrentPreset() }, "theme", presetOptions)
       .name("Theme")
       .onChange((presetName) => {
@@ -97,7 +107,7 @@ export class GridUi extends BaseUi {
     this.backgroundColorUi = {
       color: rgbToHex(this.uiGridParams.colors.gridBackgroundColor)
     };
-    this.backgroundColorController = this.gui
+    this.backgroundColorController = this.appearanceGui
       .addColor(this.backgroundColorUi, "color")
       .name("Background")
       .onChange((hex) => {

@@ -6,9 +6,13 @@ import { debugManager } from '../../util/debugManager.js';
 import { presetFlags } from '../../presets/presetFlags.js';
 import {
   flattenSvg,
-  loadSplineFile,
+  contourDocument,
+  loadSplineContours,
   loadSplineList,
+  splineThumbnailUrl,
 } from '../../splines/spline_loader.js';
+import { coerceSplineEntry } from '../../splines/spline_library.js';
+import { thumbnailDataUrl } from '../../splines/spline_raster.js';
 
 export class TurbulenceUi extends BaseUi {
   constructor(main, container) {
@@ -253,28 +257,22 @@ export class TurbulenceUi extends BaseUi {
     // Add geometric pattern controls folder
     const noiseFolder = this.gui.addFolder("Noise");
     this.noiseFolder = noiseFolder;
+    this.previewsFolder = noiseFolder;
 
-    // Create Previews folder
-    const previewsFolder = noiseFolder.addFolder("Previews");
-    this.previewsFolder = previewsFolder;
-
-    // Create preview container
     const previewContainer = document.createElement('div');
     previewContainer.className = 'pattern-preview-container';
 
-    // Add the preview container to the folder's content area
-    const previewsContent = previewsFolder.domElement.querySelector('.children');
+    const previewsContent = noiseFolder.domElement.querySelector('.children');
     if (previewsContent) {
       previewsContent.appendChild(previewContainer);
     }
 
-    const splineFolder = noiseFolder.addFolder("Spline");
+    const splineFolder = this.gui.addFolder("Spline");
     this.splineFolder = splineFolder;
     splineFolder.close();
     this._buildSplineFolder(splineFolder, turbulenceParams, turbulenceField);
 
-    // Create Pattern Control folder
-    const patternControlsFolder = noiseFolder.addFolder("Pattern Control");
+    const patternControlsFolder = this.gui.addFolder("Pattern Control");
     this.patternControlsFolder = patternControlsFolder;
     patternControlsFolder.open(false);
 
@@ -376,18 +374,6 @@ export class TurbulenceUi extends BaseUi {
     this.turbulenceBiasStrengthController = biasFolder.add(turbulenceParams, "biasStrength", 0, 2).name("T-Bias Amt")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.biasStrength', value }));
 
-    // Move Pattern Offset folder under Direction Bias and close it
-    const patternOffsetFolder = biasFolder.addFolder("Pattern Offset");
-    this.patternOffsetFolder = patternOffsetFolder;
-
-    // Add offset X and Y controls - now just for display purposes
-    this.turbulenceOffsetXController = patternOffsetFolder.add(turbulenceField, "patternOffsetX", -2, 2, 0.01).name("T-OffsetX");
-    this.turbulenceOffsetYController = patternOffsetFolder.add(turbulenceField, "patternOffsetY", -2, 2, 0.01).name("T-OffsetY");
-
-
-    // Close the Pattern Offset folder by default
-    patternOffsetFolder.close();
-
     const previewSize = 76;
 
     // Create preview thumbnails
@@ -460,7 +446,7 @@ export class TurbulenceUi extends BaseUi {
     );
 
     // Check if previews folder is open
-    const isPreviewsFolderOpen = previewsFolder.domElement.classList.contains('closed') === false;
+    const isPreviewsFolderOpen = noiseFolder.domElement.classList.contains('closed') === false;
 
     // Initialize with container and folder state - forcing animation to start
     this.previewManager.initialize(previewContainer, isPreviewsFolderOpen);
@@ -560,15 +546,21 @@ export class TurbulenceUi extends BaseUi {
     this.turbulenceSeparationController = patternControlsFolder.add(turbulenceParams, "separation", 0, 1).name("T-Quantize")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.separation', value }));
 
+    const patternOffsetFolder = patternControlsFolder.addFolder("Pattern Offset");
+    this.patternOffsetFolder = patternOffsetFolder;
+    this.turbulenceOffsetXController = patternOffsetFolder.add(turbulenceField, "patternOffsetX", -2, 2, 0.01).name("T-OffsetX");
+    this.turbulenceOffsetYController = patternOffsetFolder.add(turbulenceField, "patternOffsetY", -2, 2, 0.01).name("T-OffsetY");
+    patternOffsetFolder.close();
+
     this.syncContrastQuantizeVisibility(turbulenceParams.blurAmount);
 
     // Handle folder open/close events
-    previewsFolder.domElement.addEventListener('click', (e) => {
+    noiseFolder.domElement.addEventListener('click', (e) => {
       if (e.target.closest('.title')) {
         // Use setTimeout to let the DOM update before checking state
         setTimeout(() => {
           if (this._folderSwitchGuard) return;
-          const isOpen = !previewsFolder.domElement.classList.contains('closed');
+          const isOpen = !noiseFolder.domElement.classList.contains('closed');
           if (this.previewManager) {
             this.previewManager.setFolderOpen(isOpen);
           }
@@ -595,7 +587,7 @@ export class TurbulenceUi extends BaseUi {
       for (const mutation of mutations) {
         if (mutation.attributeName === 'class') {
           if (this._folderSwitchGuard) break;
-          const isOpen = !previewsFolder.domElement.classList.contains('closed');
+          const isOpen = !noiseFolder.domElement.classList.contains('closed');
           if (this.previewManager) {
             this.previewManager.setFolderOpen(isOpen);
           }
@@ -604,7 +596,7 @@ export class TurbulenceUi extends BaseUi {
       }
     });
 
-    folderObserver.observe(previewsFolder.domElement, { attributes: true });
+    folderObserver.observe(noiseFolder.domElement, { attributes: true });
 
     // Store observer for cleanup
     this.previewFolderObserver = folderObserver;
@@ -837,36 +829,31 @@ export class TurbulenceUi extends BaseUi {
     const content = splineFolder.domElement.querySelector(".children");
     const canvas = document.createElement("canvas");
     canvas.className = "spline-preview-canvas";
-    canvas.width = 180;
-    canvas.height = 180;
-    canvas.style.width = "100%";
-    canvas.style.height = "auto";
-    canvas.style.imageRendering = "auto";
-    canvas.style.display = "block";
-    canvas.style.marginBottom = "8px";
+    canvas.width = 82;
+    canvas.height = 82;
     this.splinePreviewCanvas = canvas;
-    if (content) content.appendChild(canvas);
 
     this.splineModeController = splineFolder
       .add(turbulenceParams, "splineMode", { Bands: "bands", Fill: "fill", Along: "along" })
-      .name("Look")
+      .name("Mode")
       .onChange((value) => {
         eventBus.emit("uiControlChanged", { paramPath: "turbulence.splineMode", value });
         turbulenceField.setSpline({ mode: value });
+        this._rememberSpline(this.main?.simParams?.turbulence?.splineFile || "");
         this._drawSplinePreview();
       });
 
     const fileRow = document.createElement("div");
     fileRow.className = "preset-controls-container spline-file-row";
 
-    const select = document.createElement("select");
-    select.className = "preset-select spline-file-select";
-    this.splineFileSelect = select;
+    const strip = document.createElement("div");
+    strip.className = "spline-thumb-strip";
+    strip.appendChild(canvas);
+    this.splineThumbStrip = strip;
 
     const openButton = document.createElement("button");
     openButton.type = "button";
     openButton.className = "preset-control-button";
-    openButton.style.flex = "1";
     openButton.textContent = "Open";
     this.splineOpenButton = openButton;
 
@@ -876,7 +863,9 @@ export class TurbulenceUi extends BaseUi {
     diskLabel.style.opacity = "0.8";
     this.splineDiskLabel = diskLabel;
 
-    fileRow.appendChild(select);
+    if (content) content.appendChild(strip);
+    const look = this.splineModeController?.domElement;
+    if (look) fileRow.appendChild(look);
     fileRow.appendChild(openButton);
     if (content) {
       content.appendChild(fileRow);
@@ -890,25 +879,6 @@ export class TurbulenceUi extends BaseUi {
     this.splineFileInput = fileInput;
     if (content) content.appendChild(fileInput);
 
-    select.addEventListener("change", async () => {
-      const name = select.value;
-      if (!name) return;
-      const library = this._readSplineLibrary();
-      if (typeof library[name] === "string") {
-        this._applySplineSvg(library[name], name, true);
-        return;
-      }
-      const loadId = this._beginSplineLoad();
-      turbulenceField.setSpline({ file: name, contours: [] });
-      try {
-        const text = await loadSplineFile(presetFlags.storeOrigin, name);
-        if (loadId !== this._splineLoadId) return;
-        this._applySplineSvg(text, name, false);
-      } catch (error) {
-        if (loadId === this._splineLoadId) console.warn("Failed to load store spline", error);
-      }
-    });
-
     openButton.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", async () => {
       const file = fileInput.files && fileInput.files[0];
@@ -919,61 +889,90 @@ export class TurbulenceUi extends BaseUi {
       try {
         const text = await file.text();
         if (loadId !== this._splineLoadId) return;
-        this._applySplineSvg(text, file.name, true);
+        const contours = flattenSvg(text);
+        this._applySplineContours(contours, file.name, true);
       } catch (error) {
         if (loadId === this._splineLoadId) console.warn("Failed to open spline file", error);
       }
     });
 
     const session = this._readSplineSession();
-    const storedSvg = turbulenceParams.splineSvg || session.svg;
     const storedName = turbulenceParams.splineFile || session.name || session.file || "";
-    if (storedSvg && storedName) {
-      this._applySplineSvg(storedSvg, storedName, !session.file && !turbulenceParams.splineFile);
-    } else if (turbulenceParams.splineFile) {
-      this._loadStoreSpline(turbulenceParams.splineFile);
+    if (storedName) {
+      this._loadNamedSpline(storedName);
     } else {
       this._refreshSplineFileList("");
     }
+    this._syncSplinePreviewMask();
+    eventBus.on("gridChanged", (change) => {
+      const path = change?.paramPath || "";
+      if (path === "screen.shape" || path === "screen.width" || path === "screen.height") {
+        this._syncSplinePreviewMask();
+      }
+    });
   }
 
-  _rememberSplineSvg(svg, file, disk) {
+  _syncSplinePreviewMask() {
+    const canvas = this.splinePreviewCanvas;
+    const screen = this.main?.gridParams?.screen;
+    if (!canvas) return;
+    const circular = String(screen?.shape || "circular").toLowerCase() !== "rectangular";
+    canvas.classList.toggle("is-circular", circular);
+    if (circular) {
+      canvas.style.clipPath = "";
+      return;
+    }
+    const width = Number(screen?.width) || 1;
+    const height = Math.max(Number(screen?.height) || 1, 1e-6);
+    const aspect = width / height;
+    if (aspect >= 1) {
+      const inset = ((1 - 1 / aspect) / 2) * 100;
+      canvas.style.clipPath = `inset(${inset}% 0 round 4px)`;
+    } else {
+      const inset = ((1 - aspect) / 2) * 100;
+      canvas.style.clipPath = `inset(0 ${inset}% round 4px)`;
+    }
+  }
+
+  _localOn() {
+    return presetFlags.useLocalStorage && typeof localStorage !== "undefined";
+  }
+
+  _rememberSpline(file) {
     const params = this.main?.simParams?.turbulence;
     if (!params) return;
-    params.splineSvg = svg || "";
+    params.splineSvg = "";
     params.splineFile = file || "";
-    if (disk && file && svg) this._saveSplineToLibrary(file, svg);
+    if (!this._localOn()) return;
     try {
       localStorage.setItem("svibeSpline", JSON.stringify({
-        file: disk ? "" : (file || ""),
+        file: file || "",
         name: file || "",
-        svg: params.splineSvg,
         mode: params.splineMode || "bands",
       }));
     } catch (error) {
-      console.warn("Could not store spline SVG", error);
+      console.warn("Could not store spline session", error);
     }
   }
 
   _readSplineLibrary() {
+    if (!this._localOn()) return {};
     try {
       const raw = localStorage.getItem("svibeSplineLibrary");
       const parsed = raw ? JSON.parse(raw) : {};
-      const library = parsed && typeof parsed === "object" ? { ...parsed } : {};
-      const session = this._readSplineSession();
-      if (session.name && session.svg && typeof library[session.name] !== "string") {
-        library[session.name] = session.svg;
-      }
-      return library;
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? { ...parsed } : {};
     } catch {
       return {};
     }
   }
 
-  _saveSplineToLibrary(name, svg) {
-    if (!name || !svg) return;
+  _saveSplineToLibrary(name, entry) {
+    if (!this._localOn() || !name || !entry) return;
     const library = this._readSplineLibrary();
-    library[name] = svg;
+    library[name] = {
+      contours: contourDocument(name, entry.contours).contours,
+      thumbnail: entry.thumbnail,
+    };
     try {
       localStorage.setItem("svibeSplineLibrary", JSON.stringify(library));
     } catch (error) {
@@ -982,6 +981,7 @@ export class TurbulenceUi extends BaseUi {
   }
 
   _readSplineSession() {
+    if (!this._localOn()) return {};
     try {
       const raw = localStorage.getItem("svibeSpline");
       if (!raw) return {};
@@ -992,29 +992,25 @@ export class TurbulenceUi extends BaseUi {
     }
   }
 
-  _applySplineSvg(svg, file, disk) {
+  _applySplineContours(contours, file, disk) {
     const params = this.main?.simParams?.turbulence;
     const field = this.main?.turbulenceField;
     if (!params || !field || !file) return;
-    const contours = svg ? flattenSvg(svg) : [];
-    this._rememberSplineSvg(svg, file, disk);
+    if (disk) {
+      let thumbnail = "";
+      try {
+        thumbnail = thumbnailDataUrl(contours);
+      } catch (error) {
+        console.warn("Could not draw spline thumbnail", error);
+      }
+      this._saveSplineToLibrary(file, { contours, thumbnail });
+    }
+    this._rememberSpline(file);
     field.setSpline({ file, contours });
+    this._splineSelected = file;
     this._refreshSplineFileList(file);
     this._drawSplinePreview();
     eventBus.emit("uiControlChanged", { paramPath: "turbulence.splineFile", value: file });
-  }
-
-  _showSplineChoice(name) {
-    const select = this.splineFileSelect;
-    if (!select || !name) return;
-    let opt = [...select.options].find((o) => o.value === name);
-    if (!opt) {
-      opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = name;
-      select.appendChild(opt);
-    }
-    select.value = name;
   }
 
   _setDiskLabel(name) {
@@ -1024,33 +1020,54 @@ export class TurbulenceUi extends BaseUi {
     }
   }
 
+  _thumbSrc(name) {
+    if (this._splineStoreNames && this._splineStoreNames.has(name)) {
+      return splineThumbnailUrl(presetFlags.storeOrigin, name);
+    }
+    const raw = this._readSplineLibrary()[name];
+    const entry = coerceSplineEntry(raw, thumbnailDataUrl);
+    if (entry && entry.converted) this._saveSplineToLibrary(name, entry);
+    return entry ? entry.thumbnail : "";
+  }
+
   async _refreshSplineFileList(selected) {
-    if (!this.splineFileSelect) return;
-    const select = this.splineFileSelect;
-    const keep = selected || select.value || "";
+    if (!this.splineThumbStrip) return;
+    const keep = selected || this._splineSelected || "";
     this._splineListId = (this._splineListId || 0) + 1;
     const listId = this._splineListId;
-    const names = [];
+    let names = [];
     try {
       const storeNames = await loadSplineList(presetFlags.storeOrigin);
       if (listId !== this._splineListId) return;
-      for (const name of storeNames) names.push(name);
+      this._splineStoreUp = true;
+      this._splineStoreNames = new Set(storeNames);
+      names = storeNames.slice();
     } catch (error) {
       if (listId !== this._splineListId) return;
+      this._splineStoreUp = false;
+      this._splineStoreNames = new Set();
       console.warn("Spline store list unavailable", error);
-    }
-    for (const name of Object.keys(this._readSplineLibrary())) {
-      if (name && !names.includes(name)) names.push(name);
+      names = Object.keys(this._readSplineLibrary());
     }
     if (keep && !names.includes(keep)) names.push(keep);
-    select.replaceChildren();
+    const strip = this.splineThumbStrip;
+    const canvas = this.splinePreviewCanvas;
+    strip.replaceChildren();
+    if (canvas) strip.appendChild(canvas);
     for (const name of names) {
-      const opt = document.createElement("option");
-      opt.value = name;
-      opt.textContent = name;
-      select.appendChild(opt);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.title = name;
+      button.className = name === keep ? "is-selected" : "";
+      const img = document.createElement("img");
+      img.alt = name;
+      img.src = this._thumbSrc(name);
+      button.appendChild(img);
+      button.addEventListener("click", () => {
+        this._loadNamedSpline(name);
+      });
+      strip.appendChild(button);
     }
-    if (keep) select.value = keep;
   }
 
   _beginSplineLoad() {
@@ -1058,19 +1075,27 @@ export class TurbulenceUi extends BaseUi {
     return this._splineLoadId;
   }
 
-  async _loadStoreSpline(name) {
+  async _loadNamedSpline(name) {
     if (!name || !this.main?.turbulenceField) return;
     const loadId = this._beginSplineLoad();
     this.main.turbulenceField.setSpline({ file: name, contours: [] });
     try {
-      const text = await loadSplineFile(presetFlags.storeOrigin, name);
+      const contours = await loadSplineContours(presetFlags.storeOrigin, name);
       if (loadId !== this._splineLoadId) return;
-      this._applySplineSvg(text, name, false);
+      this._applySplineContours(contours, name, false);
+      return;
     } catch (error) {
       if (loadId !== this._splineLoadId) return;
-      console.warn("Failed to restore store spline", error);
-      this.main.turbulenceField.setSpline({ contours: [] });
     }
+    const entry = coerceSplineEntry(this._readSplineLibrary()[name], thumbnailDataUrl);
+    if (loadId !== this._splineLoadId) return;
+    if (!entry) {
+      console.warn("Failed to load spline", name);
+      this.main.turbulenceField.setSpline({ contours: [] });
+      return;
+    }
+    if (entry.converted) this._saveSplineToLibrary(name, entry);
+    this._applySplineContours(entry.contours, name, false);
   }
 
   _patternChoices() {
@@ -1180,8 +1205,9 @@ export class TurbulenceUi extends BaseUi {
     if (!canvas || !field?.noise2D) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const width = 160;
-    const height = 160;
+    this._syncSplinePreviewMask();
+    const width = 76;
+    const height = 76;
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
@@ -1223,10 +1249,9 @@ export class TurbulenceUi extends BaseUi {
       controllers["T-SplineLook"] = this.splineModeController.getValue();
     }
     const splineFile = this.main?.simParams?.turbulence?.splineFile || "";
-    const splineSvg = this.main?.simParams?.turbulence?.splineSvg || "";
     controllers["T-SplineFile"] = splineFile;
 
-    return { controllers, splineFile, splineSvg };
+    return { controllers, splineFile, splineSvg: "" };
   }
 
   setData(data) {
@@ -1274,22 +1299,18 @@ export class TurbulenceUi extends BaseUi {
 
       const look = controllers["T-SplineLook"];
       const file = data.splineFile || controllers["T-SplineFile"] || "";
-      const svg = data.splineSvg || "";
       if (this.main?.simParams?.turbulence) {
         if (look === "bands" || look === "fill" || look === "along") {
           this.main.simParams.turbulence.splineMode = look;
           this.splineModeController?.setValue(look);
         }
       }
-      if (svg) {
-        const disk = !file;
-        this._applySplineSvg(svg, file, disk);
-      } else if (file) {
-        this._loadStoreSpline(file);
+      if (file) {
+        this._loadNamedSpline(file);
       } else {
-        this._rememberSplineSvg("", "", false);
+        this._rememberSpline("");
+        this._splineSelected = "";
         this.main?.turbulenceField?.setSpline({ file: "", contours: [] });
-        if (this.splineFileSelect) this.splineFileSelect.value = "";
         this._setDiskLabel("");
       }
 
@@ -1438,16 +1459,14 @@ export class TurbulenceUi extends BaseUi {
       this.folderObservers.push(noiseObserver);
     }
 
-    // Find and observe the previews folder
-    const previewsFolder = this.gui.domElement.querySelector('.folder[data-name="Previews"]');
-    if (previewsFolder) {
+    const noisePreviewFolder = this.gui.domElement.querySelector('.folder[data-name="Noise"]');
+    if (noisePreviewFolder) {
       const previewsObserver = new MutationObserver((mutations) => {
         for (const mutation of mutations) {
           if (mutation.attributeName === 'class') {
-            const isOpen = !previewsFolder.classList.contains('closed');
+            const isOpen = !noisePreviewFolder.classList.contains('closed');
             this.isPreviewsFolderOpen = isOpen;
             if (this.previewManager) {
-              // This is the actual previews folder, use setFolderOpen
               this.previewManager.setFolderOpen(isOpen);
             }
             break;
@@ -1455,7 +1474,7 @@ export class TurbulenceUi extends BaseUi {
         }
       });
 
-      previewsObserver.observe(previewsFolder, { attributes: true });
+      previewsObserver.observe(noisePreviewFolder, { attributes: true });
       this.folderObservers.push(previewsObserver);
     }
   }

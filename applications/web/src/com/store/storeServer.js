@@ -2,6 +2,7 @@
  * Read-only store. Serves applications/web/store on 127.0.0.1:8081.
  * GET /presets/<folder>/ lists *.json. GET /presets/<folder>/<file>.json returns the file.
  * GET /splines/ lists *.svg. GET /splines/<file>.svg returns the file.
+ * GET /splines/contours/<stem>.json and GET /splines/thumbnails/<stem>.png return the bake.
  */
 import http from "http";
 import fs from "fs";
@@ -23,6 +24,8 @@ const FOLDERS = new Set([
 ]);
 const JSON_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*\.json$/;
 const SVG_NAME = /^[^/\\]+\.svg$/i;
+const CONTOUR_NAME = /^[^/\\]+\.json$/i;
+const THUMB_NAME = /^[^/\\]+\.png$/i;
 
 function allowOrigin(req, res) {
   const origin = req.headers.origin;
@@ -55,9 +58,15 @@ function routeFromUrl(url) {
     return { kind: "presets", folder: parts[1], file: parts[2] || null };
   }
   if (parts[0] === "splines") {
-    if (parts.length > 2) return null;
-    if (parts.length === 2 && !SVG_NAME.test(parts[1])) return null;
-    return { kind: "splines", file: parts[1] || null };
+    if (parts.length === 1) return { kind: "splines", file: null };
+    if (parts.length === 2 && SVG_NAME.test(parts[1])) return { kind: "splines", file: parts[1] };
+    if (parts.length === 3 && parts[1] === "contours" && CONTOUR_NAME.test(parts[2]) && !parts[2].includes("..")) {
+      return { kind: "spline-contour", file: parts[2] };
+    }
+    if (parts.length === 3 && parts[1] === "thumbnails" && THUMB_NAME.test(parts[2]) && !parts[2].includes("..")) {
+      return { kind: "spline-thumb", file: parts[2] };
+    }
+    return null;
   }
   return null;
 }
@@ -114,6 +123,27 @@ const server = http.createServer((req, res) => {
     }
     try {
       send(res, 200, fs.readFileSync(filePath), "application/json; charset=utf-8");
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        send(res, 404, "Not found", "text/plain; charset=utf-8");
+        return;
+      }
+      send(res, 500, "Store read failed", "text/plain; charset=utf-8");
+    }
+    return;
+  }
+
+  if (route.kind === "spline-contour" || route.kind === "spline-thumb") {
+    const folder = route.kind === "spline-contour" ? "contours" : "thumbnails";
+    const type = route.kind === "spline-contour" ? "application/json; charset=utf-8" : "image/png";
+    const dir = path.resolve(STORE_ROOT, "splines", folder);
+    const filePath = path.resolve(dir, route.file);
+    if (!underRoot(filePath) || !filePath.startsWith(dir + path.sep)) {
+      send(res, 400, "Bad request", "text/plain; charset=utf-8");
+      return;
+    }
+    try {
+      send(res, 200, fs.readFileSync(filePath), type);
     } catch (error) {
       if (error.code === "ENOENT") {
         send(res, 404, "Not found", "text/plain; charset=utf-8");
