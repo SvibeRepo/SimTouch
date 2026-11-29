@@ -1,6 +1,7 @@
 import { PulseModulator } from "./pulseModulator.js";
 import { InputModulator } from "./inputModulator.js";
 import { debugManager } from "../util/debugManager.js";
+import { isKnownTiming } from "./timing.js";
 export class ModulatorManager {
   constructor() {
     this.modulators = [];
@@ -288,6 +289,7 @@ export class ModulatorManager {
       if (mod instanceof PulseModulator) {
         state.type = "pulse";
         state.waveType = mod.type;
+        state.timing = isKnownTiming(mod.timing) ? mod.timing : "linear";
         state.frequency = mod.frequency;
         state.phase = mod.phase;
         state.sync = !!mod.sync;
@@ -356,6 +358,7 @@ export class ModulatorManager {
       if (state.type === "pulse") {
         modulator = this.createPulseModulator();
         modulator.type = state.waveType || "sine";
+        modulator.timing = isKnownTiming(state.timing) ? state.timing : "linear";
         modulator.frequency = state.frequency || 1.0;
         modulator.phase = state.phase || 0;
         modulator.sync = !!state.sync;

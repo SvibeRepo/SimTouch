@@ -1,3 +1,9 @@
+import { warpOscillatorPhase } from "./timing.js";
+
+const WARPED_WAVE_TYPES = new Set(["sine", "square", "triangle", "sawtooth", "pulse"]);
+/** Waves that rise and fall each cycle — ease each leg, not the whole clock. */
+const PING_PONG_WAVE_TYPES = new Set(["sine", "square", "triangle"]);
+
 export class PulseModulator {
   constructor(manager, debugFlag) {
     if (!manager) {
@@ -8,6 +14,7 @@ export class PulseModulator {
     this.enabled = true;
     this.targetName = "";
     this.type = "sine";
+    this.timing = "linear";
     this.frequency = 1.0;
     this.frequencyBpm = 60.0; // Add BPM representation of frequency
     this.sync = true;
@@ -393,38 +400,7 @@ export class PulseModulator {
           }
         }
       } else {
-        // Calculate a normalized oscillation value (0-1)
-        let normalizedValue;
-        switch (waveType) {
-          case "sine":
-            normalizedValue = (Math.sin(oscillationPhase * Math.PI * 2) + 1) / 2;
-            break;
-          case "square":
-            normalizedValue = oscillationPhase < 0.5 ? 1 : 0;
-            break;
-          case "triangle":
-            normalizedValue = oscillationPhase < 0.5
-              ? oscillationPhase * 2
-              : 2 - (oscillationPhase * 2);
-            break;
-          case "sawtooth":
-            normalizedValue = oscillationPhase;
-            break;
-          case "pulse":
-            // Inversed sawtooth with sharp decay then smooth ease out
-            normalizedValue = oscillationPhase < 0.2 ? 1.0 - oscillationPhase * 5 : 0;
-            break;
-          case "random":
-            // Use the current random value
-            normalizedValue = this._randomValue;
-            break;
-          case "increment":
-            // Use the current increment value
-            normalizedValue = this._incrementValue;
-            break;
-          default:
-            normalizedValue = (Math.sin(oscillationPhase * Math.PI * 2) + 1) / 2;
-        }
+        let normalizedValue = this.sampleContinuousWave(waveType, oscillationPhase);
 
         // Safety check for NaN
         if (isNaN(normalizedValue)) {
@@ -462,6 +438,58 @@ export class PulseModulator {
     this.time += deltaTime;
   }
 
+  /** Map a radian oscillator phase to a 0–1 cycle position. */
+  cyclePhaseFromRadians(radians) {
+    const twoPi = Math.PI * 2;
+    let p = (radians / twoPi) % 1;
+    if (p < 0) p += 1;
+    return p;
+  }
+
+  /**
+   * Sample a continuous wave at a linear 0–1 cycle position.
+   * Timing curves warp the phase for sine/square/triangle/sawtooth/pulse only.
+   * Sine/triangle/square ease each half-cycle so both directions get the curve.
+   */
+  sampleContinuousWave(waveType, linearPhase01, options = {}) {
+    const phase = WARPED_WAVE_TYPES.has(waveType)
+      ? warpOscillatorPhase(
+          this.timing,
+          linearPhase01,
+          PING_PONG_WAVE_TYPES.has(waveType) ? "pingPong" : "cycle"
+        )
+      : linearPhase01;
+
+    switch (waveType) {
+      case "sine":
+        return (Math.sin(phase * Math.PI * 2) + 1) / 2;
+      case "square":
+        return phase < 0.5 ? 1 : 0;
+      case "triangle":
+        return phase < 0.5 ? phase * 2 : 2 - phase * 2;
+      case "sawtooth":
+        return phase;
+      case "pulse":
+        return phase < 0.2 ? 1.0 - phase * 5 : 0;
+      case "random":
+        if (options.pseudoRandomSeed !== undefined) {
+          return (Math.sin(options.pseudoRandomSeed * 12345.6789) + 1) / 2;
+        }
+        return this._randomValue;
+      case "increment":
+        if (options.useLinearRamp) {
+          return linearPhase01;
+        }
+        return this._incrementValue;
+      case "sustainedPulse": {
+        if (phase < 0.5) return 1.0;
+        return 1.0 - (phase - 0.5) * 2;
+      }
+      default:
+        return (Math.sin(phase * Math.PI * 2) + 1) / 2;
+    }
+  }
+
   calculateModulation(time, frequency = null) {
     // If no frequency provided, use the appropriate one based on sync setting
     if (frequency === null) {
@@ -472,55 +500,19 @@ export class PulseModulator {
     const divisionMultiplier = this.getBeatDivisionValue();
     const effectiveFrequency = frequency * divisionMultiplier;
 
-    const t = time * effectiveFrequency * Math.PI * 2 + this.phase;
+    const radians = time * effectiveFrequency * Math.PI * 2 + this.phase;
+    const linearPhase = this.cyclePhaseFromRadians(radians);
 
-    let value = 0;
-    switch (this.type) {
-      case "sine":
-        value = Math.sin(t) * 0.5 + 0.5; // Map to 0-1
-        break;
-      case "square":
-        value = Math.sin(t) >= 0 ? 1 : 0;
-        break;
-      case "triangle":
-        value = Math.abs(((t / Math.PI) % 2) - 1); // Map to 0-1
-        break;
-      case "sawtooth":
-        value = ((t / Math.PI) % 2) / 2 + 0.5; // Map to 0-1
-        break;
-      case "pulse":
-        // Inversed sawtooth with sharp decay then smooth ease out
-        const pos = ((t / Math.PI) % 2) / 2; // 0-1 position in cycle
-        // Sharp decay for first 20% of cycle, then smooth ease out
-        value = pos < 0.2 ? 1.0 - pos * 5 : 0; // Sharp decay from 1 to 0 in first 20%
-        break;
-      case "random":
-        // In calculation mode, use a pseudo-random value based on time
-        const randomPhase = Math.floor(t / Math.PI);
-        value = ((Math.sin(randomPhase * 12345.6789) + 1) / 2); // Pseudo-random 0-1
-        break;
-      case "increment":
-        // In calculation mode, use a gradual increment based on time
-        const cyclePos = (t % (Math.PI * 2)) / (Math.PI * 2); // Position in cycle (0-1)
-        value = cyclePos; // Simple ramp
-        break;
-      case "sustainedPulse":
-        // Calculate position in the cycle (0 to 1)
-        const position = (t % (Math.PI * 2)) / (Math.PI * 2);
-
-        if (position < 0.5) {
-          // First half of cycle: maintain at max value (1.0)
-          value = 1.0;
-        } else {
-          // Second half of cycle: linear ramp from max (1.0) to min (0.0)
-          value = 1.0 - (position - 0.5) * 2; // Maps position 0.5->1.0 to value 1.0->0.0
-        }
-        break;
-      default:
-        value = Math.sin(t) * 0.5 + 0.5;
+    if (this.type === "random") {
+      return this.sampleContinuousWave("random", linearPhase, {
+        pseudoRandomSeed: Math.floor(radians / Math.PI),
+      });
+    }
+    if (this.type === "increment") {
+      return this.sampleContinuousWave("increment", linearPhase, { useLinearRamp: true });
     }
 
-    return value; // Return 0-1 value
+    return this.sampleContinuousWave(this.type, linearPhase);
   }
 
   calculateModulationWithGlobalTime(globalTime) {
@@ -528,34 +520,19 @@ export class PulseModulator {
     const divisionMultiplier = this.getBeatDivisionValue();
     const effectiveFrequency = this.frequency * divisionMultiplier;
 
-    const phase = globalTime * effectiveFrequency * Math.PI * 2 + this.phase;
+    const radians = globalTime * effectiveFrequency * Math.PI * 2 + this.phase;
+    const linearPhase = this.cyclePhaseFromRadians(radians);
 
-    // Select waveform calculation
-    switch (this.type) {
-      case "sine":
-        return (Math.sin(phase) + 1) / 2; // 0 to 1
-      case "square":
-        return phase % (Math.PI * 2) < Math.PI ? 1 : 0;
-      case "triangle":
-        const t = (phase % (Math.PI * 2)) / (Math.PI * 2);
-        return t < 0.5 ? t * 2 : 2 - t * 2;
-      case "sawtooth":
-        return (phase % (Math.PI * 2)) / (Math.PI * 2);
-      case "pulse":
-        // Inversed sawtooth with sharp decay then smooth ease out
-        const pos = (phase % (Math.PI * 2)) / (Math.PI * 2); // 0-1 position in cycle
-        return pos < 0.2 ? 1.0 - pos * 5 : 0; // Sharp decay in first 20% of cycle
-      case "random":
-        // In global time calculation, use a pseudo-random value based on phase
-        const randomPhase = Math.floor(phase / Math.PI);
-        return ((Math.sin(randomPhase * 12345.6789) + 1) / 2); // Pseudo-random 0-1
-      case "increment":
-        // In global time calculation, use a gradual increment based on phase
-        const cyclePos = (phase % (Math.PI * 2)) / (Math.PI * 2); // Position in cycle (0-1)
-        return cyclePos; // Simple ramp
-      default:
-        return (Math.sin(phase) + 1) / 2; // Default to sine
+    if (this.type === "random") {
+      return this.sampleContinuousWave("random", linearPhase, {
+        pseudoRandomSeed: Math.floor(radians / Math.PI),
+      });
     }
+    if (this.type === "increment") {
+      return this.sampleContinuousWave("increment", linearPhase, { useLinearRamp: true });
+    }
+
+    return this.sampleContinuousWave(this.type, linearPhase);
   }
 
 

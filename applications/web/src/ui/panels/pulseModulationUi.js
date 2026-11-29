@@ -1,6 +1,14 @@
 import { BaseUi } from "../baseUi.js";
 import { PresetManager } from "../../presets/presetManager.js";
 import { debugManager } from '../../util/debugManager.js';
+import {
+  TIMING_IDS,
+  TIMING_LABELS,
+  isKnownTiming,
+  sampleTiming,
+} from "../../input/timing.js";
+
+const TIMING_VISIBLE_WAVES = new Set(["sine", "square", "triangle", "sawtooth", "pulse"]);
 
 export class PulseModulationUi extends BaseUi {
   constructor(main, container) {
@@ -298,9 +306,7 @@ export class PulseModulationUi extends BaseUi {
 
     // Create button group container for Enable and Sync
     const buttonContainer = document.createElement("div");
-    buttonContainer.style.display = "flex";
-    buttonContainer.style.justifyContent = "space-between";
-    buttonContainer.style.margin = "0px 10px";
+    buttonContainer.className = "pulse-toggle-row";
 
     // Create Enable button
     const enableButton = document.createElement("button");
@@ -495,11 +501,14 @@ export class PulseModulationUi extends BaseUi {
       .onChange((value) => {
         // Update the modulator's wave type
         modulator.type = value;
+        this.updateTimingStripVisibility(modulator);
       });
 
     // Store reference to the wave type controller
     modulator._uiElements.waveTypeController = waveTypeController;
     waveTypeController.domElement.classList.add("full-width");
+
+    this.addTimingThumbStrip(folder, modulator, waveTypeController);
 
     // Add special selector loop type controller (hidden by default)
     const loopTypeController = folder
@@ -510,6 +519,7 @@ export class PulseModulationUi extends BaseUi {
         if (value === "loop") {
           modulator.direction = 1;
         }
+        this.updateTimingStripVisibility(modulator);
       });
 
     // Store reference and hide by default
@@ -582,6 +592,98 @@ export class PulseModulationUi extends BaseUi {
     return modulator;
   }
 
+  addTimingThumbStrip(folder, modulator, waveTypeController) {
+    const strip = document.createElement("div");
+    strip.className = "timing-thumb-strip";
+
+    const buttons = new Map();
+    for (const id of TIMING_IDS) {
+      const meta = TIMING_LABELS[id];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.timing = id;
+      button.title = meta.title;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 32;
+      canvas.height = 32;
+      this.drawTimingThumb(canvas, id);
+
+      button.appendChild(canvas);
+      button.addEventListener("click", () => {
+        this.setModulatorTiming(modulator, id);
+      });
+
+      strip.appendChild(button);
+      buttons.set(id, button);
+    }
+
+    modulator._uiElements = modulator._uiElements || {};
+    modulator._uiElements.timingStrip = strip;
+    modulator._uiElements.timingButtons = buttons;
+
+    const children = folder.domElement.querySelector(".children");
+    const waveEl = waveTypeController?.domElement;
+    if (children && waveEl && waveEl.nextSibling) {
+      children.insertBefore(strip, waveEl.nextSibling);
+    } else if (children) {
+      children.appendChild(strip);
+    }
+
+    this.paintTimingSelection(modulator);
+    this.updateTimingStripVisibility(modulator);
+  }
+
+  drawTimingThumb(canvas, timingId) {
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, w, h);
+
+    const padX = 2;
+    const padY = 3;
+    const plotW = w - padX * 2;
+    const plotH = h - padY * 2;
+
+    ctx.beginPath();
+    const steps = 32;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const y = sampleTiming(timingId, t);
+      const px = padX + t * plotW;
+      const py = padY + (1 - y) * plotH;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.strokeStyle = "#ffbb00";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  setModulatorTiming(modulator, timingId) {
+    if (!modulator) return;
+    modulator.timing = isKnownTiming(timingId) ? timingId : "linear";
+    this.paintTimingSelection(modulator);
+  }
+
+  paintTimingSelection(modulator) {
+    const buttons = modulator?._uiElements?.timingButtons;
+    if (!buttons) return;
+    const selected = isKnownTiming(modulator.timing) ? modulator.timing : "linear";
+    for (const [id, button] of buttons) {
+      button.classList.toggle("is-selected", id === selected);
+    }
+  }
+
+  updateTimingStripVisibility(modulator) {
+    const strip = modulator?._uiElements?.timingStrip;
+    if (!strip) return;
+    const show =
+      !modulator.isSelector && TIMING_VISIBLE_WAVES.has(modulator.type);
+    strip.style.display = show ? "" : "none";
+  }
+
   // Modified method to update wave types based on target type
   updateWaveTypeOptions(modulator, waveTypeController) {
     if (!modulator || !waveTypeController) return;
@@ -627,6 +729,8 @@ export class PulseModulationUi extends BaseUi {
         waveTypeController.updateDisplay();
       }
     }
+
+    this.updateTimingStripVisibility(modulator);
   }
 
   getModulatorsData() {
@@ -647,6 +751,7 @@ export class PulseModulationUi extends BaseUi {
         amplitude: 1.0,
         phase: 0,
         waveform: "sine",
+        timing: "linear",
         min: 0,
         max: 1,
         targetName: "None",
@@ -669,6 +774,7 @@ export class PulseModulationUi extends BaseUi {
       if (live) {
         modData.enabled = !!live.enabled;
         modData.sync = !!live.sync;
+        modData.timing = isKnownTiming(live.timing) ? live.timing : "linear";
       }
 
       modulators.push(modData);
@@ -934,6 +1040,12 @@ export class PulseModulationUi extends BaseUi {
             if (frequencyController) frequencyController.setValue(modulator.frequencyBpm);
           }
         }
+        // Timing is a custom thumb strip, not a lil-gui controller.
+        this.setModulatorTiming(
+          modulator,
+          isKnownTiming(modData.timing) ? modData.timing : "linear"
+        );
+        this.updateTimingStripVisibility(modulator);
         this.paintToggleButton(modulator._uiElements?.enableButton, modulator.enabled);
         this.paintToggleButton(modulator._uiElements?.syncButton, modulator.sync);
 
