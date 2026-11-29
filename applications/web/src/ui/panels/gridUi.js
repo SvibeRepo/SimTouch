@@ -92,7 +92,10 @@ export class GridUi extends BaseUi {
 
     const gradient = this.main.gridGenRenderer.gradient;
 
-    // Add theme selector at the top level
+    // Theme + inv. on one row (same pattern as screen W×H)
+    if (typeof this.uiGridParams.colors.gradientInvert !== "boolean") {
+      this.uiGridParams.colors.gradientInvert = false;
+    }
     const presetOptions = gradient.getPresetOptions();
 
     this.themeController = this.appearanceGui
@@ -101,7 +104,22 @@ export class GridUi extends BaseUi {
       .onChange((presetName) => {
         eventBus.emit('gridChanged', { paramPath: 'colors.gradientPreset', value: presetName });
       });
-    this.themeController.domElement.classList.add("full-width");
+    this.themeController.domElement.classList.add("left-input", "theme-select");
+
+    this.invertController = this.appearanceGui
+      .add(this.uiGridParams.colors, "gradientInvert")
+      .name("inv.")
+      .onChange((value) => {
+        eventBus.emit('gridChanged', { paramPath: 'colors.gradientInvert', value: value === true });
+      });
+    this.invertController.domElement.classList.add("right-input", "theme-invert");
+
+    const themeRow = document.createElement("div");
+    themeRow.classList = "theme-row-container";
+    const appearanceChildren = this.appearanceGui.domElement.querySelector(".children");
+    appearanceChildren.insertBefore(themeRow, this.themeController.domElement);
+    themeRow.appendChild(this.themeController.domElement);
+    themeRow.appendChild(this.invertController.domElement);
 
     this.backgroundColorUi = {
       color: rgbToHex(this.uiGridParams.colors.gridBackgroundColor)
@@ -314,6 +332,7 @@ export class GridUi extends BaseUi {
   getControlTargets() {
     const targets = {};
     targets["Theme"] = this.themeController;
+    targets["inv."] = this.invertController;
     targets["Background"] = this.backgroundColorController;
     targets["Screen Width"] = this.screenRezControllerWidth;
     targets["Screen Height"] = this.screenRezControllerHeight;
@@ -363,6 +382,7 @@ export class GridUi extends BaseUi {
 
     this.syncBackgroundSwatch();
     safeUpdateDisplay(this.themeController);
+    safeUpdateDisplay(this.invertController);
     safeUpdateDisplay(this.backgroundColorController);
     safeUpdateDisplay(this.screenRezControllerWidth);
     safeUpdateDisplay(this.screenRezControllerHeight);
@@ -438,6 +458,7 @@ export class GridUi extends BaseUi {
       this.syncBackgroundSwatch();
       this.backgroundColorController?.updateDisplay();
       this.themeController?.updateDisplay();
+      this.invertController?.updateDisplay();
     }
     // --- END REFACTOR ---
 
@@ -478,6 +499,7 @@ export class GridUi extends BaseUi {
       flags: { ...this.uiGridParams.flags },
       colors: {
         gradientPreset: this.uiGridParams.colors.gradientPreset,
+        gradientInvert: this.uiGridParams.colors.gradientInvert === true,
         gridBackgroundColor: [...(this.uiGridParams.colors.gridBackgroundColor || [0, 0, 0])]
       }
     };
@@ -513,6 +535,9 @@ export class GridUi extends BaseUi {
         this.uiGridParams.colors.gridBackgroundColor = Array.isArray(savedBackground) && savedBackground.length >= 3
           ? [savedBackground[0], savedBackground[1], savedBackground[2]]
           : [0, 0, 0];
+        this.uiGridParams.colors.gradientInvert = presetData.colors.gradientInvert === true;
+      } else {
+        this.uiGridParams.colors.gradientInvert = false;
       }
 
       const savedTheme = presetData.colors?.gradientPreset;
@@ -532,6 +557,7 @@ export class GridUi extends BaseUi {
       if (themeApplied) {
         eventBus.emit('gridChanged', { paramPath: 'colors.gradientPreset', value: this.uiGridParams.colors.gradientPreset });
       }
+      eventBus.emit('gridChanged', { paramPath: 'colors.gradientInvert', value: this.uiGridParams.colors.gradientInvert === true });
       eventBus.emit('gridChanged', { paramPath: 'colors.gridBackgroundColor', value: this.uiGridParams.colors.gridBackgroundColor });
 
       return true;

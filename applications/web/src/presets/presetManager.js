@@ -40,7 +40,7 @@ export class PresetManager {
         gridSpecs: { targetCellCount: 341, gap: 1, aspectRatio: 1, scale: 1, allowCut: 3, centerOffsetX: 0, centerOffsetY: 0 },
         shadow: { shadowIntensity: 0.17, shadowThreshold: 0, blurAmount: 0.23 },
         flags: { showGridCells: true, showIndices: false, showCellCenters: false, showBoundary: false },
-        colors: { gradientPreset: 'c0' }
+        colors: { gradientPreset: 'c0', gradientInvert: false }
       }
     };
     const minimalMasterDefaults = { Default: {} };

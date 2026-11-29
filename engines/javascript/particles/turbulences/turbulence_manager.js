@@ -173,7 +173,7 @@ export class TurbulenceField {
     this.patternOffsetX = patternOffsetX;
     this.patternOffsetY = patternOffsetY;
 
-    this.splineMode = "bands";
+    this.splineMode = "fill";
     this.splineContours = [];
     this.splineFile = "";
 

@@ -233,6 +233,8 @@ export class GridGenRenderer extends BaseRenderer {
       themeUpdated = true;
     }
     // If no relevant theme change was detected, the gradient remains as is.
+    // Invert is independent of preset string changes — sync every setGrid.
+    this.gradient.setInverted(colorsConfig?.gradientInvert === true);
 
     // Validate incoming gridConfig.screen (essential check)
     if (!this.grid || !this.grid.screen || typeof this.grid.screen.width !== 'number' || typeof this.grid.screen.height !== 'number' || !this.grid.screen.shape) {

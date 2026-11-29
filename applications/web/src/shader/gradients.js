@@ -45,6 +45,8 @@ export class Gradients {
   constructor(presetName = "c0") {
     this.currentPreset = presetName;
     this.points = [];
+    this.inverted = false;
+    this.forwardValues = new Array(256).fill(0).map(() => ({ r: 0, g: 0, b: 0 }));
     this.values = new Array(256).fill(0).map(() => ({ r: 0, g: 0, b: 0 }));
     this.comManager = comManager;
     this.applyPreset(presetName);
@@ -69,10 +71,11 @@ export class Gradients {
     this.points = preset;
     for (let i = 0; i < 256; i++) {
       const sample = preset[i];
-      this.values[i].r = sample[0] / 255;
-      this.values[i].g = sample[1] / 255;
-      this.values[i].b = sample[2] / 255;
+      this.forwardValues[i].r = sample[0] / 255;
+      this.forwardValues[i].g = sample[1] / 255;
+      this.forwardValues[i].b = sample[2] / 255;
     }
+    this.refreshServedValues();
 
     // If preset actually changed, send notification over socket
     if (oldPreset !== presetName) {
@@ -80,6 +83,24 @@ export class Gradients {
     }
 
     return this.points;
+  }
+
+  setInverted(inverted) {
+    this.inverted = inverted === true;
+    this.refreshServedValues();
+  }
+
+  isInverted() {
+    return this.inverted === true;
+  }
+
+  refreshServedValues() {
+    for (let i = 0; i < 256; i++) {
+      const src = this.inverted ? this.forwardValues[255 - i] : this.forwardValues[i];
+      this.values[i].r = src.r;
+      this.values[i].g = src.g;
+      this.values[i].b = src.b;
+    }
   }
 
   setColorStops(colorStopsArray) {
@@ -155,12 +176,13 @@ export class Gradients {
       const range = upper.pos - lower.pos;
       const localT = (t * 100 - lower.pos) / range;
 
-      this.values[i] = {
+      this.forwardValues[i] = {
         r: this.lerp(lower.color.r, upper.color.r, localT),
         g: this.lerp(lower.color.g, upper.color.g, localT),
         b: this.lerp(lower.color.b, upper.color.b, localT),
       };
     }
+    this.refreshServedValues();
   }
 
   lerp(a, b, t) {

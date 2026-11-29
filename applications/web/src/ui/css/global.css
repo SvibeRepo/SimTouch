@@ -46,11 +46,21 @@ canvas#glCanvas {
   scrollbar-color: #555 #333;
 }
 
-/* Dropdown theme. Every select and lil-gui option face reads this block. */
+/* Dropdown theme. Every select and lil-gui option face reads this block.
+   base-select lets the open list use these colors. The Windows popup
+   ignores option:hover and paints its own blue bar. */
+.lil-gui select,
+.lil-gui select::picker(select),
+select.preset-select,
+select.preset-select::picker(select) {
+  appearance: base-select;
+}
+
 .lil-gui select,
 .lil-gui .controller.option .display,
 select.preset-select {
   color-scheme: dark;
+  accent-color: #ffbb00;
   color: #ffbb00 !important;
   background-color: #000 !important;
   border: 0;
@@ -61,15 +71,39 @@ select.preset-select {
   text-align: left;
 }
 
+.lil-gui select::picker(select),
+select.preset-select::picker(select) {
+  background-color: #1d1d1d;
+  color: #ffbb00;
+  border: 0;
+  padding: 0;
+  font-size: 10px;
+}
+
+.lil-gui select::picker-icon,
+select.preset-select::picker-icon,
+.lil-gui select option::checkmark,
+select.preset-select option::checkmark {
+  display: none;
+}
+
+/* lil-gui hides the native select. Keep it transparent so the custom face
+   shows through, and keep opacity at 1 so the open list is not faded out. */
+.lil-gui .controller.option select {
+  opacity: 1 !important;
+  color: transparent !important;
+  background-color: transparent !important;
+}
+
 select.preset-select {
-  appearance: none;
-  -webkit-appearance: none;
   width: 100%;
+  min-width: 0 !important;
+  max-width: 100%;
   height: 20px;
   line-height: 20px;
   margin: 0;
   padding: 0 17.5px 0 5.5px !important;
-  overflow: hidden;
+  overflow: hidden !important;
   text-overflow: ellipsis;
   white-space: nowrap;
   background-image: none;
@@ -80,6 +114,7 @@ select.preset-select {
   flex: 2;
   min-width: 0;
   margin: 0 4px;
+  overflow: hidden;
 }
 
 .preset-select-wrap::after,
@@ -105,13 +140,23 @@ select.preset-select option:hover,
 select.preset-select option:checked {
   background-color: #1d1d1d;
   color: #ffbb00;
+  padding-left: 6px;
 }
 
-.lil-gui select option:hover,
 .lil-gui select option:checked,
-select.preset-select option:hover,
 select.preset-select option:checked {
-  background-color: #3a3a3a;
+  background: #ffbb00 linear-gradient(#ffbb00, #ffbb00);
+  background-color: #ffbb00 !important;
+  color: #000 !important;
+  box-shadow: none !important;
+}
+
+.lil-gui select option:hover:not(:checked),
+select.preset-select option:hover:not(:checked) {
+  background: #2a2a2a linear-gradient(#2a2a2a, #2a2a2a);
+  background-color: #2a2a2a !important;
+  color: #ffffff !important;
+  box-shadow: inset 3px 0 0 #ffbb00;
 }
 
 .lil-gui .title {

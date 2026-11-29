@@ -838,7 +838,7 @@ export class TurbulenceUi extends BaseUi {
   }
 
   _buildSplineFolder(splineFolder, turbulenceParams, turbulenceField) {
-    if (turbulenceParams.splineMode === undefined) turbulenceParams.splineMode = "bands";
+    if (turbulenceParams.splineMode === undefined) turbulenceParams.splineMode = "fill";
     if (turbulenceParams.splineFile === undefined) turbulenceParams.splineFile = "";
 
     const content = splineFolder.domElement.querySelector(".children");
@@ -963,7 +963,7 @@ export class TurbulenceUi extends BaseUi {
       localStorage.setItem("svibeSpline", JSON.stringify({
         file: file || "",
         name: file || "",
-        mode: params.splineMode || "bands",
+        mode: params.splineMode || "fill",
       }));
     } catch (error) {
       console.warn("Could not store spline session", error);

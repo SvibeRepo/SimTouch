@@ -432,7 +432,7 @@ export class RustCore {
       else if (this.core.set_grid_mode) this.core.set_grid_mode(cellMode);
     }
 
-    const mode = field?.splineMode || turb.splineMode || "bands";
+    const mode = field?.splineMode || turb.splineMode || "fill";
     const contours = Array.isArray(field?.splineContours) ? field.splineContours : [];
     const packed = packSpline(mode, contours);
     const empty = packed.length === 2 && packed[1] === 0;

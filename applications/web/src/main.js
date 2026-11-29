@@ -105,7 +105,7 @@ export class Main {
         patternStyle: "Checkerboard",
         splineFile: "",
         splineSvg: "",
-        splineMode: "bands",
+        splineMode: "fill",
         decayRate: 1.0,
         directionBiasX: 0,
         directionBiasY: 0,
@@ -203,6 +203,7 @@ export class Main {
         gridBackgroundColor: [0.0, 0.0, 0.0], //rgb(0, 0, 0)
         cellColor: [0.5, 0.5, 0.5], // Default gray 808080
         gradientPreset: 'c0',
+        gradientInvert: false,
       },
       flags: {
         showGridCells: true,
