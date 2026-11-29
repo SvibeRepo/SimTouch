@@ -273,6 +273,13 @@ export class PulseModulationUi extends BaseUi {
     this.modulatorManager = manager;
   }
 
+  paintToggleButton(button, on) {
+    if (!button) return;
+    button.classList.toggle("active", !!on);
+    button.style.backgroundColor = on ? "#ffbb00" : "#333";
+    button.style.color = on ? "#000" : "#ccc";
+  }
+
   addPulseModulator() {
     const modulator = this.modulatorManager.createPulseModulator();
 
@@ -299,27 +306,22 @@ export class PulseModulationUi extends BaseUi {
     const enableButton = document.createElement("button");
     enableButton.textContent = "Enabled";
     enableButton.className = "toggle-button";
-
-    enableButton.style.backgroundColor = modulator.enabled ? "#ffbb00" : "#333";
-    enableButton.style.color = modulator.enabled ? "#000" : "#ccc";
+    this.paintToggleButton(enableButton, modulator.enabled);
 
     enableButton.addEventListener("click", () => {
       modulator.enabled = !modulator.enabled;
-      enableButton.style.backgroundColor = modulator.enabled ? "#ffbb00" : "#333";
-      enableButton.style.color = modulator.enabled ? "#000" : "#ccc";
+      this.paintToggleButton(enableButton, modulator.enabled);
     });
 
     // Create Sync button
     const syncButton = document.createElement("button");
     syncButton.textContent = "Sync";
     syncButton.className = "toggle-button";
-    syncButton.style.backgroundColor = modulator.sync ? "#ffbb00" : "#333";
-    syncButton.style.color = modulator.sync ? "#000" : "#ccc";
+    this.paintToggleButton(syncButton, modulator.sync);
 
     syncButton.addEventListener("click", () => {
       modulator.sync = !modulator.sync;
-      syncButton.style.backgroundColor = modulator.sync ? "#ffbb00" : "#333";
-      syncButton.style.color = modulator.sync ? "#000" : "#ccc";
+      this.paintToggleButton(syncButton, modulator.sync);
 
       // If sync is enabled, update frequency from master
       if (modulator.sync) {
@@ -663,6 +665,12 @@ export class PulseModulationUi extends BaseUi {
         }
       });
 
+      const live = this.modulatorManager.modulators.find((mod) => mod.folder === folder);
+      if (live) {
+        modData.enabled = !!live.enabled;
+        modData.sync = !!live.sync;
+      }
+
       modulators.push(modData);
     });
 
@@ -730,38 +738,14 @@ export class PulseModulationUi extends BaseUi {
     // Update all modulator UI controllers to reflect current values
     if (!this.modulatorManager || !this.modulatorFolders) return;
 
-    this.modulatorManager.modulators
-      .filter((m) => m.type === "pulse")
-      .forEach((modulator, index) => {
-        // Find the folder for this modulator
-        const folder = this.modulatorFolders[index];
-        if (!folder) return;
+    this.modulatorManager.getModulatorsByType("pulse").forEach((modulator) => {
+        const folder = modulator.folder;
+        if (!folder || !this.modulatorFolders.includes(folder)) return;
 
         // Update the button states if available
         if (modulator._uiElements) {
-          if (modulator._uiElements.enableButton) {
-            modulator._uiElements.enableButton.classList.toggle("active", modulator.enabled);
-            // Update button styling
-            if (modulator.enabled) {
-              modulator._uiElements.enableButton.style.backgroundColor = "#555";
-              modulator._uiElements.enableButton.style.borderColor = "#888";
-            } else {
-              modulator._uiElements.enableButton.style.backgroundColor = "#333";
-              modulator._uiElements.enableButton.style.borderColor = "#555";
-            }
-          }
-
-          if (modulator._uiElements.syncButton) {
-            modulator._uiElements.syncButton.classList.toggle("active", modulator.sync);
-            // Update button styling
-            if (modulator.sync) {
-              modulator._uiElements.syncButton.style.backgroundColor = "#555";
-              modulator._uiElements.syncButton.style.borderColor = "#888";
-            } else {
-              modulator._uiElements.syncButton.style.backgroundColor = "#333";
-              modulator._uiElements.syncButton.style.borderColor = "#555";
-            }
-          }
+          this.paintToggleButton(modulator._uiElements.enableButton, modulator.enabled);
+          this.paintToggleButton(modulator._uiElements.syncButton, modulator.sync);
         }
 
         // Update all controllers in the folder
@@ -853,43 +837,14 @@ export class PulseModulationUi extends BaseUi {
             // Explicitly set the UI value for target dropdown
             controller.setValue(modData[prop]);
             if (this.db) console.log(`Set UI controller for ${prop} to ${modData[prop]}`);
-          } else if (prop === "enabled" && modData[prop] !== undefined) {
-            // Handle enabled separately with button UI
-            modulator.enabled = modData[prop];
-            if (modulator._uiElements && modulator._uiElements.enableButton) {
-              modulator._uiElements.enableButton.classList.toggle("active", modulator.enabled);
-              // Update button styling
-              if (modulator.enabled) {
-                modulator._uiElements.enableButton.style.backgroundColor = "#555";
-                modulator._uiElements.enableButton.style.borderColor = "#888";
-              } else {
-                modulator._uiElements.enableButton.style.backgroundColor = "#333";
-                modulator._uiElements.enableButton.style.borderColor = "#555";
-              }
-            }
-            if (this.db) console.log(`Set enabled to ${modData[prop]}`);
           } else if (prop === "beatDivision" && modData[prop] !== undefined) {
             // Set beat division if present in preset
             controller.setValue(modData[prop]);
             if (this.db) console.log(`Set UI controller for ${prop} to ${modData[prop]}`);
-          } else if (prop === "sync" && modData[prop] !== undefined) {
-            // Handle sync separately
-            modulator.sync = modData[prop];
-            if (modulator._uiElements && modulator._uiElements.syncButton) {
-              modulator._uiElements.syncButton.classList.toggle("active", modulator.sync);
-              // Update button styling
-              if (modulator.sync) {
-                modulator._uiElements.syncButton.style.backgroundColor = "#555";
-                modulator._uiElements.syncButton.style.borderColor = "#888";
-              } else {
-                modulator._uiElements.syncButton.style.backgroundColor = "#333";
-                modulator._uiElements.syncButton.style.borderColor = "#555";
-              }
-            }
-            if (this.db) console.log(`Set sync to ${modData[prop]}`);
           }
-          // Other properties are set normally on the modulator object
-          else if (modData[prop] !== undefined) {
+          // Other properties are set normally on the modulator object.
+          // enabled and sync are buttons, not controllers, so they are applied below.
+          else if (prop !== "enabled" && prop !== "sync" && modData[prop] !== undefined) {
             modulator[prop] = modData[prop];
 
             // If we're setting frequency, also update the BPM value
@@ -959,6 +914,28 @@ export class PulseModulationUi extends BaseUi {
           if (minController) minController.setValue(modData.min);
           if (maxController) maxController.setValue(modData.max);
         }
+
+        // Enable and Sync are not lil-gui controllers, so the loop above never saw them.
+        // A new modulator defaults to both on; honor the preset before the first update.
+        if (Object.prototype.hasOwnProperty.call(modData, "enabled")) {
+          if (modData.enabled) {
+            modulator.enabled = true;
+          } else if (typeof modulator.disable === "function") {
+            modulator.disable();
+          } else {
+            modulator.enabled = false;
+          }
+        }
+        if (Object.prototype.hasOwnProperty.call(modData, "sync")) {
+          modulator.sync = !!modData.sync;
+          if (modulator.sync) {
+            modulator.frequency = this.masterFrequency;
+            modulator.frequencyBpm = this.masterBpm;
+            if (frequencyController) frequencyController.setValue(modulator.frequencyBpm);
+          }
+        }
+        this.paintToggleButton(modulator._uiElements?.enableButton, modulator.enabled);
+        this.paintToggleButton(modulator._uiElements?.syncButton, modulator.sync);
 
         // Update frequency controller visibility based on sync status
         if (frequencyController && modulator.sync) {

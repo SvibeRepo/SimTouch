@@ -53,7 +53,7 @@
       "modulators": [
         {
           "type": "random",
-          "enabled": false,
+          "enabled": true,
           "frequency": 1,
           "amplitude": 1,
           "phase": 0,
@@ -62,7 +62,8 @@
           "max": 0.72,
           "targetName": "T-Phase",
           "beatDivision": "1",
-          "frequencyBpm": 40
+          "frequencyBpm": 40,
+          "sync": true
         }
       ]
     },
@@ -95,7 +96,7 @@
         "T-SplineLook": "fill",
         "T-Freq": 2,
         "T-PhaseSp": -1,
-        "T-Phase": 0.5286109977202949,
+        "T-Phase": 0.5379212340913382,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,
@@ -253,9 +254,9 @@
         "centerOffsetY": 0
       },
       "shadow": {
-        "shadowIntensity": 0,
+        "shadowIntensity": 0.17,
         "shadowThreshold": 0,
-        "blurAmount": 0.5
+        "blurAmount": 0.23
       },
       "flags": {
         "showGridCells": true,

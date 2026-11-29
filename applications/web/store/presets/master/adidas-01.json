@@ -53,7 +53,7 @@
       "modulators": [
         {
           "type": "random",
-          "enabled": false,
+          "enabled": true,
           "frequency": 1,
           "amplitude": 1,
           "phase": 0,
@@ -62,7 +62,8 @@
           "max": 0.72,
           "targetName": "T-Phase",
           "beatDivision": "1",
-          "frequencyBpm": 40
+          "frequencyBpm": 40,
+          "sync": true
         }
       ]
     },
@@ -95,7 +96,7 @@
         "T-SplineLook": "fill",
         "T-Freq": 2,
         "T-PhaseSp": -1,
-        "T-Phase": 0.47610049372191704,
+        "T-Phase": 0.2940940080992489,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,
@@ -265,6 +266,7 @@
       },
       "colors": {
         "gradientPreset": "c0",
+        "gradientInvert": false,
         "gridBackgroundColor": [
           0,
           0,

@@ -52,8 +52,8 @@
     "pulseModUi": {
       "modulators": [
         {
-          "type": "triangle",
-          "enabled": false,
+          "type": "pulse",
+          "enabled": true,
           "frequency": 1,
           "amplitude": 1,
           "phase": 0,
@@ -61,8 +61,9 @@
           "min": 0.75,
           "max": 0.52,
           "targetName": "T-Phase",
-          "beatDivision": "8",
-          "frequencyBpm": 40
+          "beatDivision": "2",
+          "frequencyBpm": 40,
+          "sync": true
         }
       ]
     },
@@ -95,7 +96,7 @@
         "T-SplineLook": "fill",
         "T-Freq": 2,
         "T-PhaseSp": -1,
-        "T-Phase": 0.6636733332520106,
+        "T-Phase": 0.75,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,
@@ -253,9 +254,9 @@
         "centerOffsetY": 0
       },
       "shadow": {
-        "shadowIntensity": 0,
+        "shadowIntensity": 0.17,
         "shadowThreshold": 0,
-        "blurAmount": 0.5
+        "blurAmount": 0.23
       },
       "flags": {
         "showGridCells": true,

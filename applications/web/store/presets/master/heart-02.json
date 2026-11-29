@@ -6,18 +6,18 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.17,
-        "FadInSpd": 0,
-        "FadOutSpd": 0.4,
-        "Time Step": 0.023,
+        "Sensitivity": 0.89,
+        "FadInSpd": 0.04,
+        "FadOutSpd": 0.05,
+        "Time Step": 0.035,
         "SimSpeed": 1,
-        "PicFlipRatio": 0.33
+        "PicFlipRatio": 0
       }
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 1254,
-        "P-Size": 0.006,
+        "P-Count": 905,
+        "P-Size": 0.01,
         "P-VeloMax": 0.45,
         "P-VeloDamp": 0,
         "P-Opacity": 1,
@@ -33,11 +33,11 @@
     "collisionUi": {
       "controllers": {
         "C-Enabled": true,
-        "C-Repulse": 0.56,
+        "C-Repulse": 0.37,
         "C-GridRez": 8,
         "C-Bounce": 0,
-        "C-Damping": 1,
-        "C-RestDens": 21.3
+        "C-Damping": 0.1,
+        "C-RestDens": 49.37973610798474
       }
     },
     "boundaryUi": {
@@ -53,16 +53,17 @@
       "modulators": [
         {
           "type": "pulse",
-          "enabled": false,
+          "enabled": true,
           "frequency": 1,
           "amplitude": 1,
           "phase": 0,
           "waveform": "sine",
-          "min": 21.3,
-          "max": 0,
+          "min": 35.8,
+          "max": 50,
           "targetName": "C-RestDens",
-          "beatDivision": "4",
-          "frequencyBpm": 68
+          "beatDivision": "2",
+          "frequencyBpm": 79,
+          "sync": true
         }
       ]
     },
@@ -76,36 +77,38 @@
         "T-AfPosition": true,
         "T-AfScaleF": false,
         "T-AfScale": true,
-        "T-Strength": 2.83,
-        "T-Scale": 1.73,
+        "T-Position": -1,
+        "T-Pos Sens": 0.73,
+        "T-Field": 0.37,
+        "T-Field Sens": 1.82,
+        "T-Scale": 1.21,
         "T-Speed": 0,
-        "T-Min Size": 0.004,
-        "T-Max Size": 0.012,
+        "T-Black Size": 0.004,
+        "T-White Size": 0.015,
         "T-Rot": 0,
         "T-RotSpd": 0,
-        "T-Decay": 0.9786,
+        "T-Decay": 0.9197,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
         "T-DomWarpSp": 0,
-        "T-Pull Mode": -0.264,
         "T-PatternStyle": "spline",
         "T-SplineLook": "fill",
         "T-Freq": 2,
         "T-PhaseSp": -1,
-        "T-Phase": 0.24,
+        "T-Phase": 0.3523981974227897,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,
-        "T-OffsetY": 0.04,
+        "T-OffsetY": 0,
         "T-BiasX Spd": 0,
         "T-BiasY Spd": 0,
         "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
-        "T-SplineFile": "heart.svg"
+        "T-SplineFile": "heart_01.svg"
       },
-      "splineFile": "heart.svg",
+      "splineFile": "heart_01.svg",
       "splineSvg": ""
     },
     "voronoiUi": {
@@ -146,6 +149,12 @@
         "Class": false,
         "Cell Mode": false,
         "C-Enabled": false,
+        "T-Position": false,
+        "T-Pos Sens": false,
+        "T-Field": false,
+        "T-Field Sens": false,
+        "T-Black Size": false,
+        "T-White Size": false,
         "T-SplineLook": false,
         "Enable External": false,
         "Enable EMU": false,
@@ -176,11 +185,8 @@
         "T-AfPosition": false,
         "T-AfScaleF": false,
         "T-AfScale": false,
-        "T-Strength": false,
         "T-Scale": false,
         "T-Speed": false,
-        "T-Min Size": false,
-        "T-Max Size": false,
         "T-Rot": false,
         "T-RotSpd": false,
         "T-Decay": false,
@@ -188,7 +194,6 @@
         "T-DirY": false,
         "T-DomWarp": false,
         "T-DomWarpSp": false,
-        "T-Pull Mode": false,
         "T-PatternStyle": false,
         "T-Freq": false,
         "T-PhaseSp": false,
@@ -261,6 +266,7 @@
       },
       "colors": {
         "gradientPreset": "c0",
+        "gradientInvert": false,
         "gridBackgroundColor": [
           0,
           0,

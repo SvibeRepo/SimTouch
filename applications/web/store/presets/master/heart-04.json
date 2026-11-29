@@ -53,20 +53,21 @@
       "modulators": [
         {
           "type": "pulse",
-          "enabled": false,
+          "enabled": true,
           "frequency": 1,
           "amplitude": 1,
           "phase": 0,
           "waveform": "sine",
-          "min": 0.81,
-          "max": 0.65,
+          "min": 1.2,
+          "max": 2.5,
           "targetName": "T-Scale",
-          "beatDivision": "2",
-          "frequencyBpm": 86
+          "beatDivision": "1",
+          "frequencyBpm": 86,
+          "sync": true
         },
         {
           "type": "sine",
-          "enabled": false,
+          "enabled": true,
           "frequency": 1,
           "amplitude": 1,
           "phase": 0,
@@ -75,7 +76,8 @@
           "max": 0.59,
           "targetName": "T-Phase",
           "beatDivision": "2",
-          "frequencyBpm": 60
+          "frequencyBpm": 60,
+          "sync": true
         }
       ]
     },
@@ -90,10 +92,10 @@
         "T-AfScaleF": false,
         "T-AfScale": true,
         "T-Position": 1,
-        "T-Pos Sens": 0.97,
+        "T-Pos Sens": 1.35,
         "T-Field": 0.37,
         "T-Field Sens": 1.82,
-        "T-Scale": 0.684400008803641,
+        "T-Scale": 1.2,
         "T-Speed": 0,
         "T-Black Size": 0.003,
         "T-White Size": 0.011,
@@ -108,7 +110,7 @@
         "T-SplineLook": "fill",
         "T-Freq": 0.2645084382826479,
         "T-PhaseSp": -1,
-        "T-Phase": 0.5166902055955732,
+        "T-Phase": 0.4052683367852268,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,
@@ -118,9 +120,9 @@
         "T-Bias Amt": 0.3,
         "T-Contrast": 0,
         "T-Quantize": 0,
-        "T-SplineFile": "heart_02.svg"
+        "T-SplineFile": "heart_03.svg"
       },
-      "splineFile": "heart_02.svg",
+      "splineFile": "heart_03.svg",
       "splineSvg": ""
     },
     "voronoiUi": {
@@ -278,6 +280,7 @@
       },
       "colors": {
         "gradientPreset": "c0",
+        "gradientInvert": false,
         "gridBackgroundColor": [
           0,
           0,

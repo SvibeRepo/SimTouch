@@ -6,18 +6,18 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.96,
-        "FadInSpd": 0.05,
-        "FadOutSpd": 0.43,
-        "Time Step": 0.023,
-        "SimSpeed": 1,
-        "PicFlipRatio": 1
+        "Sensitivity": 0.93,
+        "FadInSpd": 0.08,
+        "FadOutSpd": 0.5,
+        "Time Step": 0.016666666666666666,
+        "SimSpeed": 0.3,
+        "PicFlipRatio": 0.61
       }
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 2301,
-        "P-Size": 0.004,
+        "P-Count": 1920,
+        "P-Size": 0.01,
         "P-VeloMax": 1,
         "P-VeloDamp": 0,
         "P-Opacity": 1,
@@ -33,11 +33,11 @@
     "collisionUi": {
       "controllers": {
         "C-Enabled": true,
-        "C-Repulse": 0.21,
-        "C-GridRez": 8,
-        "C-Bounce": 0.4,
-        "C-Damping": 0.85,
-        "C-RestDens": 14.615999991627792
+        "C-Repulse": 0.5,
+        "C-GridRez": 10,
+        "C-Bounce": 0.8,
+        "C-Damping": 0.98,
+        "C-RestDens": 21.2
       }
     },
     "boundaryUi": {
@@ -45,52 +45,12 @@
         "B-Mode": "WARP",
         "B-Scale": 1,
         "B-Repulse": 0,
-        "B-Friction": 0,
+        "B-Friction": 0.2,
         "B-Bounce": 1
       }
     },
     "pulseModUi": {
-      "modulators": [
-        {
-          "type": "sine",
-          "enabled": false,
-          "frequency": 1,
-          "amplitude": 1,
-          "phase": 0.432,
-          "waveform": "sine",
-          "min": 0.55,
-          "max": 0.19,
-          "targetName": "T-Phase",
-          "beatDivision": "4",
-          "frequencyBpm": 40
-        },
-        {
-          "type": "sine",
-          "enabled": false,
-          "frequency": 1,
-          "amplitude": 1,
-          "phase": 0,
-          "waveform": "sine",
-          "min": -1,
-          "max": 1,
-          "targetName": "T-Pull Mode",
-          "beatDivision": "2",
-          "frequencyBpm": 60
-        },
-        {
-          "type": "pulse",
-          "enabled": false,
-          "frequency": 1,
-          "amplitude": 1,
-          "phase": 0,
-          "waveform": "sine",
-          "min": 13.6,
-          "max": 26.3,
-          "targetName": "C-RestDens",
-          "beatDivision": "2",
-          "frequencyBpm": 60
-        }
-      ]
+      "modulators": []
     },
     "inputModUi": {
       "enabled": true,
@@ -99,31 +59,33 @@
     },
     "turbulenceUi": {
       "controllers": {
-        "T-AfPosition": true,
+        "T-AfPosition": false,
         "T-AfScaleF": true,
         "T-AfScale": true,
-        "T-Strength": 0.19,
-        "T-Scale": 0.93,
-        "T-Speed": 0,
-        "T-Min Size": 0.004,
-        "T-Max Size": 0.01,
+        "T-Position": 1,
+        "T-Pos Sens": 3.6,
+        "T-Field": 0.53,
+        "T-Field Sens": 2.28,
+        "T-Scale": 1,
+        "T-Speed": 1.407,
+        "T-Black Size": 0.002,
+        "T-White Size": 0.008,
         "T-Rot": 0,
         "T-RotSpd": 0,
-        "T-Decay": 0.9856,
+        "T-Decay": 0.9631,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
         "T-DomWarpSp": 0,
-        "T-Pull Mode": 0.9152411729546899,
         "T-PatternStyle": "spline",
         "T-SplineLook": "fill",
-        "T-Freq": 2,
+        "T-Freq": 2.53,
         "T-PhaseSp": -1,
-        "T-Phase": 0.34295939388453445,
+        "T-Phase": 0.4759282236657153,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,
-        "T-OffsetY": 0.01,
+        "T-OffsetY": 0,
         "T-BiasX Spd": 0,
         "T-BiasY Spd": 0,
         "T-Bias Amt": 0.3,
@@ -172,6 +134,12 @@
         "Class": false,
         "Cell Mode": false,
         "C-Enabled": false,
+        "T-Position": false,
+        "T-Pos Sens": false,
+        "T-Field": false,
+        "T-Field Sens": false,
+        "T-Black Size": false,
+        "T-White Size": false,
         "T-SplineLook": false,
         "Enable External": false,
         "Enable EMU": false,
@@ -202,11 +170,8 @@
         "T-AfPosition": false,
         "T-AfScaleF": false,
         "T-AfScale": false,
-        "T-Strength": false,
         "T-Scale": false,
         "T-Speed": false,
-        "T-Min Size": false,
-        "T-Max Size": false,
         "T-Rot": false,
         "T-RotSpd": false,
         "T-Decay": false,
@@ -214,7 +179,6 @@
         "T-DirY": false,
         "T-DomWarp": false,
         "T-DomWarpSp": false,
-        "T-Pull Mode": false,
         "T-PatternStyle": false,
         "T-Freq": false,
         "T-PhaseSp": false,
@@ -287,6 +251,7 @@
       },
       "colors": {
         "gradientPreset": "c0",
+        "gradientInvert": false,
         "gridBackgroundColor": [
           0,
           0,

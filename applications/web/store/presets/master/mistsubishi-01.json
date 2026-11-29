@@ -6,7 +6,7 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.72,
+        "Sensitivity": 0.79,
         "FadInSpd": 0,
         "FadOutSpd": 0.5,
         "Time Step": 0.023,
@@ -53,7 +53,7 @@
       "modulators": [
         {
           "type": "sawtooth",
-          "enabled": false,
+          "enabled": true,
           "frequency": 1,
           "amplitude": 1,
           "phase": 0.432,
@@ -62,20 +62,8 @@
           "max": 0.19,
           "targetName": "T-Phase",
           "beatDivision": "2",
-          "frequencyBpm": 40
-        },
-        {
-          "type": "sine",
-          "enabled": false,
-          "frequency": 1,
-          "amplitude": 1,
-          "phase": 0,
-          "waveform": "sine",
-          "min": 0,
-          "max": 1,
-          "targetName": "T-Pull Mode",
-          "beatDivision": "1",
-          "frequencyBpm": 60
+          "frequencyBpm": 40,
+          "sync": true
         }
       ]
     },
@@ -91,8 +79,8 @@
         "T-AfScale": true,
         "T-Position": -0.22359064347286983,
         "T-Pos Sens": 1.43,
-        "T-Field": 0.37,
-        "T-Field Sens": 1.82,
+        "T-Field": -0.64,
+        "T-Field Sens": 6.24,
         "T-Scale": 1,
         "T-Speed": 0,
         "T-Black Size": 0.004,
@@ -108,7 +96,7 @@
         "T-SplineLook": "fill",
         "T-Freq": 2,
         "T-PhaseSp": -1,
-        "T-Phase": 0.3644800002931834,
+        "T-Phase": 0.2608690001279456,
         "T-Symmetry": 0,
         "T-Blur": 0,
         "T-OffsetX": 0,
@@ -266,9 +254,9 @@
         "centerOffsetY": 0
       },
       "shadow": {
-        "shadowIntensity": 0,
+        "shadowIntensity": 0.17,
         "shadowThreshold": 0,
-        "blurAmount": 0.5
+        "blurAmount": 0.23
       },
       "flags": {
         "showGridCells": true,
