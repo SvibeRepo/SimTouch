@@ -90,6 +90,8 @@ export class Main {
       },
       turbulence: {
         strength: 4,
+        fieldStrength: 4,
+        fieldSign: 1,
         scale: 3.0,
         speed: 1.0,
         rotationSpeed: 0.0,

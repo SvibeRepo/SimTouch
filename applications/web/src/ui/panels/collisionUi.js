@@ -30,10 +30,10 @@ export class CollisionUi extends BaseUi {
     this.collisionGridSizeController = this.gui.add(this.main.simParams.collision, "gridSizeCollision", 8, 128, 1).name("C-GridRez")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'collision.gridSizeCollision', value }); });
 
-    this.collisionDampingController = this.gui.add(this.main.simParams.collision, "damping", 0.8, 1.0, 0.001).name("C-Damping")
+    this.collisionDampingController = this.gui.add(this.main.simParams.collision, "damping", 0.1, 1.0, 0.001).name("C-Damping")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'collision.damping', value }); });
 
-    this.restDensityController = this.gui.add(this.main.simParams.simulation, "restDensity", 0, 40, 0.1).name("C-RestDens")
+    this.restDensityController = this.gui.add(this.main.simParams.simulation, "restDensity", 0, 50, 0.1).name("C-RestDens")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.restDensity', value }); });
 
 

@@ -111,7 +111,9 @@ export const PARAM = {
   ORGANIC_CHAIN_BRANCH: 104,
   ORGANIC_CHAIN_BASE: 105,
   TURB_MAX_SCALE: 106,
-  COUNT: 107,
+  TURB_FIELD_STRENGTH: 107,
+  TURB_FIELD_SIGN: 108,
+  COUNT: 109,
 };
 
 const PATTERNS = [
@@ -354,6 +356,8 @@ export class RustCore {
     p[PARAM.TURB_BLUR] = num(turb.blurAmount, 0);
     p[PARAM.TURB_MIN_SCALE] = num(turb.minScale, 0.008);
     p[PARAM.TURB_MAX_SCALE] = num(turb.maxScale, 0.03);
+    p[PARAM.TURB_FIELD_STRENGTH] = num(turb.fieldStrength, turb.strength ?? 0);
+    p[PARAM.TURB_FIELD_SIGN] = num(turb.fieldSign, 1);
     p[PARAM.TURB_BIAS_STRENGTH] = num(turb.biasStrength, field?.biasStrength ?? 0.3);
     p[PARAM.TURB_BIAS_FRICTION] = num(field?.biasFriction, 0.05);
     p[PARAM.TURB_BIAS_SENSITIVITY] = num(field?.biasSensitivity, 0.5);

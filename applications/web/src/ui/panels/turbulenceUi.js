@@ -118,11 +118,8 @@ export class TurbulenceUi extends BaseUi {
       });
     }
 
-    // Initialize pullFactor if it doesn't exist (backward compatibility) - Read from simParams
-    if (turbulenceParams.pullFactor === undefined) {
-      // Convert from old format if possible - THIS LOGIC MIGHT BE FAULTY without direct turbulence field access
-      // We assume simParams is correctly initialized now.
-      turbulenceParams.pullFactor = 0.0; // Default to push mode
+    if (turbulenceParams.fieldSign === undefined) {
+      turbulenceParams.fieldSign = 1;
     }
 
     // Create button group container
@@ -136,14 +133,16 @@ export class TurbulenceUi extends BaseUi {
     const posButton = document.createElement("button");
     posButton.textContent = "Position";
     posButton.className = "toggle-button";
-    if (turbulenceParams._) posButton.classList.add("active");
+    if (turbulenceParams.affectPosition) posButton.classList.add("active");
     posButton.addEventListener("click", () => {
       const newValue = !turbulenceParams.affectPosition;
       // Update button state immediately for responsiveness
       posButton.classList.toggle("active", newValue);
       this.affectPosition = newValue;
+      turbulenceParams.affectPosition = newValue;
       // Emit event
       eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPosition', value: newValue });
+      this.syncAffectVisibility();
     });
 
     // Create field button - Emit event onClick
@@ -155,8 +154,10 @@ export class TurbulenceUi extends BaseUi {
       const newValue = !turbulenceParams.scaleField;
       fieldButton.classList.toggle("active", newValue);
       this.scaleField = newValue;
+      turbulenceParams.scaleField = newValue;
       // Emit event
       eventBus.emit('uiControlChanged', { paramPath: 'turbulence.scaleField', value: newValue });
+      this.syncAffectVisibility();
     });
 
     // Create scale button - Emit event onClick
@@ -168,6 +169,7 @@ export class TurbulenceUi extends BaseUi {
       const newValue = !turbulenceParams.affectScale;
       scaleButton.classList.toggle("active", newValue);
       this.affectScale = newValue;
+      turbulenceParams.affectScale = newValue;
       // Emit event
       eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectScale', value: newValue });
 
@@ -180,14 +182,7 @@ export class TurbulenceUi extends BaseUi {
         eventBus.emit('uiControlChanged', { paramPath: 'simulation.particleRadius', value: this.main.simParams.simulation.particleRadius });
       }
 
-      // Keep scale range folder toggle logic
-      if (this.scaleRangeFolder) {
-        if (newValue) {
-          this.scaleRangeFolder.open();
-        } else {
-          this.scaleRangeFolder.close();
-        }
-      }
+      this.syncAffectVisibility();
     });
 
     // Add buttons to container
@@ -208,8 +203,28 @@ export class TurbulenceUi extends BaseUi {
     this.scaleButton = scaleButton;
 
     // Bind lil-gui controls to simParams and emit events
-    this.turbulenceStrengthController = this.gui.add(turbulenceParams, "strength", 0, 10).name("T-Strength")
+    this.turbulencePositionController = this.gui.add(turbulenceParams, "pullFactor", -1, 1, 0.01).name("T-Position")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.pullFactor', value }));
+
+    this.turbulencePosSensController = this.gui.add(turbulenceParams, "strength", 0, 10).name("T-Pos Sens")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.strength', value }));
+    this.turbulencePosSensController.domElement.classList.add("controller-section-gap");
+
+    if (turbulenceParams.fieldStrength === undefined) {
+      turbulenceParams.fieldStrength = turbulenceParams.strength ?? 4;
+    }
+    this.turbulenceFieldSignController = this.gui.add(turbulenceParams, "fieldSign", -1, 1, 0.01).name("T-Field")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.fieldSign', value }));
+
+    this.turbulenceFieldSensController = this.gui.add(turbulenceParams, "fieldStrength", 0, 10).name("T-Field Sens")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.fieldStrength', value }));
+    this.turbulenceFieldSensController.domElement.classList.add("controller-section-gap");
+
+    this.turbulenceMinScaleController = this.gui.add(turbulenceParams, "minScale", 0.001, 0.03, 0.001).name("T-Black Size")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.minScale', value }));
+    this.turbulenceMaxScaleController = this.gui.add(turbulenceParams, "maxScale", 0.001, 0.03, 0.001).name("T-White Size")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.maxScale', value }));
+    this.turbulenceMaxScaleController.domElement.classList.add("controller-section-gap");
 
     this.turbulenceSpeedController = this.gui.add(turbulenceParams, "speed", 0, 3).name("T-Speed")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.speed', value }));
@@ -217,42 +232,7 @@ export class TurbulenceUi extends BaseUi {
     this.turbulenceDecayRateController = this.gui.add(turbulenceParams, "decayRate", 0.9, 1).name("T-Decay")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.decayRate', value }));
 
-    this.turbulencePullFactorController = this.gui.add(turbulenceParams, "pullFactor", -1, 1)
-      .name("T-Pull Mode")
-      .onChange((value) => {
-        eventBus.emit('uiControlChanged', { paramPath: 'turbulence.pullFactor', value });
-        // Keep mode indicator update logic
-        let mode;
-        if (value > 0) {
-          const whitePercent = Math.round(value * 100);
-          mode = `White: +${whitePercent}%`;
-        } else if (value < 0) {
-          const blackPercent = Math.round(Math.abs(value) * 100);
-          mode = `Black: -${blackPercent}%`;
-        } else {
-          mode = "Neutral (0%)";
-        }
-        if (this.modeIndicator) {
-          this.modeIndicator.textContent = mode;
-        } else if (this.turbulencePullFactorController.domElement) {
-          // ... (mode indicator creation remains same) ...
-        }
-      });
-
-    const scaleRangeFolder = this.gui.addFolder("Particle Size Range");
-    this.scaleRangeFolder = scaleRangeFolder; // Store reference
-
-    // Initial state of folder based on simParams
-    if (turbulenceParams.affectScale) {
-      scaleRangeFolder.open();
-    } else {
-      scaleRangeFolder.close();
-    }
-
-    this.turbulenceMinScaleController = scaleRangeFolder.add(turbulenceParams, "minScale", 0.001, 0.03, 0.001).name("T-Min Size")
-      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.minScale', value }));
-    this.turbulenceMaxScaleController = scaleRangeFolder.add(turbulenceParams, "maxScale", 0.001, 0.03, 0.001).name("T-Max Size")
-      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.maxScale', value }));
+    this.syncAffectVisibility();
 
     // Add geometric pattern controls folder
     const noiseFolder = this.gui.addFolder("Noise");
@@ -326,6 +306,7 @@ export class TurbulenceUi extends BaseUi {
         this._lastPatternStyle = style;
         if (style === "spline") this._openSplineClosePreviews();
         else this._openPreviewsCloseSpline();
+        this.syncSplinePatternVisibility(style);
         // Keep preview manager update
         if (this.previewManager) {
           this.previewManager.setSelectedPattern(value);
@@ -346,7 +327,16 @@ export class TurbulenceUi extends BaseUi {
 
     this.turbulencePatternFrequencyController = patternControlsFolder.add(turbulenceParams, "patternFrequency", 0, 10).name("T-Freq")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.patternFrequency', value }));
-    this.turbulencePatternFrequencyController.domElement.classList.add("controller-section-gap");
+
+    // Phase controls live with frequency at the top of Pattern Control.
+    this.turbulenceStaticPhaseController = patternControlsFolder.add(turbulenceParams, "phase", 0, 1, 0.01)
+      .name("T-Phase")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.phase', value }));
+
+    this.turbulencePhaseController = patternControlsFolder.add(turbulenceParams, "phaseSpeed", -1, 1, 0.1)
+      .name("T-PhaseSp")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.phaseSpeed', value }));
+    this.turbulencePhaseController.domElement.classList.add("controller-section-gap");
 
     // Bind rotation controls to simParams
     this.turbulenceRotationController = patternControlsFolder.add(turbulenceParams, "rotation", 0, Math.PI * 2).name("T-Rot")
@@ -354,6 +344,7 @@ export class TurbulenceUi extends BaseUi {
 
     this.turbulenceRotationSpeedController = patternControlsFolder.add(turbulenceParams, "rotationSpeed", 0, 1).name("T-RotSpd")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.rotationSpeed', value }));
+    this.turbulenceRotationSpeedController.domElement.classList.add("controller-section-gap");
 
     // Restore XY bias controllers
     const biasFolder = this.gui.addFolder("Bias Controls");
@@ -516,21 +507,12 @@ export class TurbulenceUi extends BaseUi {
     this.turbulenceDomainWarpSpeedController = patternControlsFolder.add(turbulenceParams, "domainWarpSpeed", 0, 2, 0.1)
       .name("T-DomWarpSp")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.domainWarpSpeed', value }));
+    this.turbulenceDomainWarpSpeedController.domElement.classList.add("controller-section-gap");
 
     // Add symmetry amount control
     this.turbulenceSymmetryController = patternControlsFolder.add(turbulenceParams, "symmetryAmount", 0, 1, 0.01)
       .name("T-Symmetry")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.symmetryAmount', value }));
-
-    // Add static phase control
-    this.turbulenceStaticPhaseController = patternControlsFolder.add(turbulenceParams, "phase", 0, 1, 0.01)
-      .name("T-Phase")
-      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.phase', value }));
-
-    // Add phase speed control
-    this.turbulencePhaseController = patternControlsFolder.add(turbulenceParams, "phaseSpeed", -1, 1, 0.1)
-      .name("T-PhaseSp")
-      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.phaseSpeed', value }));
 
     // Add blur control. Contrast and quantize run only inside the blur sample.
     this.turbulenceBlurController = patternControlsFolder.add(turbulenceParams, "blurAmount", 0, 2, 0.01)
@@ -698,7 +680,10 @@ export class TurbulenceUi extends BaseUi {
         getValue: () => turbulenceParams.affectPosition, // Read from simParams
         setValue: (value) => {
           this.positionButton.classList.toggle("active", value);
+          turbulenceParams.affectPosition = value;
           eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPosition', value: value });
+          this.syncAffectVisibility();
+    this.syncSplinePatternVisibility(String(turbulenceParams.patternStyle || "").toLowerCase());
         }
       };
 
@@ -706,7 +691,9 @@ export class TurbulenceUi extends BaseUi {
         getValue: () => turbulenceParams.scaleField, // Read from simParams
         setValue: (value) => {
           this.fieldButton.classList.toggle("active", value);
+          turbulenceParams.scaleField = value;
           eventBus.emit('uiControlChanged', { paramPath: 'turbulence.scaleField', value: value });
+          this.syncAffectVisibility();
         }
       };
 
@@ -715,25 +702,21 @@ export class TurbulenceUi extends BaseUi {
         getValue: () => turbulenceParams.affectScale, // Read from simParams
         setValue: (value) => {
           this.scaleButton.classList.toggle("active", value);
+          turbulenceParams.affectScale = value;
           eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectScale', value: value });
-
-          // Keep existing folder visibility logic
-          if (this.scaleRangeFolder) {
-            if (value) { // Use consistent boolean value
-              this.scaleRangeFolder.open();
-            } else {
-              this.scaleRangeFolder.close();
-            }
-          }
+          this.syncAffectVisibility();
         }
       };
     }
 
-    if (this.turbulenceStrengthController) targets["T-Strength"] = this.turbulenceStrengthController;
+    if (this.turbulencePositionController) targets["T-Position"] = this.turbulencePositionController;
+    if (this.turbulencePosSensController) targets["T-Pos Sens"] = this.turbulencePosSensController;
+    if (this.turbulenceFieldSignController) targets["T-Field"] = this.turbulenceFieldSignController;
+    if (this.turbulenceFieldSensController) targets["T-Field Sens"] = this.turbulenceFieldSensController;
     if (this.turbulenceScaleController) targets["T-Scale"] = this.turbulenceScaleController;
     if (this.turbulenceSpeedController) targets["T-Speed"] = this.turbulenceSpeedController;
-    if (this.turbulenceMinScaleController) targets["T-Min Size"] = this.turbulenceMinScaleController;
-    if (this.turbulenceMaxScaleController) targets["T-Max Size"] = this.turbulenceMaxScaleController;
+    if (this.turbulenceMinScaleController) targets["T-Black Size"] = this.turbulenceMinScaleController;
+    if (this.turbulenceMaxScaleController) targets["T-White Size"] = this.turbulenceMaxScaleController;
 
     if (this.turbulenceRotationController) targets["T-Rot"] = this.turbulenceRotationController;
     if (this.turbulenceRotationSpeedController) targets["T-RotSpd"] = this.turbulenceRotationSpeedController;
@@ -743,8 +726,6 @@ export class TurbulenceUi extends BaseUi {
     if (this.turbulenceDirectionBiasYController) targets["T-DirY"] = this.turbulenceDirectionBiasYController;
     if (this.turbulenceDomainWarpController) targets["T-DomWarp"] = this.turbulenceDomainWarpController;
     if (this.turbulenceDomainWarpSpeedController) targets["T-DomWarpSp"] = this.turbulenceDomainWarpSpeedController;
-    if (this.turbulencePullFactorController) targets["T-Pull Mode"] = this.turbulencePullFactorController;
-
     if (this.turbulencePatternStyleController) targets["T-PatternStyle"] = this.turbulencePatternStyleController;
     if (this.splineModeController) targets["T-SplineLook"] = this.splineModeController;
     if (this.turbulencePatternFrequencyController) targets["T-Freq"] = this.turbulencePatternFrequencyController;
@@ -785,7 +766,10 @@ export class TurbulenceUi extends BaseUi {
       }
     };
 
-    safeUpdateDisplay(this.turbulenceStrengthController);
+    safeUpdateDisplay(this.turbulencePositionController);
+    safeUpdateDisplay(this.turbulencePosSensController);
+    safeUpdateDisplay(this.turbulenceFieldSignController);
+    safeUpdateDisplay(this.turbulenceFieldSensController);
     safeUpdateDisplay(this.turbulenceScaleController);
     safeUpdateDisplay(this.turbulenceSpeedController);
     safeUpdateDisplay(this.turbulenceMinScaleController);
@@ -797,7 +781,6 @@ export class TurbulenceUi extends BaseUi {
     safeUpdateDisplay(this.turbulenceDirectionBiasYController);
     safeUpdateDisplay(this.turbulenceDomainWarpController);
     safeUpdateDisplay(this.turbulenceDomainWarpSpeedController);
-    safeUpdateDisplay(this.turbulencePullFactorController);
     safeUpdateDisplay(this.turbulencePatternStyleController);
     safeUpdateDisplay(this.turbulencePatternFrequencyController);
     safeUpdateDisplay(this.turbulencePhaseController);
@@ -813,7 +796,39 @@ export class TurbulenceUi extends BaseUi {
     safeUpdateDisplay(this.turbulenceBlurController);
     if (turbulenceParams) {
       this.syncContrastQuantizeVisibility(turbulenceParams.blurAmount);
+      this.syncAffectVisibility();
+      this.syncSplinePatternVisibility(String(turbulenceParams.patternStyle || "").toLowerCase());
     }
+  }
+
+  syncAffectVisibility() {
+    const turbulenceParams = this.main?.simParams?.turbulence;
+    if (!turbulenceParams) return;
+
+    const positionOn = !!turbulenceParams.affectPosition;
+    const fieldOn = !!turbulenceParams.scaleField;
+    const sizeOn = !!turbulenceParams.affectScale;
+
+    this.turbulencePositionController?.show(positionOn);
+    this.turbulencePosSensController?.show(positionOn);
+    this.turbulenceFieldSignController?.show(fieldOn);
+    this.turbulenceFieldSensController?.show(fieldOn);
+    this.turbulenceMinScaleController?.show(sizeOn);
+    this.turbulenceMaxScaleController?.show(sizeOn);
+  }
+
+  syncSplinePatternVisibility(patternStyle) {
+    const isSpline = patternStyle === "spline" || this.isSplineFolderOpen;
+    const visible = !isSpline;
+    const setVisible = (controller) => {
+      if (!controller?.domElement) return;
+      controller.domElement.style.display = visible ? "" : "none";
+    };
+    setVisible(this.turbulenceDomainWarpController);
+    setVisible(this.turbulenceDomainWarpSpeedController);
+    setVisible(this.turbulenceSymmetryController);
+    setVisible(this.turbulencePatternFrequencyController);
+    setVisible(this.turbulencePhaseController);
   }
 
   syncContrastQuantizeVisibility(blurAmount) {
@@ -1130,6 +1145,8 @@ export class TurbulenceUi extends BaseUi {
     if (this._folderSwitchGuard) return;
     this._folderSwitchGuard = true;
     try {
+      // Spline authoring starts from neutral scale each time it is opened.
+      this.turbulenceScaleController?.setValue(1);
       const current = String(this.main?.simParams?.turbulence?.patternStyle || "").toLowerCase();
       if (current && current !== "spline") this._patternBeforeSpline = current;
       this._setPatternStyle("spline");
@@ -1142,6 +1159,7 @@ export class TurbulenceUi extends BaseUi {
         this.splineFolder.open();
       }
       this.isSplineFolderOpen = true;
+      this.syncSplinePatternVisibility(String(this.main?.simParams?.turbulence?.patternStyle || "").toLowerCase());
       this.isPreviewsFolderOpen = false;
       this._startSplinePreview();
     } finally {
@@ -1173,6 +1191,7 @@ export class TurbulenceUi extends BaseUi {
       const open = this.previewsFolder && !this.previewsFolder.domElement.classList.contains("closed");
       this.previewManager?.setFolderOpen(!!open);
       this.isSplineFolderOpen = false;
+      this.syncSplinePatternVisibility(String(this.main?.simParams?.turbulence?.patternStyle || "").toLowerCase());
       this.isPreviewsFolderOpen = !!open;
     } finally {
       setTimeout(() => { this._folderSwitchGuard = false; }, 0);
@@ -1260,7 +1279,10 @@ export class TurbulenceUi extends BaseUi {
       const targets = this.getControlTargets();
 
       // Reset all numerical values
-      targets["T-Strength"].setValue(0);
+      targets["T-Position"].setValue(0);
+      targets["T-Pos Sens"].setValue(0);
+      targets["T-Field"].setValue(0);
+      targets["T-Field Sens"].setValue(0);
       targets["T-DirX"].setValue(0);
       targets["T-DirY"].setValue(0);
 
@@ -1284,7 +1306,34 @@ export class TurbulenceUi extends BaseUi {
 
     try {
       const targets = this.getControlTargets();
-      const controllers = data.controllers;
+      const controllers = { ...data.controllers };
+
+      if (!("T-Pos Sens" in controllers)) {
+        const oldPos = controllers["T-Position"];
+        const oldStrength = controllers["T-Strength"];
+        if (typeof oldPos === "number") {
+          controllers["T-Pos Sens"] = oldPos;
+        } else if (typeof oldStrength === "number") {
+          controllers["T-Pos Sens"] = oldStrength;
+        }
+        if (typeof controllers["T-Pull Mode"] === "number") {
+          controllers["T-Position"] = controllers["T-Pull Mode"];
+        } else {
+          controllers["T-Position"] = 1;
+        }
+        delete controllers["T-Pull Mode"];
+        delete controllers["T-Strength"];
+      }
+      if (!("T-Field Sens" in controllers) && typeof controllers["T-Field"] === "number") {
+        controllers["T-Field Sens"] = controllers["T-Field"];
+        controllers["T-Field"] = 1;
+      }
+      if (!("T-Black Size" in controllers) && typeof controllers["T-Min Size"] === "number") {
+        controllers["T-Black Size"] = controllers["T-Min Size"];
+      }
+      if (!("T-White Size" in controllers) && typeof controllers["T-Max Size"] === "number") {
+        controllers["T-White Size"] = controllers["T-Max Size"];
+      }
 
       // Apply values from preset to controllers
       for (const [key, value] of Object.entries(controllers)) {

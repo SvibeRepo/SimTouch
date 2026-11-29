@@ -1,7 +1,7 @@
 //! Panel parameters copied in from JavaScript before `step`.
 //! Indices must match `PARAM` in `src/simulation/core/rustCore.js`.
 
-pub const PARAM_COUNT: usize = 107;
+pub const PARAM_COUNT: usize = 109;
 
 pub mod id {
     pub const GRAVITY_X: usize = 0;
@@ -117,6 +117,8 @@ pub mod id {
     pub const ORGANIC_CHAIN_BRANCH: usize = 104;
     pub const ORGANIC_CHAIN_BASE: usize = 105;
     pub const TURB_MAX_SCALE: usize = 106;
+    pub const TURB_FIELD_STRENGTH: usize = 107;
+    pub const TURB_FIELD_SIGN: usize = 108;
 }
 
 pub mod pattern {
@@ -195,6 +197,8 @@ pub struct Params {
     pub render_height: f32,
 
     pub turb_strength: f32,
+    pub turb_field_strength: f32,
+    pub turb_field_sign: f32,
     pub turb_scale: f32,
     pub turb_speed: f32,
     pub turb_rot_speed: f32,
@@ -307,6 +311,8 @@ impl Default for Params {
             render_width: 1.0,
             render_height: 1.0,
             turb_strength: 0.0,
+            turb_field_strength: 0.0,
+            turb_field_sign: 1.0,
             turb_scale: 3.0,
             turb_speed: 1.0,
             turb_rot_speed: 0.0,
@@ -432,6 +438,7 @@ impl Params {
         self.rect_max_x = g(id::RECT_MAX_X);
         self.rect_max_y = g(id::RECT_MAX_Y);
         self.turb_strength = g(id::TURB_STRENGTH);
+        self.turb_field_strength = g(id::TURB_FIELD_STRENGTH);
         self.turb_scale = g(id::TURB_SCALE);
         self.turb_speed = g(id::TURB_SPEED);
         self.turb_rot_speed = g(id::TURB_ROT_SPEED);
@@ -451,6 +458,7 @@ impl Params {
         self.turb_blur = g(id::TURB_BLUR);
         self.turb_min_scale = g(id::TURB_MIN_SCALE);
         self.turb_max_scale = g(id::TURB_MAX_SCALE).max(0.0);
+        self.turb_field_sign = g(id::TURB_FIELD_SIGN);
         self.turb_bias_strength = g(id::TURB_BIAS_STRENGTH);
         self.turb_bias_friction = g(id::TURB_BIAS_FRICTION);
         self.turb_bias_sensitivity = g(id::TURB_BIAS_SENSITIVITY);

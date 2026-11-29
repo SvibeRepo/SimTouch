@@ -52,6 +52,7 @@ export class TurbulenceField {
     rotation = 0.0,
     rotationSpeed = 0.0,
     pullFactor = 1.0, // -1 to +1 range parameter
+    fieldSign = 1.0,
     boundary = null,
     directionBias = [0, 0],
     decayRate = 0.99,
@@ -103,6 +104,8 @@ export class TurbulenceField {
     }
     this.boundary = boundary;
     this.strength = strength;
+    this.fieldStrength = strength;
+    this.fieldSign = fieldSign;
     this.scale = scale;
     this.speed = speed;
     this.rotation = rotation;
@@ -313,6 +316,10 @@ export class TurbulenceField {
 
       // Update all relevant properties using nullish coalescing
       this.strength = turbulenceParams.strength ?? this.strength;
+      this.fieldStrength =
+        turbulenceParams.fieldStrength ??
+        (turbulenceParams.strength ?? this.fieldStrength);
+      this.fieldSign = turbulenceParams.fieldSign ?? 1;
       this.scale = turbulenceParams.scale ?? this.scale;
       this.speed = turbulenceParams.speed ?? this.speed;
       this.rotationSpeed = turbulenceParams.rotationSpeed ?? this.rotationSpeed;
@@ -402,14 +409,16 @@ export class TurbulenceField {
     return symmetry(this, x, y, centerX, centerY);
   }
 
-  // Apply scale to coordinates
+  // Apply scale to coordinates. Repeating patterns sample further out as
+  // T-Scale rises, so the motif gets finer. A spline is one shape: the same
+  // rise should enlarge it, so that pattern samples closer in.
   applyScale(x, y, scale, centerX, centerY) {
-    // Translate to center, scale, then translate back
+    const pattern = typeof this.patternStyle === "string" ? this.patternStyle.toLowerCase() : "";
+    const safe = Math.max(Math.abs(scale), 1e-4);
+    const factor = pattern === "spline" ? 1 / safe : scale;
     const tx = x - centerX;
     const ty = y - centerY;
-    const sx = tx * scale;
-    const sy = ty * scale;
-    return [sx + centerX, sy + centerY];
+    return [tx * factor + centerX, ty * factor + centerY];
   }
 
   // Apply domain warping to coordinates
@@ -640,7 +649,7 @@ export class TurbulenceField {
     // Update time variable with delta time
     this.time += dt * this.speed;
 
-    if (this.strength <= 0) return;
+    if (this.strength <= 0 && this.fieldStrength <= 0) return;
 
     // Apply rotation
     this.rotation += dt * this.rotationSpeed;
@@ -676,6 +685,8 @@ export class TurbulenceField {
 
   setParameters({
     strength,
+    fieldStrength,
+    fieldSign,
     scale,
     speed,
     rotation,
@@ -716,6 +727,8 @@ export class TurbulenceField {
     biasTune,
   }) {
     if (strength !== undefined) this.strength = strength;
+    if (fieldStrength !== undefined) this.fieldStrength = fieldStrength;
+    if (fieldSign !== undefined) this.fieldSign = fieldSign;
     if (scale !== undefined) this.scale = scale;
     if (speed !== undefined) this.speed = speed;
     if (rotation !== undefined) this.rotation = rotation;

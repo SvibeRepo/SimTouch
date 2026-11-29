@@ -117,7 +117,15 @@ pub fn process_xy(
     let cx = p.turb_center_x;
     let cy = p.turb_center_y;
     let (x, y) = rotate(x, y, cx, cy, rotation);
-    let (x, y) = scale_about(x, y, p.turb_scale, cx, cy);
+    // Spline scale is the size of one shape. Other patterns sample further
+    // out as T-Scale rises, which makes a spline shrink, so the shape uses
+    // the reciprocal.
+    let scale = if p.turb_pattern == pattern::SPLINE {
+        1.0 / p.turb_scale.abs().max(1e-4)
+    } else {
+        p.turb_scale
+    };
+    let (x, y) = scale_about(x, y, scale, cx, cy);
     let (x, y) = domain_warp(x, y, p, time, cx, cy);
     let (x, y) = symmetry(x, y, p.turb_symmetry, cx, cy);
     let px = x - p.turb_offset_x + bias_x;
@@ -421,6 +429,8 @@ mod tests {
         assert!((radius_from_noise(0.0, 0.008, 0.03) - 0.008).abs() < 1e-5);
         assert!((radius_from_noise(0.5, 0.008, 0.03) - 0.019).abs() < 1e-5);
         assert!((radius_from_noise(1.0, 0.008, 0.03) - 0.03).abs() < 1e-5);
+        assert!((radius_from_noise(-1.0, 0.008, 0.005) - 0.008).abs() < 1e-5);
+        assert!((radius_from_noise(1.0, 0.008, 0.005) - 0.005).abs() < 1e-5);
 
         let mut min_r = f32::INFINITY;
         let mut max_r = f32::NEG_INFINITY;

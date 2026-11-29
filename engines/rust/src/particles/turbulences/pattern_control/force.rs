@@ -26,7 +26,10 @@ pub fn sample_force(
     // JavaScript and C++ both scale velocity here on that path.
     let mut nvx = vx * p.turb_decay;
     let mut nvy = vy * p.turb_decay;
-    if p.turb_strength.abs() < 0.001 && !p.turb_affect_scale {
+    if p.turb_strength.abs() < 0.001
+        && p.turb_field_strength.abs() < 0.001
+        && !p.turb_affect_scale
+    {
         return (nvx, nvy, 0.0);
     }
     if p.turb_affect_position && (p.turb_dir_x != 0.0 || p.turb_dir_y != 0.0) {
@@ -44,10 +47,9 @@ pub fn sample_force(
         }
     };
     let n1 = sample(x, y);
-    // Fill's picture is flat, so its slope is only the outline. T-Pull follows
-    // a wide version of that same raw value after phase, so a looping phase
-    // walks the white side the way it does for noise, and flipping T-Pull
-    // still reverses it. Size and scale field keep the crisp sample in `n1`.
+    // Fill's picture is flat, so its slope is only the outline. T-Position
+    // (signed pull) follows a wide version of that same raw value after phase.
+    // Size and scale field keep the crisp sample in `n1`.
     let fill_pull = p.turb_pattern == pattern::SPLINE;
     let pull_at = |sx: f32, sy: f32| {
         if fill_pull {
@@ -90,21 +92,18 @@ pub fn sample_force(
     }
     if p.turb_scale_field {
         let t = ((n1 + 1.0) * 0.5).clamp(0.0, 1.0);
-        let factor = 1.0 + (t - 0.5) * p.turb_strength * 0.1;
+        let factor = 1.0 + (t - 0.5) * p.turb_field_sign * p.turb_field_strength * 0.1;
         nvx *= factor;
         nvy *= factor;
     }
     (nvx, nvy, n1)
 }
 
-/// Original sim treats the field sample as already `0..1` and clamps:
-/// `size = min + noise * (max - min)`. Samples are `[-1, 1]`, so every
-/// negative value sits on T-Min Size and only the positive lobe grows toward
-/// T-Max Size. Remapping with `(noise + 1) / 2` makes the average particle
-/// mid-size, so the group cannot pack small and then get shoved when a crest
-/// scales up (Gate_02, Swarm_01).
+/// Black-end size is `min_scale` (T-Black Size), white-end is `max_scale`
+/// (T-White Size); white may be smaller than black. Noise is about `[-1, 1]`;
+/// tone is noise clamped to `0..1` so negatives stay on black. Size is
+/// `black + tone * (white - black)` with no reordering of the two sliders.
 pub fn radius_from_noise(noise: f32, min_scale: f32, max_scale: f32) -> f32 {
-    let lo = min_scale.min(max_scale).max(0.0);
-    let hi = min_scale.max(max_scale).max(lo);
-    (lo + noise * (hi - lo)).clamp(lo, hi)
+    let tone = noise.clamp(0.0, 1.0);
+    min_scale + tone * (max_scale - min_scale)
 }

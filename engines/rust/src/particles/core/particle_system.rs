@@ -170,6 +170,7 @@ impl ParticleSystem {
     fn advance_fields(&mut self, dt: f32) {
         let speed = self.params.turb_speed;
         let strength = self.params.turb_strength;
+        let field_strength = self.params.turb_field_strength;
         let rot_speed = self.params.turb_rot_speed;
         let bias_strength = self.params.turb_bias_strength;
         let bias_friction = self.params.turb_bias_friction;
@@ -177,7 +178,7 @@ impl ParticleSystem {
         let bias_accel_y = self.params.turb_bias_accel_y;
         let bias_sensitivity = self.params.turb_bias_sensitivity;
         self.time += dt * speed;
-        if strength > 0.0 {
+        if strength > 0.0 || field_strength > 0.0 {
             self.rotation = wrap_tau(self.rotation + dt * rot_speed);
             if bias_strength > 0.0 {
                 let friction = (1.0 - bias_friction).powf(dt * 60.0);
@@ -440,6 +441,8 @@ impl ParticleSystem {
             id::BOUNDARY_REPULSION => p.boundary_repulsion = value,
             id::ROTATION => self.rotation = value,
             id::TURB_STRENGTH => p.turb_strength = value,
+            id::TURB_FIELD_STRENGTH => p.turb_field_strength = value,
+            id::TURB_FIELD_SIGN => p.turb_field_sign = value,
             id::TURB_SCALE => p.turb_scale = value,
             id::TURB_SPEED => p.turb_speed = value,
             id::TURB_ROT_SPEED => p.turb_rot_speed = value,
@@ -965,8 +968,8 @@ mod tests {
 
     #[test]
     fn swarm01_size_wave_keeps_negative_field_at_min_size() {
-        // Original size is `min + noise * (max - min)` clamped. Noise is [-1, 1],
-        // so the negative lobe is T-Min Size and only positive crests grow.
+        // Size is `black + tone * (white - black)` with tone = noise clamped 0..1.
+        // Noise is [-1, 1], so the negative lobe is T-Black Size and only positive crests grow.
         // `(noise + 1) / 2` made the average particle mid-size (Gate_02 looked
         // bulky; Swarm_01 could not pack small and then get pushed).
         let mut ps = swarm01_base(220);
@@ -982,11 +985,11 @@ mod tests {
         let min_frac = at_min as f32 / ps.count as f32;
         assert!(
             min_frac > 0.35,
-            "negative field samples should sit on T-Min Size, fraction={min_frac} peak={peak}"
+            "negative field samples should sit on T-Black Size, fraction={min_frac} peak={peak}"
         );
         assert!(
             peak > 0.02,
-            "positive crests should grow toward T-Max Size, peak={peak}"
+            "positive crests should grow toward T-White Size, peak={peak}"
         );
     }
 

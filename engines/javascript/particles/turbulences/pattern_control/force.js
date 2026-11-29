@@ -6,8 +6,14 @@ export function force(field, position, velocity, dt, particleIndex, system) {
     let newVx = vx * field.decayRate;
     let newVy = vy * field.decayRate;
 
-    // Even if strength is low, still process if we're affecting particle scale
-    if (Math.abs(field.strength) < 0.001 && !field.affectScale) {
+    const fieldStrength =
+      field.fieldStrength !== undefined ? field.fieldStrength : field.strength;
+    // Even if strength is low, still process scale field or particle size
+    if (
+      Math.abs(field.strength) < 0.001 &&
+      Math.abs(fieldStrength) < 0.001 &&
+      !field.affectScale
+    ) {
       return [newVx, newVy];
     }
 
@@ -19,8 +25,8 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         newVy += field.directionBias[1] * field.strength * dt;
       }
 
-      // pullReshape bends the sample inside applyContrast. pullForce steers
-      // particles along the gradient from the same T-Pull slider. Classic Drop
+      // pullReshape bends the sample inside applyContrast. T-Position (signed
+      // pullFactor) steers along the gradient. Classic Drop
       // normalizes every slope into a full shove, including the faint surface,
       // so the shove runs only where a ripple is present.
       const n1 = field.noise2D(x, y, field.time, true);
@@ -34,10 +40,10 @@ export function force(field, position, velocity, dt, particleIndex, system) {
       }
 
       if (field.affectPosition && onRipple && pullForce !== 0) {
-        // Positive: toward white. Negative: away from white.
-        // Strength is |pull| * T-Strength. Zero applies no shove.
+        // Positive T-Position: toward white. Negative: away from white.
+        // Shove is |T-Position| * T-Pos Sens (strength). Zero applies no shove.
         // Fill is a flat disk, so its picture has no slope except the outline.
-        // T-Pull follows the distance to the shape instead, the same reach a
+        // T-Position follows the distance to the shape instead, the same reach a
         // noise slope has across the field. The picture stays the crisp fill.
         const useFill = patternName === "spline" && field.splineMode === "fill"
           && typeof field.fillPullSample === "function";
@@ -64,7 +70,8 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         // Use the new noise2D implementation (which uses proper coordinate processing)
         // instead of directly scaling x and y
         const n1 = field.noise2D(x, y, field.time, true);
-        const scaleFactorField = 1.0 + (n1 - 0.5) * field.strength * 0.1;
+        const fieldSign = field.fieldSign !== undefined ? field.fieldSign : 1;
+        const scaleFactorField = 1.0 + (n1 - 0.5) * fieldSign * fieldStrength * 0.1;
         newVx *= scaleFactorField;
         newVy *= scaleFactorField;
       }
@@ -74,11 +81,9 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         // Now uses normalized coordinate processing
         const n1 = field.noise2D(x, y, field.time, true);
 
-        // n1 is a value between 0 and 1 from the noise function
-        const particleSize = field.minScale + n1 * (field.maxScale - field.minScale);
-
-        // Ensure the size is within the valid range
-        const finalSize = Math.max(field.minScale, Math.min(field.maxScale, particleSize));
+        const tone = Math.max(0, Math.min(1, n1));
+        const finalSize =
+          field.minScale + tone * (field.maxScale - field.minScale);
 
         // Set the particle size for this specific particle
         system.particleRadii[particleIndex] = finalSize;
