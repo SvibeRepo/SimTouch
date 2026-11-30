@@ -203,7 +203,7 @@ export class TurbulenceUi extends BaseUi {
     this.scaleButton = scaleButton;
 
     // Bind lil-gui controls to simParams and emit events
-    this.turbulencePositionController = this.gui.add(turbulenceParams, "pullFactor", -1, 1, 0.01).name("T-Position")
+    this.turbulencePositionController = this.gui.add(turbulenceParams, "pullFactor", -1, 1, 1).name("T-Position")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.pullFactor', value }));
 
     this.turbulencePosSensController = this.gui.add(turbulenceParams, "strength", 0, 10).name("T-Pos Sens")
@@ -213,7 +213,7 @@ export class TurbulenceUi extends BaseUi {
     if (turbulenceParams.fieldStrength === undefined) {
       turbulenceParams.fieldStrength = turbulenceParams.strength ?? 4;
     }
-    this.turbulenceFieldSignController = this.gui.add(turbulenceParams, "fieldSign", -1, 1, 0.01).name("T-Field")
+    this.turbulenceFieldSignController = this.gui.add(turbulenceParams, "fieldSign", -1, 1, 1).name("T-Field")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.fieldSign', value }));
 
     this.turbulenceFieldSensController = this.gui.add(turbulenceParams, "fieldStrength", 0, 10).name("T-Field Sens")
