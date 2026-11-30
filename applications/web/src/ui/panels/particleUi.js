@@ -30,10 +30,17 @@ export class ParticleUi extends BaseUi {
     this.collisionDampingController = this.gui.add(this.main.simParams.simulation, "velocityDamping", 0.0, 0.2, 0.001).name("P-VeloDamp")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.velocityDamping', value }); });
 
+    // Rest check: below both thresholds the particle's velocity is cleared.
+    this.velocityThresholdController = this.gui.add(this.main.simParams.simulation, "velocityThreshold", 0.0, 0.1, 0.0001).name("P-VeloHold")
+      .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.velocityThreshold', value }); });
+
+    this.positionThresholdController = this.gui.add(this.main.simParams.simulation, "positionThreshold", 0.0, 0.01, 0.00001).name("P-PosHold")
+      .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.positionThreshold', value }); });
+
     this.engineController = this.gui.add(this.main.simParams.simulation, "engine", ["js", "rust"]).name("Engine")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.engine', value }); });
 
-    this.collisionDampingController.domElement.style.marginBottom = "12px";
+    this.positionThresholdController.domElement.style.marginBottom = "12px";
 
     // Bind Opacity to simParams
     this.particleOpacityController = this.gui.add(this.main.simParams.particleRenderer, "opacity", 0.0, 1.0, 0.01).name("P-Opacity")
@@ -91,6 +98,8 @@ export class ParticleUi extends BaseUi {
     targets["P-Size"] = this.particleSizeController;
     targets["P-VeloMax"] = this.maxVelocityController;
     targets["P-VeloDamp"] = this.collisionDampingController;
+    targets["P-VeloHold"] = this.velocityThresholdController;
+    targets["P-PosHold"] = this.positionThresholdController;
 
     targets["P-Opacity"] = this.particleOpacityController;
     targets["P-Color"] = this.particleColorController;
@@ -170,5 +179,7 @@ export class ParticleUi extends BaseUi {
     safeUpdateDisplay(this.particleColorController);
     safeUpdateDisplay(this.maxVelocityController);
     safeUpdateDisplay(this.collisionDampingController);
+    safeUpdateDisplay(this.velocityThresholdController);
+    safeUpdateDisplay(this.positionThresholdController);
   }
 }

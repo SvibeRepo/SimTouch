@@ -304,8 +304,8 @@ export class RustCore {
     // Lab UI amount → retain (same as B-Friction / boundaryDamping).
     p[PARAM.EXTERNAL_DAMPING] = 1 - num(boundaryParams.damping, 0);
     p[PARAM.MAX_VELOCITY] = num(sim.simulation.maxVelocity, ps.maxVelocity);
-    p[PARAM.VELOCITY_THRESHOLD] = num(ps.velocityThreshold, 0.001);
-    p[PARAM.POSITION_THRESHOLD] = num(ps.positionThreshold, 0.0001);
+    p[PARAM.VELOCITY_THRESHOLD] = num(sim.simulation.velocityThreshold, ps.velocityThreshold);
+    p[PARAM.POSITION_THRESHOLD] = num(sim.simulation.positionThreshold, ps.positionThreshold);
     p[PARAM.PARTICLE_RADIUS] = num(sim.simulation.particleRadius, ps.particleRadius);
     p[PARAM.REST_DENSITY] = num(sim.simulation.restDensity, ps.restDensity);
     p[PARAM.TIME] = num(field?.time, 0);

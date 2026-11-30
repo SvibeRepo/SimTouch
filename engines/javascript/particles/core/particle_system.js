@@ -552,6 +552,8 @@ export class ParticleSystem {
           : 1 - amount;
       }
       this.maxVelocity = simParams.simulation.maxVelocity ?? this.maxVelocity;
+      this.velocityThreshold = simParams.simulation.velocityThreshold ?? this.velocityThreshold;
+      this.positionThreshold = simParams.simulation.positionThreshold ?? this.positionThreshold;
       this.picFlipRatio = simParams.simulation.picFlipRatio ?? this.picFlipRatio;
       this.restDensity = simParams.simulation.restDensity ?? this.restDensity;
 

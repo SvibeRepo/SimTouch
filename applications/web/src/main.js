@@ -50,6 +50,8 @@ export class Main {
         // Amount: 0 = no damp, 0.2 = max useful. Engine retain = 1 - amount.
         velocityDamping: 0,
         maxVelocity: 1,
+        velocityThreshold: 0.001,
+        positionThreshold: 0.0001,
         picFlipRatio: 0,
         particleCount: 500,
         particleRadius: 0.01,

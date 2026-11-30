@@ -249,7 +249,7 @@ export class RandomizerUi extends BaseUi {
 
     const getComponentName = (targetName) => {
       if (/^(Sensitivity|Density|FadInSpd|FadOutSpd|Time Step|SimSpeed|VeloDamp|MaxVelocity|PicFlipRatio|Boundary|Mode|FieldType)$/i.test(targetName)) return "Simulation";
-      if (/^P-(Count|Size|Opacity|Color|VeloDamp|VeloMax)$/i.test(targetName)) return "Particles";
+      if (/^P-(Count|Size|Opacity|Color|VeloDamp|VeloMax|VeloHold|PosHold)$/i.test(targetName)) return "Particles";
       if (/^G-(X|Y)$/i.test(targetName)) return "Gravity";
       if (/^J-(X|Y|G-Strength|T-BiasStrength|Spring)$/i.test(targetName)) return "Joystick";
       if (/^C-(Repulse|Bounce|Damping|RestState|RestDens|GridRez)$/i.test(targetName)) return "Collision";
