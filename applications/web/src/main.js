@@ -104,7 +104,7 @@ export class Main {
         affectScale: true,
         minScale: 0.008,
         maxScale: 0.03,
-        patternStyle: "Checkerboard",
+        patternStyle: "checkerboard",
         splineFile: "",
         splineSvg: "",
         splineMode: "fill",

@@ -28,6 +28,8 @@ export class ParticleSystem {
     this.particleRadii = new Float32Array(particleCount).fill(
       this.particleRadius
     );
+    // Previous step's Size flag. The off edge clears leftover T-White radii.
+    this._turbSizeWasOn = false;
 
     // Physics parameters
     this.velocityDamping = 1.0;
@@ -282,6 +284,15 @@ export class ParticleSystem {
   }
 
   apply_turbulence(dt) {
+    // Size off leaves the last T-White sample in particleRadii. Collision,
+    // the wall, and theme modes keep that wide spacing until P-Size changes,
+    // which is the only edit that refills the buffer. Only the off edge:
+    // while Size stays off the buffer belongs to the wall.
+    const sizeOn = !!this.turbulence.affectScale;
+    if (!sizeOn && this._turbSizeWasOn && this.particleRadii) {
+      this.particleRadii.fill(this.particleRadius);
+    }
+    this._turbSizeWasOn = sizeOn;
     if (
       !(
         this.turbulence.affectScale ||

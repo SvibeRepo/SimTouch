@@ -31,12 +31,12 @@ export function force(field, position, velocity, dt, particleIndex, system) {
       // so the shove runs only where a ripple is present.
       const n1 = field.noise2D(x, y, field.time, true);
       const pullForce = field.pullFactor;
-      const patternName = typeof field.patternStyle === 'string' ? field.patternStyle.toLowerCase() : 'checkerboard';
+      const style = String(field.patternStyle || "checkerboard").toLowerCase().replace(/\s+/g, "");
       let onRipple = true;
-      if (patternName === "classicdrop") {
+      if (style === "classicdrop") {
         const { nx, ny } = field._getCorrectedNoiseCoordinates(x, y);
         const [px, py, cx, cy] = field.processCoordinates(nx, ny, field.time);
-        onRipple = field.calculatePattern(patternName, px, py, cx, cy) > 0.08;
+        onRipple = field.pattern_value(style, px, py, cx, cy) > 0.08;
       }
 
       if (field.affectPosition && onRipple && pullForce !== 0) {
@@ -45,7 +45,7 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         // Fill is a flat disk, so its picture has no slope except the outline.
         // T-Position follows the distance to the shape instead, the same reach a
         // noise slope has across the field. The picture stays the crisp fill.
-        const useFill = patternName === "spline" && field.splineMode === "fill"
+        const useFill = style === "spline" && field.splineMode === "fill"
           && typeof field.fillPullSample === "function";
         const at = (sx, sy) => useFill
           ? field.fillPullSample(sx, sy, field.time)

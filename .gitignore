@@ -10,3 +10,4 @@ applications/web/src/simulation
 engines/cpp/
 .superpowers/
 .vscode/
+doc/todo.md

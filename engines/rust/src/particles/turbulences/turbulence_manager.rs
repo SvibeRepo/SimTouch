@@ -677,7 +677,7 @@ mod tests {
             (pattern::RIPPLES, "ripples"),
             (pattern::DOTS, "dots"),
             (pattern::WATER, "water"),
-            (pattern::CLASSIC_DROP, "classic drop"),
+            (pattern::CLASSIC_DROP, "classicdrop"),
             (pattern::CELLS, "cells"),
             (pattern::VORONOI, "voronoi"),
             (pattern::FRACTAL, "fractal"),

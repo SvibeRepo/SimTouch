@@ -4,6 +4,7 @@ import { ModulatorPresetHandler } from "./modulatorPresetHandler.js";
 import { RandomizerPresetHandler } from "./randomizerPresetHandler.js";
 import { askPresetName } from "./presetNameDialog.js";
 import { debugManager } from "../util/debugManager.js";
+import { eventBus } from "../util/eventManager.js";
 import { presetFlags } from "./presetFlags.js";
 import { slugPresetName } from "./presetSlug.js";
 import { markLocalSplitDone } from "./presetBaseHandler.js";
@@ -363,15 +364,19 @@ export class PresetManager {
       return false;
     }
 
-    // Emit presetSelected event before applying
+    // Emit before apply so boardLink can mute per-control serial spam.
     this.emit('presetSelected', presetName);
+    eventBus.emit('presetSelected', { type, presetName });
 
     const component = this.getUIComponent(type);
     const success = handler.applyPreset(presetName, component);
 
     if (success) {
-      // Emit presetLoaded event after successful loading
       this.emit('presetLoaded', type, presetName);
+      // One full lab→board dump after all setData side-effects settle.
+      eventBus.emit('presetLoaded', { type, presetName });
+    } else {
+      eventBus.emit('presetApplyFailed', { type, presetName });
     }
 
     return success;

@@ -22,7 +22,8 @@ import { value as bubbles } from "./patterns/bubbles.js";
 import { fillPullRaw, signedDistance, value as spline } from "./patterns/spline.js";
 //import { value as spline } from "./patterns/spline.js"
 
-const patternFns = {
+// Same stem as Rust/C++ pattern_value. Index order matches registry 109.
+const pattern_value_fns = {
   checkerboard,
   waves,
   spiral,
@@ -40,6 +41,25 @@ const patternFns = {
   bubbles,
   spline,
 };
+
+const PATTERN_NAMES = Object.keys(pattern_value_fns);
+
+function patternName(kind) {
+  if (typeof kind === "number" && Number.isFinite(kind)) {
+    const i = Math.floor(Math.abs(kind)) % PATTERN_NAMES.length;
+    return PATTERN_NAMES[i];
+  }
+  if (typeof kind === "string" && kind) {
+    const key = kind.toLowerCase().replace(/\s+/g, "");
+    if (pattern_value_fns[key]) return key;
+  }
+  return "checkerboard";
+}
+
+/** Shared turbulence pattern dispatch. Same stem on Rust and C++. */
+export function pattern_value(kind, x, y, centerX, centerY, freq, field) {
+  return pattern_value_fns[patternName(kind)](x, y, centerX, centerY, freq, field);
+}
 
 import { eventBus } from '../../../util/eventManager.js'; // Added import
 import { TickLog } from '../../../util/tickLog.js';
@@ -62,7 +82,7 @@ export class TurbulenceField {
     domainWarpSpeed = 0,
 
     patternFrequency = 2.0,
-    patternStyle = "Checkerboard",
+    patternStyle = "checkerboard",
 
     phaseEnabled = false,
     amplitudeEnabled = false,
@@ -384,8 +404,7 @@ export class TurbulenceField {
 
   // Apply pattern-specific offset based on current pattern style
   applyPatternSpecificOffset() {
-    // Get the current pattern style in lowercase for lookup
-    const patternKey = typeof this.patternStyle === 'string' ? this.patternStyle.toLowerCase() : 'checkerboard';
+    const patternKey = patternName(this.patternStyle);
 
     // Get pattern-specific offset or default to [0,0]
     const [offsetX, offsetY] = this.patternOffsets[patternKey] || [0, 0];
@@ -413,9 +432,8 @@ export class TurbulenceField {
   // T-Scale rises, so the motif gets finer. A spline is one shape: the same
   // rise should enlarge it, so that pattern samples closer in.
   applyScale(x, y, scale, centerX, centerY) {
-    const pattern = typeof this.patternStyle === "string" ? this.patternStyle.toLowerCase() : "";
     const safe = Math.max(Math.abs(scale), 1e-4);
-    const factor = pattern === "spline" ? 1 / safe : scale;
+    const factor = patternName(this.patternStyle) === "spline" ? 1 / safe : scale;
     const tx = x - centerX;
     const ty = y - centerY;
     return [tx * factor + centerX, ty * factor + centerY];
@@ -473,12 +491,11 @@ export class TurbulenceField {
     return [px, py, centerX, centerY];
   }
 
-  // Calculate pattern value for any pattern type using normalized coordinates
-  calculatePattern(patternStyle, x, y, centerX, centerY) {
-    const freq = this.patternFrequency;
-    const pattern = typeof patternStyle === "string" ? patternStyle.toLowerCase() : "checkerboard";
-    const fn = patternFns[pattern] || checkerboard;
-    return fn(x, y, centerX, centerY, freq, this);
+  // Same stem as the module export / Rust / C++ dispatch.
+  pattern_value(kind, x, y, centerX, centerY) {
+    return pattern_value_fns[patternName(kind)](
+      x, y, centerX, centerY, this.patternFrequency, this
+    );
   }
 
   applyPhase(noise, time) {
@@ -505,10 +522,8 @@ export class TurbulenceField {
       // Use corrected coordinates from now on
       const [processedX, processedY, procCenterX, procCenterY] = this.processCoordinates(corrected_x, corrected_y, time);
 
-      // 2. Calculate base pattern using the processed coordinates
-      // Add type checking for patternStyle
-      let patternStyleStr = typeof this.patternStyle === 'string' ? this.patternStyle.toLowerCase() : 'checkerboard';
-      let noise = this.calculatePattern(patternStyleStr, processedX, processedY, procCenterX, procCenterY);
+      // 2. Pattern sample. Same stem as Rust/C++ pattern_value.
+      let noise = this.pattern_value(this.patternStyle, processedX, processedY, procCenterX, procCenterY);
 
       noise = this.applyPhase(noise, time);
 
@@ -743,19 +758,8 @@ export class TurbulenceField {
     // Handle pattern style change - always apply pattern-specific offsets
     let patternChanged = false;
     if (patternStyle !== undefined && patternStyle !== this.patternStyle) {
-      // Convert to string if a numeric value is provided (from modulation)
-      if (typeof patternStyle !== 'string') {
-        // Get available pattern styles as fallback
-        const patternKeys = Object.keys(this.patternOffsets);
-        if (patternKeys.length > 0) {
-          // Use modulo to wrap the numeric value to a valid pattern
-          const index = Math.floor(Math.abs(patternStyle)) % patternKeys.length;
-          patternStyle = patternKeys[index];
-        } else {
-          patternStyle = 'checkerboard'; // Default fallback
-        }
-      }
-
+      // Numbers and display labels both land on the shared 0–15 stem list.
+      patternStyle = patternName(patternStyle);
       this.patternStyle = patternStyle;
       patternChanged = true;
     }

@@ -5,6 +5,7 @@ import { serialManager } from "../../com/serial/serialManager.js";
 import { eventBus } from '../../util/eventManager.js';
 import { comManager } from '../../com/comManager.js';
 import { debugManager } from '../../util/debugManager.js';
+import { boardLink } from '../../com/board/boardLink.js';
 
 export class ComUi extends BaseUi {
   // Define constant for the request option ID
@@ -24,7 +25,8 @@ export class ComUi extends BaseUi {
     this.generalStatusText = 'Initializing...'; // New state for general status
 
     this.sendData = false;
-    const sendDataButton = document.createElement("button");
+    this.sendDataButton = document.createElement("button");
+    const sendDataButton = this.sendDataButton;
     sendDataButton.textContent = "SendData";
     sendDataButton.className = "toggle-button-big"; // Apply any necessary styling
     // Event listener setup remains the same
@@ -71,7 +73,9 @@ export class ComUi extends BaseUi {
     // --- Folders ---
     this.udpFolder = this.gui.addFolder("UDP");
     this.serialFolder = this.gui.addFolder("Serial");
+    boardLink.install(this.gui);
     this.rxDataVizFolder = this.gui.addFolder("Data Visualization"); // New folder
+    eventBus.on("boardLinkChanged", ({ linked }) => this.setBoardLinkVisibility(linked));
 
     // Serial UI State
     this.serialPortList = [];
@@ -330,5 +334,27 @@ export class ComUi extends BaseUi {
 
     // Update the general status display
     this.updateGeneralStatus();
+  }
+
+  setBoardLinkVisibility(linked) {
+    for (const folder of [this.udpFolder, this.serialFolder, this.rxDataVizFolder]) {
+      if (linked) folder.hide();
+      else folder.show();
+    }
+    for (const controller of [this.selectorController, this.generalStatusController]) {
+      if (linked) controller.hide();
+      else controller.show();
+    }
+    this.sendDataButton.style.display = linked ? "none" : "";
+    if (!this.dataVisualization) return;
+    if (linked) {
+      this.dataVizWasVisible = this.dataVisualization.isVisible;
+      if (this.dataVizWasVisible) this.dataVisualization.showDataViz(false);
+      return;
+    }
+    if (this.dataVizWasVisible) {
+      this.dataVisualization.showDataViz(true);
+      this.dataVizWasVisible = false;
+    }
   }
 }

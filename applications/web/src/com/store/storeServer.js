@@ -2,7 +2,8 @@
  * Read-only store. Serves applications/web/store on 127.0.0.1:8081.
  * GET /presets/<folder>/ lists *.json. GET /presets/<folder>/<file>.json returns the file.
  * GET /splines/ lists *.svg. GET /splines/<file>.svg returns the file.
- * GET /splines/contours/<stem>.json and GET /splines/thumbnails/<stem>.png return the bake.
+ * GET /splines/contours/<stem>.json, /splines/contours/lowres/<stem>.json, and
+ * GET /splines/thumbnails/<stem>.png return the bake.
  */
 import http from "http";
 import fs from "fs";
@@ -62,6 +63,15 @@ function routeFromUrl(url) {
     if (parts.length === 2 && SVG_NAME.test(parts[1])) return { kind: "splines", file: parts[1] };
     if (parts.length === 3 && parts[1] === "contours" && CONTOUR_NAME.test(parts[2]) && !parts[2].includes("..")) {
       return { kind: "spline-contour", file: parts[2] };
+    }
+    if (
+      parts.length === 4 &&
+      parts[1] === "contours" &&
+      parts[2] === "lowres" &&
+      CONTOUR_NAME.test(parts[3]) &&
+      !parts[3].includes("..")
+    ) {
+      return { kind: "spline-contour-lowres", file: parts[3] };
     }
     if (parts.length === 3 && parts[1] === "thumbnails" && THUMB_NAME.test(parts[2]) && !parts[2].includes("..")) {
       return { kind: "spline-thumb", file: parts[2] };
@@ -133,9 +143,14 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (route.kind === "spline-contour" || route.kind === "spline-thumb") {
-    const folder = route.kind === "spline-contour" ? "contours" : "thumbnails";
-    const type = route.kind === "spline-contour" ? "application/json; charset=utf-8" : "image/png";
+  if (route.kind === "spline-contour" || route.kind === "spline-contour-lowres" || route.kind === "spline-thumb") {
+    const folder =
+      route.kind === "spline-contour-lowres"
+        ? path.join("contours", "lowres")
+        : route.kind === "spline-contour"
+          ? "contours"
+          : "thumbnails";
+    const type = route.kind === "spline-thumb" ? "image/png" : "application/json; charset=utf-8";
     const dir = path.resolve(STORE_ROOT, "splines", folder);
     const filePath = path.resolve(dir, route.file);
     if (!underRoot(filePath) || !filePath.startsWith(dir + path.sep)) {

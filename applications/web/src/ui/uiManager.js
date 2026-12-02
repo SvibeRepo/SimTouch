@@ -19,6 +19,7 @@ import { GridUi } from "./panels/gridUi.js";
 import Stats from "../util/statsModule.js";
 import { HeadroomMeter } from "../util/headroomMeter.js";
 import { eventBus } from "../util/eventManager.js";
+import { boardLink } from "../com/board/boardLink.js";
 
 export class UiManager {
   constructor(main) {
@@ -92,6 +93,7 @@ export class UiManager {
 
 
     this.randomizerUi = new RandomizerUi(this.main, this.presetContainer);
+    boardLink.bind(this);
   }
 
 

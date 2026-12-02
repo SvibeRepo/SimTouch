@@ -1,0 +1,18 @@
+---
+description: Engine alignment uses one name for the same thing on JavaScript, Rust, and C++
+alwaysApply: true
+---
+
+# Engine names
+
+Alignment means the same stem on JavaScript, Rust, and C++. A shared list, mode, or function does not get a different name per language. Syntax can differ. The word cannot.
+
+Before a plan or edit touches more than one engine, write the name once and use that stem in all three columns. If the names already disagree, rename them in the same change. Do not add behavior on top of mismatched names.
+
+```
+pattern_value   JS patterns/*.js, Rust patterns/*.rs, C++ pattern_value
+```
+
+Not `patternFns`, `pattern::`, and `applyPattern` for one list.
+
+Index and name stay paired. Turbulence pattern 0 is `checkerboard` on every engine. Cell mode 0 is `noise` on every engine. Those are different lists. Do not reuse a name across them, and do not describe one list with three labels in code, docs, or chat.

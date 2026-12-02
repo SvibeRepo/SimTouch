@@ -122,6 +122,7 @@ pub mod id {
 }
 
 pub mod pattern {
+    // Same stems and order as JS/C++ pattern_value (registry 109).
     pub const CHECKERBOARD: u8 = 0;
     pub const WAVES: u8 = 1;
     pub const SPIRAL: u8 = 2;
@@ -138,6 +139,25 @@ pub mod pattern {
     pub const VORTEX: u8 = 13;
     pub const BUBBLES: u8 = 14;
     pub const SPLINE: u8 = 15;
+
+    pub const NAMES: [&str; 16] = [
+        "checkerboard",
+        "waves",
+        "spiral",
+        "grid",
+        "circles",
+        "diamonds",
+        "ripples",
+        "dots",
+        "water",
+        "classicdrop",
+        "cells",
+        "voronoi",
+        "fractal",
+        "vortex",
+        "bubbles",
+        "spline",
+    ];
 }
 
 pub mod behavior {

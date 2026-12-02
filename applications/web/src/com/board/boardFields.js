@@ -1,0 +1,142 @@
+// js path under the lab params -> kParamRegistry index (fields.json cpp column,
+// plus lattice and paint rows the 3.4C session actually reads).
+export const cppByPath = {
+  "gravity.directionX": 80,
+  "gravity.directionY": 81,
+  "simulation.velocityDamping": 51,
+  "simulation.timeStep": 54,
+  "simulation.timeScale": 50,
+  "simulation.maxVelocity": 52,
+  "simulation.particleCount": 53,
+  "simulation.particleRadius": 55,
+  "simulation.restDensity": 56,
+  "simulation.picFlipRatio": 57,
+  "simulation.velocityThreshold": 58,
+  "simulation.positionThreshold": 59,
+  "smoothing.rateIn": 142,
+  "smoothing.rateOut": 143,
+  "boundary.damping": 73,
+  "collision.enabled": 90,
+  "collision.gridSizeCollision": 91,
+  "collision.repulsion": 92,
+  "collision.particleRestitution": 93,
+  "collision.damping": 94,
+  "boundary.mode": 70,
+  "boundary.shape": 71,
+  "boundary.restitution": 74,
+  "boundary.repulsion": 75,
+  "boundary.scale": 72,
+  "turbulence.strength": 100,
+  "turbulence.scale": 160,
+  "turbulence.speed": 161,
+  "turbulence.rotation": 101,
+  "turbulence.rotationSpeed": 102,
+  "turbulence.pullFactor": 103,
+  "turbulence.decayRate": 110,
+  "turbulence.patternFrequency": 115,
+  "turbulence.patternStyle": 109,
+  "turbulence.phase": 157,
+  "turbulence.phaseSpeed": 158,
+  "turbulence.blurAmount": 159,
+  "turbulence.contrast": 113,
+  "turbulence.separation": 116,
+  "turbulence.domainWarp": 117,
+  "turbulence.domainWarpSpeed": 118,
+  "turbulence.symmetryAmount": 119,
+  "turbulence.minScale": 107,
+  "turbulence.biasStrength": 114,
+  "turbulence.directionBiasX": 111,
+  "turbulence.directionBiasY": 112,
+  "turbulence.affectPosition": 104,
+  "turbulence.affectScale": 106,
+  "turbulence.scaleField": 105,
+  "turbulence.fieldStrength": 168,
+  "turbulence.fieldSign": 108,
+  "turbulence.maxScale": 169,
+  "rendering.cellMode": 140,
+  "rendering.outputClass": 167,
+  "rendering.maxDensity": 141,
+  "particleRenderer.opacity": 153,
+  "gridSpecs.targetCellCount": 144,
+  "gridSpecs.gap": 145,
+  "gridSpecs.aspectRatio": 147,
+  "gridSpecs.scale": 148,
+  "gridSpecs.allowCut": 149,
+  "gridSpecs.centerOffsetX": 150,
+  "gridSpecs.centerOffsetY": 151,
+  "shadow.shadowIntensity": 154,
+  "shadow.shadowThreshold": 155,
+  "shadow.blurAmount": 156,
+};
+
+// Same stems and order as JS/Rust/C++ pattern_value (registry 109).
+export const PATTERN_NAMES = [
+  "checkerboard",
+  "waves",
+  "spiral",
+  "grid",
+  "circles",
+  "diamonds",
+  "ripples",
+  "dots",
+  "water",
+  "classicdrop",
+  "cells",
+  "voronoi",
+  "fractal",
+  "vortex",
+  "bubbles",
+  "spline",
+];
+
+const patternStyle = Object.fromEntries(PATTERN_NAMES.map((name, i) => [name, i]));
+
+const cellMode = {
+  "--- NOISE ---": 0,
+  Proximity: 1,
+  Velocity: 2,
+  Pressure: 3,
+  Collision: 4,
+  ProximityB: 5,
+  Density: 6,
+  Vorticity: 7,
+  Overlap: 8,
+};
+
+export function encodeControl(path, value) {
+  if (typeof value === "boolean") return value ? 1 : 0;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value !== "string") return undefined;
+  if (path === "turbulence.patternStyle") {
+    return patternStyle[value.toLowerCase().replace(/\s+/g, "")];
+  }
+  if (path === "rendering.cellMode") {
+    const key = Object.keys(cellMode).find((name) => name.toLowerCase() === value.toLowerCase());
+    return key === undefined ? undefined : cellMode[key];
+  }
+  if (path === "rendering.outputClass") return value === "particle" ? 1 : 0;
+  if (path === "boundary.mode") {
+    if (value === "BOUNCE") return 0;
+    if (value === "WARP") return 1;
+  }
+  if (path === "boundary.shape") {
+    if (value === "CIRCULAR" || value === "Circular") return 0;
+    if (value === "RECTANGULAR" || value === "Rectangular") return 1;
+  }
+  return undefined;
+}
+
+export function decodeControl(path, value) {
+  if (path === "turbulence.patternStyle") {
+    const i = Math.round(Number(value));
+    return PATTERN_NAMES[i];
+  }
+  if (path === "rendering.cellMode") {
+    const i = Math.round(Number(value));
+    return Object.keys(cellMode).find((name) => cellMode[name] === i);
+  }
+  if (path === "rendering.outputClass") return value !== 0 ? "particle" : "cell";
+  if (path === "boundary.mode") return value === 1 ? "WARP" : "BOUNCE";
+  if (path === "boundary.shape") return value === 1 ? "RECTANGULAR" : "CIRCULAR";
+  return value;
+}

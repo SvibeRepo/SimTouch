@@ -481,6 +481,18 @@ export async function loadSplineContours(origin, name) {
   return normalizeContours(body && body.contours);
 }
 
+export async function loadSplineContoursLowres(origin, name) {
+  const stem = splineStem(name);
+  const response = await fetch(
+    `${origin}/splines/contours/lowres/${encodeURIComponent(stem)}.json`
+  );
+  if (response.ok) {
+    const body = await response.json();
+    return normalizeContours(body && body.contours);
+  }
+  return loadSplineContours(origin, name);
+}
+
 export function splineThumbnailUrl(origin, name) {
   const stem = splineStem(name);
   return `${origin}/splines/thumbnails/${encodeURIComponent(stem)}.png`;

@@ -55,6 +55,8 @@ pub struct ParticleSystem {
     grid_mode: u32,
     /// Per-particle theme levels for the particle output class (visual only).
     particle_values: Vec<f32>,
+    /// Previous step's Size flag. The off edge clears leftover T-White radii.
+    turb_size_was_on: bool,
 }
 
 impl ParticleSystem {
@@ -99,6 +101,7 @@ impl ParticleSystem {
             grid: Grid::new(capacity),
             grid_mode: MODE_NOISE,
             particle_values: vec![0.0; capacity],
+            turb_size_was_on: false,
         }
     }
 
@@ -251,6 +254,17 @@ impl ParticleSystem {
 
     fn apply_turbulence(&mut self, dt: f32) {
         let p = self.params.clone();
+        // Size off: drop leftover T-White samples once. Contact, the wall, and
+        // the theme read this buffer. Leaving it was the same spread as
+        // C-RestDens at the top of its slider, until a P-Size edit refilled it.
+        // Only the off edge: while Size stays off the buffer is the wall's.
+        if !p.turb_affect_scale && self.turb_size_was_on {
+            let base = p.particle_radius;
+            for i in 0..self.count {
+                self.radius[i] = base;
+            }
+        }
+        self.turb_size_was_on = p.turb_affect_scale;
         let turb_on = p.turb_affect_position || p.turb_affect_scale || p.turb_scale_field;
         if !turb_on {
             return;
@@ -991,6 +1005,31 @@ mod tests {
             peak > 0.02,
             "positive crests should grow toward T-White Size, peak={peak}"
         );
+    }
+
+    #[test]
+    fn size_off_drops_white_scale_back_to_particle_radius() {
+        // Size writes per-particle radii. Turning it off used to leave those
+        // samples in place (often T-White). Contact, the wall, and the theme
+        // then kept the wide spacing until P-Size was moved, which refilled
+        // the buffer. Off means every radius is P-Size.
+        let mut ps = swarm01_base(8);
+        ps.step(1.0 / 60.0);
+        ps.params.turb_affect_scale = false;
+        ps.params.turb_affect_position = false;
+        ps.params.turb_scale_field = false;
+        ps.params.particle_radius = 0.01;
+        for i in 0..ps.count {
+            ps.radius[i] = ps.params.turb_max_scale;
+        }
+        ps.step(1.0 / 60.0);
+        for i in 0..ps.count {
+            let r = ps.radius[i];
+            assert!(
+                (r - 0.01).abs() < 1e-5,
+                "size off should restore P-Size, radius[{i}]={r}"
+            );
+        }
     }
 
     fn park_on_rim(ps: &mut ParticleSystem, angle: f32) {

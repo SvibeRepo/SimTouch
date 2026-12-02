@@ -4,7 +4,7 @@ export function contrast(field, value, time) {
     const originalValue = value;
     // T-Pull steers Classic Drop. Reshape stays off so the slider does not
     // repaint the rings while it moves.
-    const pattern = typeof field.patternStyle === 'string' ? field.patternStyle.toLowerCase() : 'checkerboard';
+    const pattern = String(field.patternStyle || "checkerboard").toLowerCase().replace(/\s+/g, "");
     const pullReshape = pattern === "classicdrop" ? 0 : field.pullFactor;
     const quantize = field.separation;
     const contrastValue = field.contrast;

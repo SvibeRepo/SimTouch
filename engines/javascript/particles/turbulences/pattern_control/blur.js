@@ -4,7 +4,7 @@ export function blur(field, x, y, centerValue, time) {
 
     // Check if this is the Classic Drop pattern and reduce samples for better performance
     // Add type checking for patternStyle
-    const patternStyleStr = typeof field.patternStyle === 'string' ? field.patternStyle.toLowerCase() : 'checkerboard';
+    const patternStyleStr = String(field.patternStyle || "checkerboard").toLowerCase().replace(/\s+/g, "");
     const isClassicDrop = patternStyleStr === "classicdrop";
 
     // Scale blur amount to a more useful range (0 to 0.05)
@@ -50,7 +50,7 @@ export function blur(field, x, y, centerValue, time) {
       py = py + field._currentBiasOffsetY;
 
       // Calculate pattern
-      let sampleNoise = field.calculatePattern(patternStyleStr, px, py, centerX, centerY);
+      let sampleNoise = field.pattern_value(patternStyleStr, px, py, centerX, centerY);
 
       sampleNoise = field.applyPhase(sampleNoise, time);
 

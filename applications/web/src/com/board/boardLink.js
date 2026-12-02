@@ -1,0 +1,561 @@
+// Connect button for the 3.4C serial build. The page does not open a serial port on load.
+// Opening the Board group connects the local bridge and fills the port list.
+// After hello, controls with no cpp index or a clear mask bit go grey.
+// Organic and the Voronoi force follow their feature bits. Disconnect restores them.
+
+import { eventBus } from "../../util/eventManager.js";
+import { presetFlags } from "../../presets/presetFlags.js";
+import { loadSplineContoursLowres, splineStem } from "../../splines/spline_loader.js";
+import {
+  FEAT_MIC,
+  FEAT_ORGANIC,
+  FEAT_PULSE,
+  FEAT_SPLINE,
+  FEAT_VORONOI,
+  OP_HELLO_REPLY,
+  OP_LOAD,
+  OP_SPLINE_ACK,
+  OP_SPLINE_CATALOG,
+  OP_VALUES,
+  SPLINE_ACK_OK,
+  chunkSplinePut,
+  createParser,
+  encodeEntries,
+  encodeHelloRequest,
+  encodeSplineSelect,
+  feed,
+  maskHas,
+  packSplineContours,
+  take,
+  readEntries,
+  readHello,
+  readLoad,
+  readSplineAck,
+  readSplineCatalog,
+  stemHash,
+} from "./boardCodec.js";
+import { cppByPath, decodeControl, encodeControl } from "./boardFields.js";
+
+const SPLINE_MODE = { bands: 0, fill: 1, along: 2 };
+
+const BRIDGE = "ws://127.0.0.1:8091";
+
+const style = document.createElement("style");
+style.textContent = ".board-locked{opacity:.45;pointer-events:none}";
+document.head.appendChild(style);
+
+function eachController(gui, fn) {
+  if (!gui) return;
+  for (const controller of gui.controllers || []) fn(controller);
+  for (const folder of gui.folders || []) eachController(folder, fn);
+}
+
+function indexTree(root, prefix, map) {
+  if (!root || typeof root !== "object" || map.has(root)) return;
+  map.set(root, prefix);
+  for (const key of Object.keys(root)) {
+    const value = root[key];
+    if (value && typeof value === "object") {
+      indexTree(value, prefix ? `${prefix}.${key}` : key, map);
+    }
+  }
+}
+
+function dig(root, path) {
+  if (!root) return undefined;
+  let cursor = root;
+  for (const key of path.split(".")) {
+    if (!cursor || typeof cursor !== "object" || !(key in cursor)) return undefined;
+    cursor = cursor[key];
+  }
+  return cursor;
+}
+
+class BoardLink {
+  constructor() {
+    this.ui = null;
+    this.folder = null;
+    this.ws = null;
+    this.parser = createParser();
+    this.linked = false;
+    this.mask = null;
+    this.features = 0;
+    this.maxParticles = 2048;
+    this.maxPoints = 1900;
+    this.suppress = false;
+    // Mute per-control TX while a preset's setData fires dozens of uiControlChanged.
+    this.bulkSilent = false;
+    this.locked = [];
+    this.snapshotTimer = null;
+    this.pendingOpen = false;
+    this.splineHashes = new Set();
+    this.splineBusy = false;
+    this.state = { port: "", status: "Idle", load: "", connect: () => this.onConnect() };
+    this.listening = false;
+  }
+
+  install(gui) {
+    this.folder = gui.addFolder("Board");
+    this.folder.open();
+    this.portCtrl = this.folder.add(this.state, "port", { "Pick a port": "" }).name("Port");
+    this.connectCtrl = this.folder.add(this.state, "connect").name("Connect");
+    this.statusCtrl = this.folder.add(this.state, "status").name("Link");
+    this.statusCtrl.disable();
+    this.loadCtrl = this.folder.add(this.state, "load").name("Load");
+    this.loadCtrl.disable();
+    this.folder.onOpenClose(() => {
+      if (!this.folder._closed) this.ensureBridge();
+    });
+    gui.onOpenClose(() => {
+      if (!gui._closed && !this.folder._closed) this.ensureBridge();
+    });
+    this.ensureBridge();
+  }
+
+  bind(ui) {
+    this.ui = ui;
+    if (this.listening) return;
+    this.listening = true;
+    eventBus.on("uiControlChanged", ({ paramPath, value }) => this.onControl(paramPath, value));
+    eventBus.on("gridChanged", ({ paramPath, value }) => this.onControl(paramPath, value));
+    // Preset apply updates lab via setData (many control events). Send one
+    // full snapshot afterward instead of a flood of single-index frames.
+    eventBus.on("presetSelected", () => {
+      this.bulkSilent = true;
+    });
+    eventBus.on("presetLoaded", () => {
+      this.bulkSilent = false;
+      if (this.linked) {
+        this.pushSnapshot();
+        this.ensureSplineFromLab();
+      }
+    });
+    eventBus.on("presetApplyFailed", () => {
+      this.bulkSilent = false;
+    });
+  }
+
+  setStatus(text) {
+    this.state.status = text;
+    this.statusCtrl?.updateDisplay();
+  }
+
+  setLoad(text) {
+    this.state.load = text;
+    this.loadCtrl?.updateDisplay();
+  }
+
+  setPorts(ports) {
+    const select = this.portCtrl?.$select;
+    if (!select) return;
+    const names = ["Pick a port"];
+    const values = [""];
+    for (const port of ports) {
+      if (!port?.path) continue;
+      names.push(port.label || port.path);
+      values.push(port.path);
+    }
+    // lil-gui options() destroys this controller and appends a new one.
+    // A later list (reconnect) then leaves the old dropdown on screen.
+    this.portCtrl._names = names;
+    this.portCtrl._values = values;
+    select.replaceChildren();
+    for (const name of names) {
+      const option = document.createElement("option");
+      option.textContent = name;
+      select.appendChild(option);
+    }
+    if (!values.includes(this.state.port)) this.state.port = "";
+    this.portCtrl.updateDisplay();
+  }
+
+  onConnect() {
+    if (this.linked) {
+      this.disconnect();
+      return;
+    }
+    if (!this.state.port) {
+      this.pendingOpen = false;
+      this.ensureBridge();
+      return;
+    }
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.pendingOpen = false;
+      this.ws.send(JSON.stringify({ type: "open", path: this.state.port }));
+      this.setStatus("Opening");
+      return;
+    }
+    this.pendingOpen = true;
+    this.ensureBridge();
+  }
+
+  ensureBridge() {
+    const ws = this.ws;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: "list" }));
+      return;
+    }
+    if (ws && ws.readyState === WebSocket.CONNECTING) return;
+    this.openSocket();
+  }
+
+  openSocket() {
+    this.ws = new WebSocket(BRIDGE);
+    this.ws.binaryType = "arraybuffer";
+    this.parser = createParser();
+    this.ws.onopen = () => {
+      if (!this.linked && !this.state.port && !this.pendingOpen) this.setStatus("Pick a port");
+    };
+    this.ws.onerror = () => this.setStatus("Bridge down");
+    this.ws.onclose = () => {
+      this.ws = null;
+      this.pendingOpen = false;
+      if (this.linked) this.finishDisconnect("Bridge down");
+      else if (this.state.status !== "Bridge down") this.setStatus("Idle");
+    };
+    this.ws.onmessage = (ev) => this.onMessage(ev.data);
+  }
+
+  onMessage(data) {
+    if (typeof data === "string") {
+      this.onJson(JSON.parse(data));
+      return;
+    }
+    const bytes = new Uint8Array(data);
+    for (let i = 0; i < bytes.length; i++) {
+      const frame = feed(this.parser, bytes[i]);
+      if (frame) this.onFrame(frame);
+    }
+    for (let frame = take(this.parser); frame; frame = take(this.parser)) this.onFrame(frame);
+  }
+
+  onJson(msg) {
+    if (msg.type === "ports") {
+      this.setPorts(msg.ports || []);
+      if (this.pendingOpen && this.state.port && this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.pendingOpen = false;
+        this.ws.send(JSON.stringify({ type: "open", path: this.state.port }));
+        this.setStatus("Opening");
+        return;
+      }
+      this.pendingOpen = false;
+      if (!this.linked) this.setStatus(msg.ports?.length ? (this.state.port ? "Idle" : "Pick a port") : "No port");
+    } else if (msg.type === "opened") {
+      this.parser = createParser();
+      this.ws?.send(encodeHelloRequest());
+      this.setStatus("Hello");
+    } else if (msg.type === "closed") {
+      this.finishDisconnect("Idle");
+    } else if (msg.type === "error") {
+      this.setStatus(msg.message || "Link error");
+    }
+  }
+
+  onFrame(frame) {
+    if (frame.opcode === OP_HELLO_REPLY) {
+      const hello = readHello(frame.payload);
+      if (!hello) return;
+      this.mask = hello.mask;
+      this.features = hello.features;
+      this.maxParticles = hello.maxParticles;
+      this.maxPoints = hello.maxPoints;
+      this.linked = true;
+      this.splineHashes = new Set();
+      this.connectCtrl.name("Disconnect");
+      this.setStatus(`${hello.name} ${hello.width}×${hello.height}`);
+      eventBus.emit("boardLinkChanged", { linked: true });
+      this.applyMask();
+      this.pushSnapshot();
+      // Wait for SPLINE_CATALOG before ensureSpline so baked stems SELECT, not PUT.
+    } else if (frame.opcode === OP_SPLINE_CATALOG) {
+      const hashes = readSplineCatalog(frame.payload) || [];
+      this.splineHashes = new Set(hashes);
+      this.ensureSplineFromLab();
+    } else if (frame.opcode === OP_SPLINE_ACK) {
+      const ack = readSplineAck(frame.payload);
+      if (ack?.status === SPLINE_ACK_OK && ack.stemHash)
+        this.splineHashes.add(ack.stemHash >>> 0);
+      this.splineBusy = false;
+    } else if (frame.opcode === OP_VALUES) {
+      this.applyAck(readEntries(frame.payload) || []);
+    } else if (frame.opcode === OP_LOAD) {
+      const load = readLoad(frame.payload);
+      if (load) this.setLoad(`${load.fps} fps  ${load.cpu}%`);
+    }
+  }
+
+  onControl(paramPath, value) {
+    if (!this.linked || this.suppress || this.bulkSilent || !paramPath) return;
+    if (
+      paramPath === "turbulence.patternStyle" ||
+      paramPath === "turbulence.splineFile" ||
+      paramPath === "turbulence.splineMode"
+    ) {
+      this.ensureSplineFromLab();
+    }
+    const index = cppByPath[paramPath];
+    if (index === undefined || !maskHas(this.mask, index)) return;
+    const encoded = this.clamp(paramPath, encodeControl(paramPath, value));
+    if (encoded === undefined) return;
+    // Do not cancel the hello snapshot here. Batches re-read live values, so a
+    // late pack cannot pin an old turbPatternStyle, and aborting left Rot /
+    // blur / phase / style at boot defaults whenever any slider moved early.
+    const frame = encodeEntries(0x01, [{ index, value: encoded }]);
+    if (frame && this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(frame);
+  }
+
+  splineModeCode(mode) {
+    const key = String(mode || "fill").toLowerCase();
+    return SPLINE_MODE[key] ?? 1;
+  }
+
+  ensureSplineFromLab() {
+    const turb = this.ui?.main?.simParams?.turbulence;
+    if (!turb) return;
+    const style = String(turb.patternStyle || "").toLowerCase();
+    const file = turb.splineFile || this.ui?.main?.turbulenceField?.splineFile || "";
+    this.ensureSpline(file, this.splineModeCode(turb.splineMode), style);
+  }
+
+  async ensureSpline(fileOrStem, mode, patternStyle) {
+    if (!this.linked || this.splineBusy) return;
+    if ((this.features & FEAT_SPLINE) === 0) return;
+    const style = String(patternStyle || "").toLowerCase();
+    if (style !== "spline") return;
+    const stem = splineStem(String(fileOrStem || "").replace(/^.*[\\/]/, ""));
+    if (!stem) return;
+    if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+
+    const hash = stemHash(stem);
+    if (this.splineHashes.has(hash)) {
+      const frame = encodeSplineSelect(stem, mode);
+      if (frame) this.ws.send(frame);
+      return;
+    }
+
+    this.splineBusy = true;
+    try {
+      const contours = await loadSplineContoursLowres(presetFlags.storeOrigin, stem);
+      // packSplineContours wants array points; normalizeContours uses {x,y}.
+      const asArrays = contours.map((c) => ({
+        closed: c.closed,
+        evenodd: c.evenodd,
+        points: c.points.map((p) => (Array.isArray(p) ? p : [p.x, p.y])),
+      }));
+      const built = packSplineContours(asArrays, mode, 256);
+      if (!built) {
+        this.splineBusy = false;
+        return;
+      }
+      const frames = chunkSplinePut(stem, mode, built.pack);
+      if (!frames) {
+        this.splineBusy = false;
+        return;
+      }
+      for (const frame of frames) this.ws.send(frame);
+      // SELECT after PUT so mode/stem stick even if PUT already applied.
+      const select = encodeSplineSelect(stem, mode);
+      if (select) this.ws.send(select);
+    } catch (err) {
+      console.warn("[board] ensureSpline failed", err);
+      this.splineBusy = false;
+    }
+  }
+
+  readPath(path) {
+    if (path === "turbulence.patternStyle") {
+      const fromParams = dig(this.ui?.main?.simParams, path);
+      const live = this.ui?.main?.turbulenceField?.patternStyle;
+      // Prefer the panel value. The field default used to stay "Checkerboard"
+      // while simParams already held waves, so hello snapshots pinned style 0.
+      return fromParams ?? live;
+    }
+    return dig(this.ui?.main?.simParams, path) ?? dig(this.ui?.gridUi?.uiGridParams, path);
+  }
+
+  stopSnapshot() {
+    this.snapshotGen = (this.snapshotGen || 0) + 1;
+    if (!this.snapshotTimer) return;
+    clearTimeout(this.snapshotTimer);
+    this.snapshotTimer = null;
+  }
+
+  pushSnapshot() {
+    this.stopSnapshot();
+    const paths = Object.entries(cppByPath).filter(
+      ([, index]) => maskHas(this.mask, index)
+    );
+    // Generation so a replaced snapshot cannot keep sending.
+    const gen = (this.snapshotGen = (this.snapshotGen || 0) + 1);
+    const sendAt = (offset) => {
+      if (!this.linked || gen !== this.snapshotGen) {
+        this.snapshotTimer = null;
+        return;
+      }
+      if (offset >= paths.length) {
+        this.snapshotTimer = null;
+        return;
+      }
+      // Re-read at send time. Pre-baking let a late 109=0 overwrite waves.
+      const entries = [];
+      for (let i = offset; i < Math.min(offset + 8, paths.length); i++) {
+        const [path, index] = paths[i];
+        const encoded = this.clamp(path, encodeControl(path, this.readPath(path)));
+        if (encoded === undefined) continue;
+        entries.push({ index, value: encoded });
+      }
+      const frame = encodeEntries(0x01, entries);
+      if (frame && this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(frame);
+      this.snapshotTimer = setTimeout(() => sendAt(offset + 8), 40);
+    };
+    sendAt(0);
+  }
+
+  clamp(path, value) {
+    if (value === undefined) return undefined;
+    if (path === "simulation.particleCount") return Math.min(value, this.maxParticles);
+    if (path === "gridSpecs.targetCellCount") return Math.min(value, this.maxPoints);
+    return value;
+  }
+
+  applyAck(entries) {
+    if (!this.ui) return;
+    const byIndex = new Map(Object.entries(cppByPath).map(([path, index]) => [index, path]));
+    this.suppress = true;
+    try {
+      for (const entry of entries) {
+        const path = byIndex.get(entry.index);
+        if (!path) continue;
+        this.writeBack(path, entry.value);
+      }
+    } finally {
+      this.suppress = false;
+    }
+  }
+
+  writeBack(path, value) {
+    const decoded = decodeControl(path, value);
+    if (path === "turbulence.patternStyle" && typeof decoded === "string") {
+      if (this.ui.main?.simParams?.turbulence) {
+        this.ui.main.simParams.turbulence.patternStyle = decoded;
+      }
+      if (this.ui.main?.turbulenceField) {
+        this.ui.main.turbulenceField.patternStyle = decoded;
+      }
+    }
+    const roots = [this.ui.main?.simParams, this.ui.gridUi?.uiGridParams];
+    for (const root of roots) {
+      if (!root) continue;
+      const keys = path.split(".");
+      let cursor = root;
+      for (let i = 0; i < keys.length - 1; i++) {
+        cursor = cursor?.[keys[i]];
+      }
+      if (cursor && typeof cursor === "object" && keys[keys.length - 1] in cursor) {
+        const key = keys[keys.length - 1];
+        const current = cursor[key];
+        if (typeof current === "boolean") cursor[key] = value !== 0;
+        else if (typeof current === "number") cursor[key] = value;
+        else if (typeof current === "string" && decoded !== undefined) cursor[key] = decoded;
+      }
+    }
+    const objects = new Map();
+    indexTree(this.ui.main?.simParams, "", objects);
+    indexTree(this.ui.gridUi?.uiGridParams, "", objects);
+    const panels = this.panels();
+    for (const panel of panels) {
+      eachController(panel.gui, (controller) => {
+        const prefix = objects.get(controller.object);
+        if (prefix === undefined) return;
+        const controllerPath = prefix ? `${prefix}.${controller.property}` : controller.property;
+        if (controllerPath === path) controller.updateDisplay();
+      });
+    }
+  }
+
+  panels() {
+    const ui = this.ui;
+    if (!ui) return [];
+    return [
+      { gui: ui.paramUi?.gui },
+      { gui: ui.particleUi?.gui },
+      { gui: ui.collisionUi?.gui },
+      { gui: ui.gravityUi?.gui },
+      { gui: ui.boundaryUi?.gui },
+      { gui: ui.turbulenceUi?.gui },
+      { gui: ui.gridUi?.gui },
+      { gui: ui.pulseModUi?.gui, feature: FEAT_PULSE },
+      { gui: ui.inputModUi?.gui, feature: FEAT_MIC },
+      { gui: ui.organicUi?.gui, feature: FEAT_ORGANIC },
+      { gui: ui.voronoiUi?.gui, feature: FEAT_VORONOI },
+    ];
+  }
+
+  applyMask() {
+    this.restore();
+    const objects = new Map();
+    indexTree(this.ui?.main?.simParams, "", objects);
+    indexTree(this.ui?.gridUi?.uiGridParams, "", objects);
+    for (const panel of this.panels()) {
+      const featureOff = panel.feature !== undefined && (this.features & panel.feature) === 0;
+      eachController(panel.gui, (controller) => {
+        if (controller.object === this.state) return;
+        if (featureOff) {
+          this.lock(controller);
+          return;
+        }
+        const prefix = objects.get(controller.object);
+        if (prefix === undefined) return;
+        const path = prefix ? `${prefix}.${controller.property}` : controller.property;
+        const index = cppByPath[path];
+        if (index === undefined) {
+          if (panel.feature !== undefined) return;
+          this.lock(controller);
+          return;
+        }
+        if (!maskHas(this.mask, index)) this.lock(controller);
+      });
+    }
+  }
+
+  lock(controller) {
+    controller.disable?.();
+    controller.domElement?.classList.add("board-locked");
+    this.locked.push(controller);
+  }
+
+  restore() {
+    for (const controller of this.locked) {
+      controller.enable?.();
+      controller.domElement?.classList.remove("board-locked");
+    }
+    this.locked = [];
+  }
+
+  disconnect() {
+    if (this.snapshotTimer) {
+      clearTimeout(this.snapshotTimer);
+      this.snapshotTimer = null;
+    }
+    this.pendingOpen = false;
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ type: "close" }));
+    }
+    this.finishDisconnect("Idle");
+  }
+
+  finishDisconnect(status) {
+    const wasLinked = this.linked;
+    this.linked = false;
+    this.mask = null;
+    this.splineHashes = new Set();
+    this.splineBusy = false;
+    this.restore();
+    this.connectCtrl?.name("Connect");
+    this.setLoad("");
+    this.setStatus(status);
+    if (wasLinked) eventBus.emit("boardLinkChanged", { linked: false });
+  }
+}
+
+export const boardLink = new BoardLink();

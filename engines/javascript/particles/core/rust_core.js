@@ -287,7 +287,7 @@ export class RustCore {
     const behaviorIndex = Math.max(0, BEHAVIORS.indexOf(behaviorName));
     const liveOrganic = ps.organicBehavior?.params?.[behaviorName] || {};
     const scales = ps.organicBehavior?.forceScales || {};
-    const patternName = String(turb.patternStyle || "checkerboard").toLowerCase();
+    const patternName = String(turb.patternStyle || "checkerboard").toLowerCase().replace(/\s+/g, "");
     const patternIndex = Math.max(0, PATTERNS.indexOf(patternName));
     const gx = num(gravity?.directionX, 0);
     const gy = num(gravity?.directionY, 0);
