@@ -15,8 +15,9 @@ impl Grid {
             let cy = cell.y + cell.h * 0.5;
             let nx = cx / width;
             let ny = 1.0 - cy / height;
-            let noise_value = bilinear_sample(field, FIELD_N, nx, ny);
-            self.values[i] = noise_value * NOISE_TUNE;
+            // Phase sample → [0,1], then * tune. Renderer / Sensitivity divisor.
+            let noise01 = bilinear_sample(field, FIELD_N, nx, ny) * 0.5 + 0.5;
+            self.values[i] = noise01 * NOISE_TUNE;
         }
     }
 
@@ -44,8 +45,8 @@ impl Grid {
             let cy = cell.y + cell.h * 0.5;
             let nx = cx / width;
             let ny = 1.0 - cy / height;
-            let noise_value = sample_analytic(p, nx, ny, time, rotation, bias_x, bias_y);
-            self.values[i] = noise_value * NOISE_TUNE;
+            let noise01 = sample_analytic(p, nx, ny, time, rotation, bias_x, bias_y) * 0.5 + 0.5;
+            self.values[i] = noise01 * NOISE_TUNE;
         }
     }
 }

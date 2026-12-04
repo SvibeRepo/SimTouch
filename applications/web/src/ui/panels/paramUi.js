@@ -103,8 +103,8 @@ export class ParamUi extends BaseUi {
       });
     this.timeScaleController.domElement.style.marginBottom = "12px";
 
-    this.ratioPicFlip = this.gui.add(this.main.simParams.simulation, "picFlipRatio", 0, 1, 0.01).name("PIC → FLIP")
-      .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.picFlipRatio', value }); });
+    this.engineController = this.gui.add(this.main.simParams.simulation, "engine", ["js", "rust"]).name("Engine")
+      .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.engine', value }); });
 
   }
   //#endregion
@@ -120,7 +120,7 @@ export class ParamUi extends BaseUi {
     targets["FadOutSpd"] = this.fadeOutSpeedController;
     targets["Time Step"] = this.timeStepController;
     targets["SimSpeed"] = this.timeScaleController;
-    targets["PicFlipRatio"] = this.ratioPicFlip;
+    targets["Engine"] = this.engineController;
 
     return targets;
   }
@@ -190,7 +190,7 @@ export class ParamUi extends BaseUi {
     safeUpdateDisplay(this.fadeOutSpeedController);
     safeUpdateDisplay(this.timeStepController);
     safeUpdateDisplay(this.timeScaleController);
-    safeUpdateDisplay(this.ratioPicFlip);
+    safeUpdateDisplay(this.engineController);
   }
 
   get db() {

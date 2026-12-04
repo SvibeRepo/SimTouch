@@ -6,7 +6,7 @@ use crate::particles::turbulences::turbulence_manager::{
 
 pub fn compute(x: &[f32], y: &[f32], n: usize, max_density: f32, field: &[f32], out: &mut [f32]) {
     for i in 0..n {
-        let noise01 = bilinear_sample(field, FIELD_N, x[i], y[i]);
+        let noise01 = bilinear_sample(field, FIELD_N, x[i], y[i]) * 0.5 + 0.5;
         out[i] = clamp01(noise01 * NOISE_TUNE * tune::NOISE / max_density);
     }
 }
@@ -30,7 +30,7 @@ pub fn compute_analytic(
         *v = 0.0;
     }
     for i in 0..n {
-        let noise = sample_analytic(p, x[i], y[i], time, rotation, bias_x, bias_y);
-        out[i] = clamp01(noise * NOISE_TUNE * tune::NOISE / max_density);
+        let noise01 = sample_analytic(p, x[i], y[i], time, rotation, bias_x, bias_y) * 0.5 + 0.5;
+        out[i] = clamp01(noise01 * NOISE_TUNE * tune::NOISE / max_density);
     }
 }

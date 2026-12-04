@@ -1,6 +1,7 @@
 import { BaseUi } from "../baseUi.js";
 import { PresetManager } from "../../presets/presetManager.js";
 import { debugManager } from '../../util/debugManager.js';
+import { boardLink } from '../../com/board/boardLink.js';
 export class InputModulationUi extends BaseUi {
   constructor(main, container) {
     super(main, container);
@@ -85,6 +86,7 @@ export class InputModulationUi extends BaseUi {
         if (externalInput && externalInput.micForces) {
           externalInput.setMicSensitivity(value);
         }
+        this.syncMicToModulators();
       });
     this.micSensitivityController.domElement.style.marginTop = "10px";
     this.micControllers.push(this.micSensitivityController);
@@ -155,8 +157,6 @@ export class InputModulationUi extends BaseUi {
       return null;
     }
 
-    this.enableDisableAudioInput(true);
-
     const modulator = this.modulatorManager.createInputModulator("mic");
     if (!modulator) {
       console.error("Failed to create input modulator");
@@ -214,12 +214,13 @@ export class InputModulationUi extends BaseUi {
             this.main.soundVisualizer.setCustomBandMarker(0, 0, false);
           }
         }
+        this.syncMicToModulators();
       });
 
     localControllers.frequencyBand.domElement.classList.add("full-width");
 
     localControllers.customFreq = folder
-      .add(modulator, "customFreq", 20, 20000, 10)
+      .add(modulator, "customFreq", 50, 6800, 10)
       .name("Freq Center (Hz)")
       .onChange((value) => {
         // Update visualizer if available
@@ -230,10 +231,11 @@ export class InputModulationUi extends BaseUi {
             true
           );
         }
+        this.syncMicToModulators();
       });
 
     localControllers.customWidth = folder
-      .add(modulator, "customWidth", 10, 10000, 10)
+      .add(modulator, "customWidth", 10, 3000, 10)
       .name("Band Width (Hz)")
       .onChange((value) => {
         // Update visualizer if available
@@ -244,6 +246,7 @@ export class InputModulationUi extends BaseUi {
             true
           );
         }
+        this.syncMicToModulators();
       });
 
     localControllers.customFreq.show(false);
@@ -254,8 +257,11 @@ export class InputModulationUi extends BaseUi {
       .add(modulator, "targetName", ["None", ...targetNames])
       .name("Target")
       .onChange((value) => {
-        // Skip "None" option
-        if (value === "None") return;
+        if (value === "None") {
+          modulator.target = null;
+          this.syncMicToModulators();
+          return;
+        }
 
         // Connect to target
         if (this.db) console.log(`Setting target to ${value}`);
@@ -294,6 +300,7 @@ export class InputModulationUi extends BaseUi {
             localControllers.max.max(targetInfo.max);
           }
         }
+        this.syncMicToModulators();
       });
 
     localControllers.targetName.domElement.classList.add("full-width");
@@ -344,14 +351,15 @@ export class InputModulationUi extends BaseUi {
           if (this.db) console.log(`Sensitivity is 0, resetting ${modulator.targetName}`);
           modulator.resetToOriginal();
         }
+        this.syncMicToModulators();
       });
 
     localControllers.threshold = folder
       .add(modulator, "threshold", 0, 1, 0.01)
       .name("Threshold")
-      .onChange((value) => {
-        // Force visualization update
+      .onChange(() => {
         this.updateAllBandVisualizations();
+        this.syncMicToModulators();
       });
 
     localControllers.attack = folder
@@ -359,6 +367,7 @@ export class InputModulationUi extends BaseUi {
       .name("Attack")
       .onChange(() => {
         this.updateAllBandVisualizations();
+        this.syncMicToModulators();
       });
 
     localControllers.release = folder
@@ -366,14 +375,17 @@ export class InputModulationUi extends BaseUi {
       .name("Release")
       .onChange(() => {
         this.updateAllBandVisualizations();
+        this.syncMicToModulators();
       });
 
     localControllers.min = folder
       .add(modulator, "min", 0, 1, 0.01)
-      .name("Min Value");
+      .name("Min Value")
+      .onChange(() => this.syncMicToModulators());
     localControllers.max = folder
       .add(modulator, "max", 0, 1, 0.01)
-      .name("Max Value");
+      .name("Max Value")
+      .onChange(() => this.syncMicToModulators());
 
     localControllers.min.domElement.style.paddingTop = "5px";
     localControllers.max.domElement.style.paddingBottom = "5px";
@@ -414,6 +426,7 @@ export class InputModulationUi extends BaseUi {
             if (folderIndex > -1) {
               this.modulatorFolders.splice(folderIndex, 1);
             }
+            this.syncMicToModulators();
 
             if (this.db) console.log(`Removed input modulator folder`);
           },
@@ -427,6 +440,7 @@ export class InputModulationUi extends BaseUi {
 
     // Store a reference to the folder in the modulator for easier access
     modulator.folder = folder;
+    this.syncMicToModulators();
 
     try {
       this.addVisualizationToModulator(modulator, folder);
@@ -603,6 +617,7 @@ export class InputModulationUi extends BaseUi {
         }
       });
       this.modulatorFolders = [];
+      this.syncMicToModulators();
 
       return true;
     } catch (error) {
@@ -617,15 +632,7 @@ export class InputModulationUi extends BaseUi {
 
   // Fix the update method - this is the critical piece
   update() {
-    // Check folder state directly - if open, process regardless of stored state
-    const folderOpen = !this.gui.closed;
-
-    // Update internal state if needed to match folder state
-    if (folderOpen !== this.audioInputEnabled) {
-      this.audioInputEnabled = folderOpen;
-    }
-
-    // Only process if enabled
+    // The mic follows the modulator list. Folder open/close only hides the UI.
     if (!this.audioInputEnabled) {
       return;
     }
@@ -716,13 +723,24 @@ export class InputModulationUi extends BaseUi {
 
   //#region Audio
 
-  // Enable/disable audio input based on folder state
+  micModulators() {
+    return this.modulatorFolders
+      .map((folder) => this.modulatorManager?.modulators?.find((mod) => mod.folder === folder))
+      .filter(Boolean);
+  }
+
+  // One modulator is enough. None means the mic and the spectrum stay off.
+  syncMicToModulators() {
+    this.enableDisableAudioInput(this.modulatorFolders.length > 0);
+    boardLink.pushMicSlots(this.micModulators());
+  }
+
   enableDisableAudioInput(enabled) {
     if (!this.main.externalInput) return;
+    if (this.audioInputEnabled === enabled) return;
 
     if (this.db) console.log(`Setting audio input ${enabled ? "enabled" : "disabled"}`);
 
-    // Store internal state
     this.audioInputEnabled = enabled;
 
     if (enabled) {
@@ -868,23 +886,10 @@ export class InputModulationUi extends BaseUi {
   }
   // Update visualization method also needs to respect GUI state
   updateAllBandVisualizations() {
-    // Check if folder is open - important for visualization
-    const folderOpen = !this.gui.closed;
-
-    // Always update the visualizers if the folder is open, even if internal state is wrong
-    if (
-      (!folderOpen && !this.audioInputEnabled) ||
-      !this.main.externalInput?.micForces?.enabled
-    ) {
+    if (!this.audioInputEnabled || !this.main.externalInput?.micForces?.enabled) {
       return;
     }
 
-    // If we got here and the states don't match, update internal state
-    if (folderOpen !== this.audioInputEnabled) {
-      this.audioInputEnabled = folderOpen;
-    }
-
-    // Rest of the original visualization update code...
     const modulators = (this.modulatorManager?.modulators || []).filter((m) => {
       return m.inputSource === "mic" || (m.ui && m.ui.bar);
     });
@@ -1096,6 +1101,7 @@ export class InputModulationUi extends BaseUi {
 
       // Update UI after all modulators are created
       this.update();
+      this.syncMicToModulators();
 
       // Force refresh of UI controllers
       this.updateControllerDisplays();

@@ -470,12 +470,23 @@ export class Main {
         this._warnedMissingWasm = true;
       }
 
-      this.ps.mouseForces.update(this.ps);
+      // Noise mode still drives bias from the lab pointer. Particle modes feed
+      // the wasm touch force so the rust tick matches the board / JS override.
+      const mouse = this.ps.mouseForces;
+      mouse.syncActiveFromState();
+      if (mouse.isInNoiseMode?.() && mouse.isActive) {
+        mouse.update(this.ps);
+      }
       this.emuForces.apply(timeStep * timeScale);
 
       if (this.rustCore?.ready) {
-        const mouse = this.ps.mouseForces;
-        if (mouse.isActive) mouse.neutralizeOtherForces(this.ps);
+        const pos = mouse.mouseState?.position ||
+          (mouse.externalInputEnabled ? mouse.externalMouseState?.position : null);
+        const pressed = !!mouse.isActive && !!pos && !mouse.isInNoiseMode?.();
+        const repulse = !!(mouse.mouseState?.buttons?.has?.(2) ||
+          (mouse.externalInputEnabled && mouse.externalMouseState?.button === 2));
+        this.rustCore.setTouch(pos?.x ?? 0.5, pos?.y ?? 0.5, pressed, repulse);
+        if (pressed) mouse.neutralizeOtherForces(this.ps);
         else mouse.restoreOtherForces(this.ps);
         this.rustCore.sync(this);
         this.rustCore.step(timeStep);

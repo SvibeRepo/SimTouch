@@ -18,10 +18,11 @@ export function compute(modes, particleSystem) {
       const nx = centerX / modes.dimensions.renderWidth;
       const ny = 1 - centerY / modes.dimensions.renderHeight;
 
-      // Get noise value at cell center with blur applied
-      const noiseValue = turbulence.noise2D(nx, ny, turbulence.time, true);
+      // Phase sample → [0,1] (same as C++ sampleTurbulence01), then * tune.
+      // Renderer divides by Sensitivity engine max.
+      const noise01 = turbulence.noise2D(nx, ny, turbulence.time, true) * 0.5 + 0.5;
 
-      modes.targetValues[cell.index] = noiseValue * noiseTune;
+      modes.targetValues[cell.index] = noise01 * noiseTune;
     });
 
     return modes.targetValues;

@@ -530,8 +530,11 @@ export class TurbulenceUi extends BaseUi {
 
     const patternOffsetFolder = patternControlsFolder.addFolder("Pattern Offset");
     this.patternOffsetFolder = patternOffsetFolder;
-    this.turbulenceOffsetXController = patternOffsetFolder.add(turbulenceField, "patternOffsetX", -2, 2, 0.01).name("T-OffsetX");
-    this.turbulenceOffsetYController = patternOffsetFolder.add(turbulenceField, "patternOffsetY", -2, 2, 0.01).name("T-OffsetY");
+    // Offsets live on the field (not simParams). Emit so boardLink can send 163/164.
+    this.turbulenceOffsetXController = patternOffsetFolder.add(turbulenceField, "patternOffsetX", -2, 2, 0.01).name("T-OffsetX")
+      .onChange((value) => eventBus.emit("uiControlChanged", { paramPath: "turbulence.patternOffsetX", value }));
+    this.turbulenceOffsetYController = patternOffsetFolder.add(turbulenceField, "patternOffsetY", -2, 2, 0.01).name("T-OffsetY")
+      .onChange((value) => eventBus.emit("uiControlChanged", { paramPath: "turbulence.patternOffsetY", value }));
     patternOffsetFolder.close();
 
     this.syncContrastQuantizeVisibility(turbulenceParams.blurAmount);

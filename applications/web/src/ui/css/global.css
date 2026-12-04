@@ -160,16 +160,16 @@ select.preset-select option:hover:not(:checked) {
 }
 
 .lil-gui .title {
-  padding: 0px 36px;
+  padding: 0px 8px;
   text-align: left;
 }
 
 .lil-gui.root>.children>.lil-gui>.title {
-  padding: 0px 8px;
+  padding: 0px 36px;
 }
 
 .lil-gui .lil-gui .lil-gui>.title {
-  padding: 0px 12px;
+  padding: 0px 48px;
 }
 
 .full-width .widget {

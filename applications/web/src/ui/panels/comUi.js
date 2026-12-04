@@ -39,10 +39,12 @@ export class ComUi extends BaseUi {
       }
       eventBus.emit('comChannelChanged', this.sendData ? 'sendData' : 'stopData');
     });
-    this.gui.domElement.appendChild(sendDataButton);
 
-    // Create controllers first
-    this.selectorController = this.gui.add(this, 'selectedChannel', { 'UDP': 'udp', 'Serial': 'serial' })
+    boardLink.install(this.gui);
+
+    // Phase 1 suit / display bus controls.
+    this.phase1Folder = this.gui.addFolder("Phase 1");
+    this.selectorController = this.phase1Folder.add(this, 'selectedChannel', { 'UDP': 'udp', 'Serial': 'serial' })
       .name('Channel')
       .onChange(value => {
         eventBus.emit('comChannelChanged', value);
@@ -57,24 +59,17 @@ export class ComUi extends BaseUi {
       });
     this.selectorController.domElement.classList.add("full-width");
 
-    this.generalStatusController = this.gui.add(this, 'generalStatusText').name('Status');
+    this.generalStatusController = this.phase1Folder.add(this, 'generalStatusText').name('Status');
     this.generalStatusController.domElement.classList.add("noClick");
-    this.generalStatusController.domElement.style.marginTop = "0px"; // Styling might be adjusted if needed
+    this.generalStatusController.domElement.style.marginTop = "0px";
+    this.phase1Folder.$children.appendChild(sendDataButton);
 
-    this.gui.domElement.insertBefore(this.selectorController.domElement, sendDataButton);
-    this.gui.domElement.insertBefore(this.generalStatusController.domElement, sendDataButton);
-
-    // Shared Sliders (remain inside collapsible area)
-    this.gui.add({ brightness: 100 }, "brightness", 0, 100, 1).name("Brightness").onChange((value) => { comManager.sendBrightness(value); });
-    this.gui.add({ power: 50 }, "power", 0, 100, 1).name("PowerMx").onChange((value) => { comManager.sendPower(value); });
-
-    this.gui.domElement.appendChild(sendDataButton);
-
-    // --- Folders ---
-    this.udpFolder = this.gui.addFolder("UDP");
-    this.serialFolder = this.gui.addFolder("Serial");
-    boardLink.install(this.gui);
-    this.rxDataVizFolder = this.gui.addFolder("Data Visualization"); // New folder
+    this.phase1Folder.add({ brightness: 100 }, "brightness", 0, 100, 1).name("Brightness").onChange((value) => { comManager.sendBrightness(value); });
+    this.phase1Folder.add({ power: 50 }, "power", 0, 100, 1).name("PowerMx").onChange((value) => { comManager.sendPower(value); });
+    this.udpFolder = this.phase1Folder.addFolder("UDP");
+    this.serialFolder = this.phase1Folder.addFolder("Serial");
+    this.rxDataVizFolder = this.phase1Folder.addFolder("Data Visualization");
+    this.phase1Folder.close();
     eventBus.on("boardLinkChanged", ({ linked }) => this.setBoardLinkVisibility(linked));
 
     // Serial UI State
@@ -125,7 +120,7 @@ export class ComUi extends BaseUi {
     eventBus.on('serialPortsUpdated', this.handleSerialPortsUpdate.bind(this));
     eventBus.on('serialConnectionStatusChanged', this.handleSerialConnectionStatus.bind(this));
 
-    this.gui.close();
+    this.gui.open();
   }
 
   get db() {

@@ -37,9 +37,6 @@ export class ParticleUi extends BaseUi {
     this.positionThresholdController = this.gui.add(this.main.simParams.simulation, "positionThreshold", 0.0, 0.01, 0.00001).name("P-PosHold")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.positionThreshold', value }); });
 
-    this.engineController = this.gui.add(this.main.simParams.simulation, "engine", ["js", "rust"]).name("Engine")
-      .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.engine', value }); });
-
     this.positionThresholdController.domElement.style.marginBottom = "12px";
 
     // Bind Opacity to simParams
@@ -89,6 +86,9 @@ export class ParticleUi extends BaseUi {
     colorContainer.appendChild(veloDebugButton);
     colorContainer.appendChild(veloColorButton);
     this.gui.domElement.querySelector(".children").appendChild(colorContainer);
+
+    this.ratioPicFlip = this.gui.add(this.main.simParams.simulation, "picFlipRatio", 0, 1, 0.01).name("PIC → FLIP")
+      .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.picFlipRatio', value }); });
   }
   //#endregion
 
@@ -103,6 +103,7 @@ export class ParticleUi extends BaseUi {
 
     targets["P-Opacity"] = this.particleOpacityController;
     targets["P-Color"] = this.particleColorController;
+    targets["PicFlipRatio"] = this.ratioPicFlip;
     return targets;
   }
 
@@ -181,5 +182,6 @@ export class ParticleUi extends BaseUi {
     safeUpdateDisplay(this.collisionDampingController);
     safeUpdateDisplay(this.velocityThresholdController);
     safeUpdateDisplay(this.positionThresholdController);
+    safeUpdateDisplay(this.ratioPicFlip);
   }
 }

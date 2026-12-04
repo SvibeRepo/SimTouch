@@ -85,7 +85,7 @@ export class InputsUi extends BaseUi {
     this.mouseInputFolder.open(true);
     this.emuInputFolder.open(false);
     this.externalInputFolder.open(false);
-    this.joystickInputFolder.open(true);
+    this.joystickInputFolder.open(false);
 
     // Register joystick controls as modulation targets if modulation system exists
     if (this.main.modulation) {

@@ -126,7 +126,9 @@ export class GridRenderModes {
   }
 
   getValues(particleSystem) {
-    if (this.canUseRustGrid()) {
+    // Noise: always JS until the wasm pkg is rebuilt with phase→[0,1].
+    // Other modes keep the rust tick.
+    if (this.canUseRustGrid() && this.currentMode !== this.modes.NOISE) {
       this.calculateTargetValuesRust(particleSystem);
     } else {
       this.calculateTargetValues(particleSystem);

@@ -58,6 +58,10 @@ impl SimCore {
         self.inner.set_touch(x, y, active);
     }
 
+    pub fn set_touch_repulse(&mut self, repulse: bool) {
+        self.inner.set_touch_repulse(repulse);
+    }
+
     /// `dt` is the raw frame time step; engine applies `time_scale`.
     pub fn step(&mut self, dt: f32) {
         self.inner.step(dt);

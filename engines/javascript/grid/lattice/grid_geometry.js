@@ -25,6 +25,30 @@ export class GridGeometry {
       return;
     }
 
+    // The lattice is the screen (the panel), in whole pixels. The canvas is only
+    // a scaled view of that grid, so a gap of 1 stays one screen pixel and the
+    // board can run the same numbers.
+    const displayDimensions = dimensions;
+    const screenW = dimensions.physicalWidth || dimensions.renderWidth;
+    const screenH = dimensions.physicalHeight || dimensions.renderHeight;
+    if (screenW > 0 && screenH > 0) {
+      dimensions = {
+        ...dimensions,
+        renderScale: 1,
+        renderWidth: screenW,
+        renderHeight: screenH,
+        renderCenterX: screenW / 2,
+        renderCenterY: screenH / 2,
+        physicalWidth: screenW,
+        physicalHeight: screenH,
+      };
+      if (boundary instanceof CircularBoundaryShape) {
+        boundary = new CircularBoundaryShape(screenW / 2, screenH / 2, Math.min(screenW, screenH) / 2, 1);
+      } else if (boundary instanceof RectangularBoundaryShape) {
+        boundary = new RectangularBoundaryShape(screenW / 2, screenH / 2, screenW, screenH, 1);
+      }
+    }
+
     let bestRects = [];
     let calculatedGridParams = {}; // Local object to store results
 
@@ -125,7 +149,8 @@ export class GridGeometry {
 
       // Calculate step distance including gap (from gridSpecs)
       // Corrected: Scale the gap by renderScale before adding to VISUAL dimensions
-      const scaledGap = gridParams.gridSpecs.gap * renderScale;
+      // Whole pixels. A fractional gap makes neighboring gaps differ by a pixel.
+      const scaledGap = Math.round(gridParams.gridSpecs.gap * renderScale);
       const stepX = visualScaledW_ + scaledGap;
       const stepY = visualScaledH_ + scaledGap;
 
@@ -391,6 +416,8 @@ export class GridGeometry {
             cornersInside: cornersInside,
             xOffset: offsetX,
             yOffset: offsetY,
+            col: c,
+            row: r,
           };
           this.rectangles.push(rectData);
         }
@@ -400,14 +427,35 @@ export class GridGeometry {
     // --- Plan Step 5.1: Remove Old Finalization Block ---
     // Block starting "// --- After the cellH loop ends ---" is removed
 
+    // Scale the screen-pixel lattice onto the canvas with one integer gap,
+    // so every column has the same space and the panel can copy the pixels.
+    const scaleX = displayDimensions.renderWidth / screenW;
+    const scaleY = displayDimensions.renderHeight / screenH;
+    const viewW = Math.max(1, Math.round(bestVisualCellW * scaleX));
+    const viewH = Math.max(1, Math.round(bestVisualCellH * scaleY));
+    const viewGapX = Math.round((gridParams.gridSpecs.gap || 0) * scaleX);
+    const viewGapY = Math.round((gridParams.gridSpecs.gap || 0) * scaleY);
+    const viewStepX = viewW + viewGapX;
+    const viewStepY = viewH + viewGapY;
+    const viewCx = displayDimensions.renderCenterX;
+    const viewCy = displayDimensions.renderCenterY;
+    const viewOffX = Math.round((gridParams.gridSpecs.centerOffsetX || 0) * scaleX);
+    const viewOffY = Math.round((gridParams.gridSpecs.centerOffsetY || 0) * scaleY);
+    for (const rect of this.rectangles) {
+      rect.x = Math.round(viewCx) - Math.floor(viewW / 2) + rect.col * viewStepX + viewOffX;
+      rect.y = Math.round(viewCy) - Math.floor(viewH / 2) + rect.row * viewStepY + viewOffY;
+      rect.width = viewW;
+      rect.height = viewH;
+    }
+
     // --- Plan Step 5.2: Set final geometry parameters ---
     this.geomParams = {
       cols: bestCols, // Store cols/rows from the best parameter set found
       rows: bestRows,
-      width: bestVisualCellW,
-      height: bestVisualCellH,
-      physicalWidth: bestPhysicalCellW,
-      physicalHeight: bestPhysicalCellH,
+      width: viewW,
+      height: viewH,
+      physicalWidth: bestVisualCellW,
+      physicalHeight: bestVisualCellH,
     };
 
     // --- Plan Step 5.3: Update final logging ---

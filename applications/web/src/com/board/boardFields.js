@@ -56,6 +56,10 @@ export const cppByPath = {
   "rendering.cellMode": 140,
   "rendering.outputClass": 167,
   "rendering.maxDensity": 141,
+  "colors.gradientPreset": 146,
+  "colors.gridBackgroundColor": 209,
+  "turbulence.patternOffsetX": 163,
+  "turbulence.patternOffsetY": 164,
   "particleRenderer.opacity": 153,
   "gridSpecs.targetCellCount": 144,
   "gridSpecs.gap": 145,
@@ -103,10 +107,24 @@ const cellMode = {
   Overlap: 8,
 };
 
+function rgb01To565(rgb) {
+  if (!Array.isArray(rgb) || rgb.length < 3) return undefined;
+  const r = Math.round(Math.max(0, Math.min(1, Number(rgb[0]) || 0)) * 31);
+  const g = Math.round(Math.max(0, Math.min(1, Number(rgb[1]) || 0)) * 63);
+  const b = Math.round(Math.max(0, Math.min(1, Number(rgb[2]) || 0)) * 31);
+  return (r << 11) | (g << 5) | b;
+}
+
 export function encodeControl(path, value) {
   if (typeof value === "boolean") return value ? 1 : 0;
   if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (path === "colors.gridBackgroundColor") return rgb01To565(value);
   if (typeof value !== "string") return undefined;
+  if (path === "colors.gradientPreset") {
+    const m = /^c(\d+)$/i.exec(value.trim());
+    if (!m) return 0;
+    return Math.max(0, Math.min(10, Number(m[1])));
+  }
   if (path === "turbulence.patternStyle") {
     return patternStyle[value.toLowerCase().replace(/\s+/g, "")];
   }
@@ -127,6 +145,17 @@ export function encodeControl(path, value) {
 }
 
 export function decodeControl(path, value) {
+  if (path === "colors.gradientPreset") {
+    const i = Math.max(0, Math.min(10, Math.round(Number(value))));
+    return `c${i}`;
+  }
+  if (path === "colors.gridBackgroundColor") {
+    const v = Math.round(Number(value)) & 0xffff;
+    const r = ((v >> 11) & 31) / 31;
+    const g = ((v >> 5) & 63) / 63;
+    const b = (v & 31) / 31;
+    return [r, g, b];
+  }
   if (path === "turbulence.patternStyle") {
     const i = Math.round(Number(value));
     return PATTERN_NAMES[i];

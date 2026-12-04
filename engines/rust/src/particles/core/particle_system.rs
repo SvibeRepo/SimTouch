@@ -135,6 +135,10 @@ impl ParticleSystem {
         self.touch.set_touch(x, y, active);
     }
 
+    pub fn set_touch_repulse(&mut self, repulse: bool) {
+        self.touch.repulse = repulse;
+    }
+
     pub fn set_time_scale(&mut self, scale: f32) {
         self.params.time_scale = if scale.is_finite() && scale > 0.0 {
             scale
@@ -339,6 +343,11 @@ impl ParticleSystem {
 
     fn apply_touch(&mut self) {
         let count = self.count;
+        // Lab MouseForces defaults (impulseRadius / impulseMag). Params bag has no touch row yet.
+        self.touch.radius = 1.0;
+        self.touch.strength = 0.111;
+        // Params store retain; Touch expects the lab UI amount for compensation.
+        self.touch.velocity_damping = (1.0 - self.params.velocity_damping).clamp(0.0, 1.0);
         self.touch
             .apply(&self.x, &self.y, &mut self.vx, &mut self.vy, count);
     }

@@ -263,9 +263,11 @@ class BoardLink {
       this.splineHashes = new Set();
       this.connectCtrl.name("Disconnect");
       this.setStatus(`${hello.name} ${hello.width}×${hello.height}`);
+      this.applyHardwareScreen(hello);
       eventBus.emit("boardLinkChanged", { linked: true });
       this.applyMask();
       this.pushSnapshot();
+      this.pushMicFromUi();
       // Wait for SPLINE_CATALOG before ensureSpline so baked stems SELECT, not PUT.
     } else if (frame.opcode === OP_SPLINE_CATALOG) {
       const hashes = readSplineCatalog(frame.payload) || [];
@@ -282,6 +284,71 @@ class BoardLink {
       const load = readLoad(frame.payload);
       if (load) this.setLoad(`${load.fps} fps  ${load.cpu}%`);
     }
+  }
+
+  pushMicFromUi() {
+    const mods = this.ui?.inputModUi?.micModulators?.();
+    this.pushMicSlots(mods || []);
+  }
+
+  micBandIndex(mod) {
+    const bands = { none: 0, sub: 1, bass: 2, lowmid: 3, mid: 4, highmid: 5, presence: 6, brilliance: 7, custom: 8 };
+    const key = String(mod?.frequencyBand || "none").toLowerCase();
+    return bands[key] ?? 0;
+  }
+
+  micTargetIndex(mod) {
+    const controller = mod?.target?.controller;
+    if (!controller?.object || !controller.property) return 0;
+    const objects = new Map();
+    indexTree(this.ui?.main?.simParams, "", objects);
+    indexTree(this.ui?.gridUi?.uiGridParams, "", objects);
+    const prefix = objects.get(controller.object);
+    if (prefix === undefined) return 0;
+    const path = prefix ? `${prefix}.${controller.property}` : controller.property;
+    const index = cppByPath[path];
+    return index === undefined ? 0 : index;
+  }
+
+  // Lab IM-Sensitivity (0.1–10) times the modulator's own 0–1 slider.
+  // The board slot stores that product and multiplies the spectrum level by it.
+  micSlotSensitivity(mod) {
+    const master = Number(this.ui?.main?.externalInput?.micForces?.sensitivity);
+    const masterGain = master > 0 ? master : 1;
+    const local = Number(mod?.sensitivity) || 0;
+    const product = local * masterGain;
+    if (product < 0) return 0;
+    if (product > 10) return 10;
+    return product;
+  }
+
+  // Two board slots. A modulator with no target yet still sets On, so the
+  // mic and the spectrum start as soon as the folder exists.
+  pushMicSlots(modulators) {
+    if (!this.linked || !this.mask || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const list = Array.isArray(modulators) ? modulators : [];
+    const entries = [];
+    for (let slot = 0; slot < 2; slot++) {
+      const mod = list[slot];
+      const base = 191 + slot * 9;
+      const on = !!mod;
+      const fields = on
+        ? [1, this.micTargetIndex(mod), this.micBandIndex(mod), this.micSlotSensitivity(mod), Number(mod.attack) || 0, Number(mod.release) || 0, Number(mod.threshold) || 0, Number(mod.min) || 0, Number(mod.max) || 1]
+        : [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      for (let field = 0; field < fields.length; field++) {
+        const index = base + field;
+        if (!maskHas(this.mask, index)) continue;
+        entries.push({ index, value: fields[field] });
+      }
+      const centerIndex = 210 + slot * 2;
+      const widthIndex = centerIndex + 1;
+      if (on && maskHas(this.mask, centerIndex))
+        entries.push({ index: centerIndex, value: Number(mod.customFreq) || 1000 });
+      if (on && maskHas(this.mask, widthIndex))
+        entries.push({ index: widthIndex, value: Number(mod.customWidth) || 100 });
+    }
+    const frame = entries.length ? encodeEntries(0x01, entries) : null;
+    if (frame) this.ws.send(frame);
   }
 
   onControl(paramPath, value) {
@@ -370,6 +437,13 @@ class BoardLink {
       // while simParams already held waves, so hello snapshots pinned style 0.
       return fromParams ?? live;
     }
+    // T-Offset lives on the field only; simParams.turbulence has no copy.
+    if (path === "turbulence.patternOffsetX") {
+      return this.ui?.main?.turbulenceField?.patternOffsetX;
+    }
+    if (path === "turbulence.patternOffsetY") {
+      return this.ui?.main?.turbulenceField?.patternOffsetY;
+    }
     return dig(this.ui?.main?.simParams, path) ?? dig(this.ui?.gridUi?.uiGridParams, path);
   }
 
@@ -409,6 +483,21 @@ class BoardLink {
       this.snapshotTimer = setTimeout(() => sendAt(offset + 8), 40);
     };
     sendAt(0);
+  }
+
+  applyHardwareScreen(hello) {
+    const w = hello.width | 0;
+    const h = hello.height | 0;
+    if (w < 1 || h < 1 || !this.ui) return;
+    const screen = this.ui.gridUi?.uiGridParams?.screen;
+    if (screen) {
+      screen.width = w;
+      screen.height = h;
+    }
+    eventBus.emit("gridChanged", { paramPath: "screen.width", value: w });
+    eventBus.emit("gridChanged", { paramPath: "screen.height", value: h });
+    this.ui.gridUi?.screenRezControllerWidth?.updateDisplay();
+    this.ui.gridUi?.screenRezControllerHeight?.updateDisplay();
   }
 
   clamp(path, value) {

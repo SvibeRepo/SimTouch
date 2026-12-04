@@ -117,7 +117,8 @@ export class ParticleRenderModes {
       return this.currentValues.subarray(0, count);
     }
 
-    if (this.canUseRust() && this.rustCore.particleEval) {
+    // Noise: JS path until wasm matches phase→[0,1] (same as g_noise).
+    if (this.canUseRust() && this.rustCore.particleEval && this.currentMode !== this.modes.NOISE) {
       this.rustCore.particleEval(
         this.modeId(),
         engineMaxDensity(this.simParams),

@@ -11,7 +11,7 @@ export function compute(ctx, particleSystem, count) {
 
   for (let i = 0; i < count; i++) {
     const [xi, yi] = particleXy(particleSystem, i);
-    const noise01 = turbulence.noise2D(xi, yi, turbulence.time, true);
+    const noise01 = turbulence.noise2D(xi, yi, turbulence.time, true) * 0.5 + 0.5;
     ctx.targetValues[i] = Math.min(1, Math.max(0, (noise01 * NOISE_TUNE * TUNE.noise) / maxDensity));
   }
 }

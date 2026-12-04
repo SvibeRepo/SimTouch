@@ -443,6 +443,12 @@ export class RustCore {
     }
   }
 
+  setTouch(x, y, active, repulse = false) {
+    if (!this.ready || !this.core.set_touch) return;
+    this.core.set_touch(x, y, !!active);
+    if (this.core.set_touch_repulse) this.core.set_touch_repulse(!!repulse);
+  }
+
   step(dt) {
     this.core.step(dt);
     this.refreshViews();
