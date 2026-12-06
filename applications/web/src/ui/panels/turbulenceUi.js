@@ -298,6 +298,9 @@ export class TurbulenceUi extends BaseUi {
       })
       .onChange((value) => {
         if (this._settingPattern) return;
+        // Field first so the offset table matches this style before 163/164 TX.
+        turbulenceField.patternStyle = value;
+        this._applyAndEmitPatternOffsets();
         eventBus.emit('uiControlChanged', { paramPath: 'turbulence.patternStyle', value });
         const style = String(value || "").toLowerCase();
         if (style === "spline" && this._lastPatternStyle && this._lastPatternStyle !== "spline") {
@@ -310,13 +313,6 @@ export class TurbulenceUi extends BaseUi {
         // Keep preview manager update
         if (this.previewManager) {
           this.previewManager.setSelectedPattern(value);
-        }
-        // Keep direct call for pattern offset update for now
-        if (turbulenceField.applyPatternSpecificOffset) {
-          turbulenceField.applyPatternSpecificOffset();
-          // Update offset controllers (need refactoring later)
-          if (this.turbulenceOffsetXController) this.turbulenceOffsetXController.updateDisplay();
-          if (this.turbulenceOffsetYController) this.turbulenceOffsetYController.updateDisplay();
         }
       });
     this.turbulencePatternStyleController.domElement.classList.add("full-width");
@@ -389,22 +385,10 @@ export class TurbulenceUi extends BaseUi {
       // Add click handler
       previewWrapper.addEventListener('click', () => {
         if (turbulenceField.patternStyle !== value) {
-          // Update pattern
-          turbulenceField.patternStyle = value;
-          // Apply pattern-specific offset immediately
-          turbulenceField.applyPatternSpecificOffset();
-          // Update controller
+          // setValue → onChange applies offsets and emits style + 163/164.
           if (this.turbulencePatternStyleController) {
             this.turbulencePatternStyleController.setValue(value);
           }
-          // Update offset controllers
-          if (this.turbulenceOffsetXController) {
-            this.turbulenceOffsetXController.updateDisplay();
-          }
-          if (this.turbulenceOffsetYController) {
-            this.turbulenceOffsetYController.updateDisplay();
-          }
-          // Explicitly update the preview manager with the new selected pattern
           if (this.previewManager) {
             this.previewManager.setSelectedPattern(value);
           }
@@ -1127,6 +1111,24 @@ export class TurbulenceUi extends BaseUi {
     return listed.length ? listed : ["checkerboard"];
   }
 
+  // Lab pattern table → field offsets, then emit so boardLink sends 163/164.
+  // updateDisplay alone does not fire onChange, so serial never saw pattern loads.
+  _applyAndEmitPatternOffsets() {
+    const field = this.main?.turbulenceField;
+    if (!field?.applyPatternSpecificOffset) return;
+    field.applyPatternSpecificOffset();
+    this.turbulenceOffsetXController?.updateDisplay();
+    this.turbulenceOffsetYController?.updateDisplay();
+    eventBus.emit("uiControlChanged", {
+      paramPath: "turbulence.patternOffsetX",
+      value: field.patternOffsetX,
+    });
+    eventBus.emit("uiControlChanged", {
+      paramPath: "turbulence.patternOffsetY",
+      value: field.patternOffsetY,
+    });
+  }
+
   _setPatternStyle(style) {
     const params = this.main?.simParams?.turbulence;
     const field = this.main?.turbulenceField;
@@ -1137,8 +1139,8 @@ export class TurbulenceUi extends BaseUi {
       field.patternStyle = style;
       this.turbulencePatternStyleController?.setValue(style);
       this.turbulencePatternStyleController?.updateDisplay();
+      this._applyAndEmitPatternOffsets();
       eventBus.emit("uiControlChanged", { paramPath: "turbulence.patternStyle", value: style });
-      field.applyPatternSpecificOffset?.();
     } finally {
       this._settingPattern = false;
     }
