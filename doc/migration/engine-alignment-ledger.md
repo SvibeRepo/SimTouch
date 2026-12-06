@@ -88,11 +88,13 @@ particles/
   core/             particle_system, collision, collision_scales, velocity_grid, pic_flip
   boundary/         boundary
   forces/           gravity, touch_force   # type Touch; file avoids panel Touch.h on Windows
-  turbulences/      turbulence_manager, spline, spline_catalog (+ .gen.h)
-    pattern_control/  domain_warp, symmetry
-  render_modes/     particle_render_manager
+  turbulences/      turbulence_manager
+    pattern_control/  domain_warp, symmetry, contrast  # blur/force/phase still in manager
+    patterns/         checkerboard…spline (+ spline_catalog.gen.h)
+  render_modes/     particle_render_manager, p_proximity, p_velocity, p_noise
 grid/
-  render_modes/     grid_render_manager
+  render_modes/     grid_render_manager, g_shared, g_noise, g_proximity, g_proximity_b,
+                    g_velocity, g_density, g_pressure, g_collision, g_overlap, g_vorticity
   grid_geometry
   point_modes
 config/ session/ paint/ arduino/ link/
@@ -342,7 +344,7 @@ The folder names in this status block are the 2026-11-16 pass. The live JavaScri
 
 **Still deferred (naming only, not formula):** live JS / Rust stems are the lock at the top of this file. C++ stem pass (folders + rename only) **executed** 2026-12-06 per `docs/superpowers/plans/2026-12-06-cpp-stem-pass.md`.
 
-- C++ pattern / mode **file extract** (`turbulences/patterns/*`, remaining `pattern_control/*`, `p_*` / `g_*`) and `behaviors/` stay deferred (full-mirror pass)
+- C++ full-mirror extract (2026-12-06): `patterns/*`, `contrast`, `p_*` / `g_*` landed; `pattern_control/{blur,force,phase}` still live in `turbulence_manager`; `behaviors/` still deferred
 - Wasm bindgen export still `SimCore` (`particles/core/rust_core.js` is the lab adapter)
 - JS class names still CamelCase (`TurbulenceField`, `MouseForces`, …); file stems are snake_case
 
