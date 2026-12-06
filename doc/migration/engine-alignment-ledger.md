@@ -86,6 +86,7 @@ Mode math stays in the mode file (`p_<mode>`, `g_<mode>`). `particle_render_mana
 cpp/src/
   core/       particle_system, collision, collision_metric.h, boundary, velocity_grid, pic_flip
   forces/     gravity_forces, touch_forces, turbulence
+    pattern_control/  domain_warp, symmetry   # twin of JS/Rust turbulences/pattern_control
   grid/       grid_modes, particle_modes, point_modes, grid_geometry
   config/ session/ paint/ arduino/
 ```
@@ -167,7 +168,7 @@ cpp/src/
 
 ## 4. Turbulence sample
 
-**Logic:** blur 0 = phase only on all three (match). Blur > 0: JS/Rust ring (4 taps Classic Drop); C++ always 16 taps; C++ `reshape01` always applies pull; JS/Rust zero pullReshape on Classic Drop. Domain warp / aspect / amplitude: differ on C++.
+**Logic:** blur 0 = phase only on all three (match). Blur > 0: JS/Rust ring (4 taps Classic Drop); C++ always 16 taps; C++ `reshape01` always applies pull; JS/Rust zero pullReshape on Classic Drop. Domain warp is center-relative on all three. Aspect / amplitude may still differ.
 **Naming:** `pullReshape`, `quantize`, `domainWarp` already shared — **keep**.
 **Workflow:** match (reshape inside blur ring only).
 
@@ -178,7 +179,9 @@ cpp/src/
 | Classic Drop ring | **4 taps** + **`pullReshape = 0`** on JS / Rust / C++. |
 | Field model | Rust may amortize 128²; C++ keeps on-demand `sampleLab` + `fastPath` >80. Same sample math spine. No mandatory 128² on ESP32. |
 | Naming | Keep `pullReshape` / `quantize` / `domainWarp`. |
-| Aspect / warp | **Deferred** (unsure) — follow-up slice; do not block this pass. |
+| DomWarp | **Center-relative** on C++ (`forces/pattern_control/domain_warp`) — matches JS/Rust. |
+| Symmetry | Extracted to `forces/pattern_control/symmetry` (formula already matched). |
+| Aspect | **Deferred** (unsure) — follow-up slice; do not block. |
 
 **Lock:** LOCKED — executed with §5 (see Turbulence sample/force pass status).
 
@@ -377,7 +380,8 @@ The folder names in this status block are the 2026-11-16 pass. The live JavaScri
 | `pullReshape` | C++ `reshape01` forces 0 on Classic Drop |
 | `onRipple` | C++ `apply` gates pullForce when Classic Drop pattern ≤ 0.08 |
 | Field model | C++ on-demand + fastPath unchanged |
-| Deferred | Aspect / warp absolute vs center |
+| DomWarp center-relative | C++ `domain_warp` matches lab; stems under `forces/pattern_control/` |
+| Deferred | Aspect (unsure) |
 
 **Verified:** `compare-slice` gravity + noise green; C++ `simcore_test` OK (incl. Classic Drop reshape gate).
 
@@ -444,4 +448,4 @@ The folder names in this status block are the 2026-11-16 pass. The live JavaScri
 
 Former premature formula edits were **reverted** before the structure pass. §1–§9 done.
 
-Deferred candidates (still PROPOSED): polarity invert with presets (incl. maxDensity slider); touch/field interaction; voronoi grid-as-NOISE; C++ voronoi cheap path; C++ rectangular boundary fidelity; C++ aspect/warp (unsure); docs/flowcharts.
+Deferred candidates (still PROPOSED): polarity invert with presets (incl. maxDensity slider); touch/field interaction; voronoi grid-as-NOISE; C++ voronoi cheap path; C++ rectangular boundary fidelity; C++ aspect (unsure); docs/flowcharts.
