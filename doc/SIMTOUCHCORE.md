@@ -6,7 +6,7 @@
 
 `engines/cpp/`
 
-PlatformIO name `SimTouchCore`, version 0.2.0 (`library.json`). The portable core is `src/config`, `src/core`, `src/forces`, and `src/grid`. There is no `src/app`, `src/output`, `src/input`, or `src/arduino`. Wi-Fi and the tuning page live in the 3.4C example, not in the library. The module write-up is [the library README](../engines/cpp/README.md). This page is the fork map so Phase2 docs are not read as the library API. When the two disagree about the library, the README wins.
+PlatformIO name `SimTouchCore`, version 0.2.0 (`library.json`). The portable core is `src/config`, `src/particles`, and `src/grid` (plus host dirs `session/`, `paint/`, `arduino/`, `link/`). There is no `src/app`, `src/output`, or `src/input`. Wi-Fi and the tuning page live in the 3.4C example, not in the library. The module write-up is [the library README](../engines/cpp/README.md). This page is the fork map so Phase2 docs are not read as the library API. When the two disagree about the library, the README wins.
 
 ## Who builds which tree
 
@@ -37,7 +37,7 @@ Verified: absent from the library headers, which sit next to their sources under
 
 | Symbol | Library | Phase2 fork |
 |---|---|---|
-| `Boundary::getBoundaryType()` | Removed. Shape is `config->boundaryShape`. `BoundaryType` and `BOUNDARY_*` remain (`src/core/boundary.h`). | Still declared (`applications/embedded/phase2/include/Boundary.h`) and defined. Returns the enum from `boundaryShape`. |
+| `Boundary::getBoundaryType()` | Removed. Shape is `config->boundaryShape`. `BoundaryType` and `BOUNDARY_*` remain (`src/particles/boundary/boundary.h`). | Still declared (`applications/embedded/phase2/include/Boundary.h`) and defined. Returns the enum from `boundaryShape`. |
 | `SimCore::setGravity(gx, gy)` | Removed. `step` reads `config->gravityX` / `gravityY` via `GravityForces::apply`. | Still declared. Writes those two fields. No Phase2 caller. `ImuForces::apply()` writes the fields itself (`src/ImuForces.cpp`). |
 | `SimCore::mutableVx()` / `mutableVy()` | Removed. Const `getVx` / `getVy` remain. `mutableRadii()` remains. | Still inline on `applications/embedded/phase2/include/SimCore.h`, next to `mutableRadii()`. |
 | `PointModes::pointX()` / `pointY()` | Removed. `setPoints`, `count`, `computeProximity`, `computeNoise` remain. | No `PointModes` class in `applications/embedded/phase2/`. |

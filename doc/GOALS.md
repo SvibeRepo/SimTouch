@@ -24,9 +24,9 @@ New behaviour is authored and watched in the pattern lab (`applications/web`, JS
 
 ## Next (2026-11-22)
 
-JavaScript and Rust file stems match. The lock is `doc/migration/engine-alignment-ledger.md` section 0. C++ file names are the later stem pass.
+JavaScript and Rust file stems match. The lock is `doc/migration/engine-alignment-ledger.md` section 0. C++ stem target is LOCKED there (2026-12-06): folders + rename only to the lab paths; execution plan `docs/superpowers/plans/2026-12-06-cpp-stem-pass.md`. Pattern/mode file extract stays deferred.
 
-Cell class / particle class in the lab (JS + Rust): `cellMode`, exclusive `outputClass`, particle modes under `particles/render_modes/`, cell modes under `grid/render_modes/`. C++ panel already has the mirror (`engines/cpp` `db1c833`) as `grid/particle_modes` and `grid/grid_modes`.
+Cell class / particle class in the lab (JS + Rust): `cellMode`, exclusive `outputClass`, particle modes under `particles/render_modes/`, cell modes under `grid/render_modes/`. C++ panel mirror today is still `grid/particle_modes` and `grid/grid_modes` until that stem pass lands (`particle_render_manager` / `grid_render_manager`).
 
 Developer-preset projection onto the suit mask is done. The mask, the rectangular domain, the Rust pack slots, and today's `STP1` bag stay as they are.
 

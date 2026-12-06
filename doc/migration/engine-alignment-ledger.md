@@ -34,11 +34,12 @@ Status: **§0–§9 LOCKED and executed.** Pass 2 code for a row waits until tha
 | Particle system instance | **`ps`** |
 | C++ entry | **`sim_core` → `particle_system`** (parity) |
 | Collision | under **`particles/core/`**, file **`collision`** |
-| Boundary | **`particles/boundary/`** on JS and Rust (`base_boundary`, `circular_boundary`, `rectangular_boundary`). C++ still one `core/boundary` |
+| Boundary | **`particles/boundary/`** on JS and Rust (`base_boundary`, `circular_boundary`, `rectangular_boundary`). C++ keeps one `particles/boundary/boundary` (lean; no three-file split this pass) |
 | PIC/FLIP files | **B:** **`velocity_grid`** (splat / sample / pressure) + **`pic_flip`** (blend only) |
 | Rust layout | same stems as JavaScript under `particles/` and `grid/render_modes/` |
 | JS grid/noise | cell modes in `grid/render_modes/`; particle modes in `particles/render_modes/` |
 | `behaviors/` / organic | JS and Rust now; C++ later |
+| C++ stem-pass depth | **Folders + rename only** — move/rename monoliths to lab stems; do **not** extract `patterns/*`, remaining `pattern_control/*`, or `p_*` / `g_*` files in this pass |
 | This pass scope | **rename/move only** — **no formula edits** (formulas = later pass) |
 
 **LOCKED tree (JS / Rust, 2026-11-22):** same relative path under `engines/javascript/` and `engines/rust/src/`. Rust `mod.rs` files are the module declarations for those folders.
@@ -80,18 +81,45 @@ Mode math stays in the mode file (`p_<mode>`, `g_<mode>`). `particle_render_mana
 
 `boundary_utils.js` was unused lab shape conversion and is removed. Do not add an empty Rust file for the host rows.
 
-**C++ (later stem pass, not this lock):**
+**C++ LOCKED target (stem pass, folders + rename only, 2026-12-06):** relative paths under `engines/cpp/src/`. Same shared stems as the lab. Monoliths stay monoliths (no pattern / mode file extract). Class/API words match the stem (`Gravity`, `Touch`, `TurbulenceManager`, `ParticleRenderManager`, `GridRenderManager`).
 
 ```
-cpp/src/
-  core/       particle_system, collision, collision_metric.h, boundary, velocity_grid, pic_flip
-  forces/     gravity_forces, touch_forces, turbulence
-    pattern_control/  domain_warp, symmetry   # twin of JS/Rust turbulences/pattern_control
-  grid/       grid_modes, particle_modes, point_modes, grid_geometry
-  config/ session/ paint/ arduino/
+particles/
+  core/             particle_system, collision, collision_scales, velocity_grid, pic_flip
+  boundary/         boundary
+  forces/           gravity, touch_force   # type Touch; file avoids panel Touch.h on Windows
+  turbulences/      turbulence_manager, spline, spline_catalog (+ .gen.h)
+    pattern_control/  domain_warp, symmetry
+  render_modes/     particle_render_manager
+grid/
+  render_modes/     grid_render_manager
+  grid_geometry
+  point_modes
+config/ session/ paint/ arduino/ link/
 ```
 
-**Lock:** JS / Rust stems LOCKED 2026-11-22. C++ names stay as in the block above until that pass. Formula rows still open.
+**Move map (old → new):**
+
+| Old | New |
+|-----|-----|
+| `core/particle_system` | `particles/core/particle_system` |
+| `core/collision` | `particles/core/collision` |
+| `core/collision_metric` | `particles/core/collision_scales` |
+| `core/velocity_grid` | `particles/core/velocity_grid` |
+| `core/pic_flip` | `particles/core/pic_flip` |
+| `core/boundary` | `particles/boundary/boundary` |
+| `forces/gravity_forces` | `particles/forces/gravity` |
+| `forces/touch_forces` | `particles/forces/touch_force` (type `Touch`; file avoids panel `Touch.h` on Windows) |
+| `forces/turbulence` | `particles/turbulences/turbulence_manager` |
+| `forces/spline`, `spline_catalog` | `particles/turbulences/spline`, `spline_catalog` |
+| `forces/pattern_control/*` | `particles/turbulences/pattern_control/*` |
+| `grid/particle_modes` | `particles/render_modes/particle_render_manager` |
+| `grid/grid_modes` | `grid/render_modes/grid_render_manager` |
+| `grid/grid_geometry`, `grid/point_modes` | unchanged path stems under `grid/` |
+
+**Deferred (later C++ mirror pass, not this lock):** extract `turbulences/patterns/*` and remaining `pattern_control/{blur,contrast,force,phase}`; split `p_*` / `g_*` mode files; split boundary shapes; add `behaviors/` when product lands. Host rows (`config/`, `session/`, `paint/`, `arduino/`, `link/`, `point_modes`) stay host-only.
+
+**Lock:** JS / Rust stems LOCKED 2026-11-22. C++ stem target LOCKED 2026-12-06 (folders + rename only). Execution plan: `docs/superpowers/plans/2026-12-06-cpp-stem-pass.md`. Formula rows still open.
 
 ---
 
@@ -312,11 +340,9 @@ The folder names in this status block are the 2026-11-16 pass. The live JavaScri
 
 **Verified:** Rust lib tests (35), C++ `simcore_test`, `compare-slice` gravity + noise, `check-fields` (33).
 
-**Still deferred (naming only, not formula):** live JS / Rust stems are the lock at the top of this file. C++ is the remaining stem pass.
+**Still deferred (naming only, not formula):** live JS / Rust stems are the lock at the top of this file. C++ stem pass (folders + rename only) **executed** 2026-12-06 per `docs/superpowers/plans/2026-12-06-cpp-stem-pass.md`.
 
-- C++ `gravity_forces` / `touch_forces` / `collision_metric.h` (JS / Rust: `gravity`, `touch`, `collision_scales`)
-- C++ `boundary` is one file; `turbulence` is one file; cell and particle modes are `grid_modes` and `particle_modes`
-- C++ `behaviors/` not created yet (organic later)
+- C++ pattern / mode **file extract** (`turbulences/patterns/*`, remaining `pattern_control/*`, `p_*` / `g_*`) and `behaviors/` stay deferred (full-mirror pass)
 - Wasm bindgen export still `SimCore` (`particles/core/rust_core.js` is the lab adapter)
 - JS class names still CamelCase (`TurbulenceField`, `MouseForces`, …); file stems are snake_case
 

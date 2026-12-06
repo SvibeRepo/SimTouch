@@ -1,6 +1,6 @@
 # Particle and cell mode paths
 
-**Status:** JavaScript and Rust locked 2026-11-22. C++ is a later stem pass. Do not move these files to `grid/particle/`.
+**Status:** JavaScript and Rust locked 2026-11-22. C++ stem pass (folders + rename) landed 2026-12-06: managers are `particle_render_manager` / `grid_render_manager`. Pattern/mode file extract is still deferred. Do not move these files to `grid/particle/`.
 
 **Layout:** one stem per mode. Mode math stays in the mode file. The managers dispatch.
 
@@ -17,4 +17,4 @@ Mode stems on both engines: `noise`, `proximity`, `proximity_b`, `density`, `vel
 
 Host-only, named in ledger section 0: JavaScript manager smoothing and the engine switch; fade duration and density-gain helpers in `g_shared.js`. Rust managers do not smooth.
 
-C++ today is `engines/cpp/src/grid/particle_modes` (proximity and noise) and `engines/cpp/src/grid/grid_modes` (cell modes, vorticity clears). `grid/point_modes` is panel sample points and has no JavaScript or Rust twin. Those names wait for the C++ stem pass.
+C++ managers are `engines/cpp/src/particles/render_modes/particle_render_manager` (proximity, velocity, noise) and `engines/cpp/src/grid/render_modes/grid_render_manager` (cell modes, vorticity clears). Bodies stay monolithic until the extract pass. `grid/point_modes` is panel sample points and has no JavaScript or Rust twin.
