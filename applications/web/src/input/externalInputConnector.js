@@ -127,13 +127,12 @@ export class ExternalInputConnector {
   setMicSensitivity(value) {
     if (this.micForces) {
       this.micForces.sensitivity = value;
-
-      // Debug audio levels
-      // if (this.db) console.log(
-      //   `Mic level: ${this.micForces.smoothedAmplitude.toFixed(
-      //     3
-      //   )} at sensitivity ${value}`
-      // );
+      // Pre-analyser gain so spectrum and band reads reflect IM-Sensitivity.
+      if (typeof this.micForces.setAnalyzerGain === "function") {
+        this.micForces.setAnalyzerGain(value);
+      } else if (this.micForces.analyzer?.setGain) {
+        this.micForces.analyzer.setGain(value);
+      }
     }
   }
 

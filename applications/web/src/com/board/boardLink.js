@@ -14,6 +14,7 @@ import {
   FEAT_VORONOI,
   OP_HELLO_REPLY,
   OP_LOAD,
+  OP_PERF,
   OP_SPLINE_ACK,
   OP_SPLINE_CATALOG,
   OP_VALUES,
@@ -22,6 +23,7 @@ import {
   createParser,
   encodeEntries,
   encodeHelloRequest,
+  encodeSpectrum,
   encodeSplineSelect,
   feed,
   maskHas,
@@ -30,6 +32,7 @@ import {
   readEntries,
   readHello,
   readLoad,
+  readPerf,
   readSplineAck,
   readSplineCatalog,
   stemHash,
@@ -90,6 +93,7 @@ class BoardLink {
     this.pendingOpen = false;
     this.splineHashes = new Set();
     this.splineBusy = false;
+    this.spectrumOn = false;
     this.state = { port: "", status: "Idle", load: "", connect: () => this.onConnect() };
     this.listening = false;
   }
@@ -165,7 +169,10 @@ class BoardLink {
       option.textContent = name;
       select.appendChild(option);
     }
+    const paths = values.filter(Boolean);
     if (!values.includes(this.state.port)) this.state.port = "";
+    // One COM port: select it so Connect works without an extra click.
+    if (!this.state.port && paths.length === 1) this.state.port = paths[0];
     this.portCtrl.updateDisplay();
   }
 
@@ -268,6 +275,7 @@ class BoardLink {
       this.applyMask();
       this.pushSnapshot();
       this.pushMicFromUi();
+      this.pushSpectrum();
       // Wait for SPLINE_CATALOG before ensureSpline so baked stems SELECT, not PUT.
     } else if (frame.opcode === OP_SPLINE_CATALOG) {
       const hashes = readSplineCatalog(frame.payload) || [];
@@ -282,13 +290,32 @@ class BoardLink {
       this.applyAck(readEntries(frame.payload) || []);
     } else if (frame.opcode === OP_LOAD) {
       const load = readLoad(frame.payload);
-      if (load) this.setLoad(`${load.fps} fps  ${load.cpu}%`);
+      if (load)
+        this.setLoad(
+          `${load.fps} fps  ${load.cpu0}% | ${load.cpu1}% || ${load.total}%`
+        );
+    } else if (frame.opcode === OP_PERF) {
+      const perf = readPerf(frame.payload);
+      if (perf) eventBus.emit("boardPerfStats", perf);
     }
   }
 
   pushMicFromUi() {
     const mods = this.ui?.inputModUi?.micModulators?.();
     this.pushMicSlots(mods || []);
+  }
+
+  // Spectrum overlay on the panel. Lab Input Modulation owns the toggle.
+  sendSpectrum(on) {
+    this.spectrumOn = !!on;
+    this.pushSpectrum();
+  }
+
+  pushSpectrum() {
+    if (!this.linked || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    if ((this.features & FEAT_MIC) === 0) return;
+    const frame = encodeSpectrum(this.spectrumOn);
+    if (frame) this.ws.send(frame);
   }
 
   micBandIndex(mod) {
@@ -311,7 +338,8 @@ class BoardLink {
   }
 
   // Lab IM-Sensitivity (0.1–10) times the modulator's own 0–1 slider.
-  // The board slot stores that product and multiplies the spectrum level by it.
+  // The board slot stores that product; capture gain (kMicInputGain) is applied
+  // once upstream so spectrum bars and micApply share the same gained bands.
   micSlotSensitivity(mod) {
     const master = Number(this.ui?.main?.externalInput?.micForces?.sensitivity);
     const masterGain = master > 0 ? master : 1;
@@ -322,8 +350,8 @@ class BoardLink {
     return product;
   }
 
-  // Two board slots. A modulator with no target yet still sets On, so the
-  // mic and the spectrum start as soon as the folder exists.
+  // Two board slots. On when a modulator is present with sensitivity above
+  // zero. A target is optional — capture / spectrum can run without one.
   pushMicSlots(modulators) {
     if (!this.linked || !this.mask || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     const list = Array.isArray(modulators) ? modulators : [];
@@ -331,9 +359,10 @@ class BoardLink {
     for (let slot = 0; slot < 2; slot++) {
       const mod = list[slot];
       const base = 191 + slot * 9;
-      const on = !!mod;
+      const sens = mod ? this.micSlotSensitivity(mod) : 0;
+      const on = !!mod && sens > 0;
       const fields = on
-        ? [1, this.micTargetIndex(mod), this.micBandIndex(mod), this.micSlotSensitivity(mod), Number(mod.attack) || 0, Number(mod.release) || 0, Number(mod.threshold) || 0, Number(mod.min) || 0, Number(mod.max) || 1]
+        ? [1, this.micTargetIndex(mod), this.micBandIndex(mod), sens, Number(mod.attack) || 0, Number(mod.release) || 0, Number(mod.threshold) || 0, Number(mod.min) || 0, Number(mod.max) || 1]
         : [0, 0, 0, 0, 0, 0, 0, 0, 0];
       for (let field = 0; field < fields.length; field++) {
         const index = base + field;
@@ -369,6 +398,37 @@ class BoardLink {
     // blur / phase / style at boot defaults whenever any slider moved early.
     const frame = encodeEntries(0x01, [{ index, value: encoded }]);
     if (frame && this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(frame);
+  }
+
+  // Board-perf buttons send by registry index. Not lab simParams.
+  sendIndex(index, value) {
+    if (!this.linked || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    if (!this.mask || !maskHas(this.mask, index)) {
+      console.warn(`[board] perf index ${index} not in hello mask (reflash board?)`);
+      return;
+    }
+    const n = Number(value);
+    if (!Number.isFinite(n)) return;
+    const frame = encodeEntries(0x01, [{ index, value: n }]);
+    if (frame) this.ws.send(frame);
+  }
+
+  // High-N test defaults on connect: period 2, rest off / stride 1 / subcap 4.
+  pushBoardPerfDefaults() {
+    const entries = [
+      { index: 220, value: 2 },
+      { index: 221, value: 0 },
+      { index: 222, value: 0 },
+      { index: 223, value: 1 },
+      { index: 224, value: 4 },
+      { index: 225, value: 0 },
+      { index: 226, value: 0 },
+      { index: 227, value: 0 },
+      { index: 228, value: 0 },
+    ].filter((e) => this.mask && maskHas(this.mask, e.index));
+    if (!entries.length || !this.linked || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const frame = encodeEntries(0x01, entries);
+    if (frame) this.ws.send(frame);
   }
 
   splineModeCode(mode) {

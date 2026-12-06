@@ -1,6 +1,8 @@
 import { BaseUi } from "../baseUi.js";
 import { PresetManager } from "../../presets/presetManager.js";
 import { debugManager } from '../../util/debugManager.js';
+import { eventBus } from '../../util/eventManager.js';
+import { FEAT_MIC } from '../../com/board/boardCodec.js';
 import { boardLink } from '../../com/board/boardLink.js';
 export class InputModulationUi extends BaseUi {
   constructor(main, container) {
@@ -24,6 +26,9 @@ export class InputModulationUi extends BaseUi {
     this.bandVisualizationInterval = setInterval(() => {
       this.updateAllBandVisualizations();
     }, 50);
+
+    eventBus.on("boardLinkChanged", ({ linked }) => this.setBoardSpectrumVisibility(linked));
+    this.setBoardSpectrumVisibility(!!boardLink.linked);
 
     this.gui.open();
 
@@ -106,6 +111,16 @@ export class InputModulationUi extends BaseUi {
         }
       });
     this.micControllers.push(this.micSmoothingController);
+
+    this.boardSpectrumState = { show: false };
+    this.boardSpectrumController = this.gui
+      .add(this.boardSpectrumState, "show")
+      .name("Board Spectrum")
+      .onChange((value) => {
+        boardLink.sendSpectrum(value);
+      });
+    this.boardSpectrumController.hide();
+    this.micControllers.push(this.boardSpectrumController);
 
     const addModulatorControl = {
       add: () => this.addInputModulator(),
@@ -289,15 +304,22 @@ export class InputModulationUi extends BaseUi {
             if (localControllers.max) localControllers.max.setValue(targetInfo.max);
           }
 
-          // Always update ranges
+          // Always update ranges and step (same as pulseModulationUi /
+          // modulatorManager.autoRangeTarget). Without step, Min/Max stay on
+          // the create-time 0.01, so small-range targets (e.g. 0.001 step)
+          // only land a few discrete values — worse once those coarse mins
+          // are pushed to the board over serial.
+          const step = targetInfo.step || 0.01;
           if (localControllers.min) {
             localControllers.min.min(targetInfo.min);
             localControllers.min.max(targetInfo.max);
+            localControllers.min.step(step);
           }
 
           if (localControllers.max) {
             localControllers.max.min(targetInfo.min);
             localControllers.max.max(targetInfo.max);
+            localControllers.max.step(step);
           }
         }
         this.syncMicToModulators();
@@ -661,13 +683,8 @@ export class InputModulationUi extends BaseUi {
         const bandLevels = analyzer.calculateBandLevels();
         const globalVolume = analyzer.smoothedVolume || 0;
 
-        // Get global sensitivity with fallback
-        let globalSensitivity = 1.0;
-        if (this.main.externalInput && this.main.externalInput.micForces) {
-          globalSensitivity = this.main.externalInput.micForces.sensitivity || 1.0;
-        }
-
-        // Update each modulator with its appropriate audio data
+        // IM-Sensitivity is the analyser GainNode. Band reads are already gained;
+        // only the per-modulator sensitivity slider applies again in processInput.
         audioModulators.forEach((modulator) => {
           try {
             // Get the appropriate frequency band value based on modulator's band setting
@@ -686,20 +703,10 @@ export class InputModulationUi extends BaseUi {
             } else if (modulator.frequencyBand && modulator.frequencyBand !== "None") {
               // Get band-specific audio level
               bandValue = bandLevels[modulator.frequencyBand] || 0;
-
-              // // Log value for debugging when significant
-              // if (bandValue > 0.1) {
-              //   if (this.db) console.log(
-              //     `Band ${modulator.frequencyBand} level: ${bandValue.toFixed(2)}`
-              //   );
-              // }
             } else {
               // Use global volume if no specific band is selected
               bandValue = globalVolume;
             }
-
-            // CRITICAL FIX: Apply global sensitivity before sending to modulator
-            bandValue = bandValue * globalSensitivity;
 
             // Set the input value on the modulator
             modulator.setInputValue(bandValue);
@@ -826,6 +833,17 @@ export class InputModulationUi extends BaseUi {
   }
 
   //#endregion
+
+  setBoardSpectrumVisibility(linked) {
+    if (!this.boardSpectrumController) return;
+    const micOn = linked && (boardLink.features & FEAT_MIC) !== 0;
+    if (micOn) {
+      this.boardSpectrumController.show();
+      boardLink.sendSpectrum(this.boardSpectrumState.show);
+    } else {
+      this.boardSpectrumController.hide();
+    }
+  }
 
   //#region Visualization
 

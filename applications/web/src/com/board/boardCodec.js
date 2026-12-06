@@ -3,6 +3,7 @@
 
 export const LINK_VERSION = 1;
 export const OP_SET = 0x01;
+export const OP_SPECTRUM = 0x05;
 export const OP_HELLO = 0x10;
 export const OP_HELLO_REPLY = 0x11;
 export const OP_SPLINE_PUT = 0x20;
@@ -11,7 +12,9 @@ export const OP_SPLINE_CATALOG = 0x22;
 export const OP_SPLINE_ACK = 0x23;
 export const OP_VALUES = 0x81;
 export const OP_LOAD = 0x84;
+export const OP_PERF = 0x85;
 export const MAX_ENTRIES = 64;
+export const PERF_BYTES = 86;
 export const FEAT_PULSE = 1;
 export const FEAT_MIC = 2;
 export const FEAT_ORGANIC = 4;
@@ -96,6 +99,10 @@ export function encodeHelloRequest() {
   return encodeFrame(OP_HELLO, new Uint8Array(0));
 }
 
+export function encodeSpectrum(on) {
+  return encodeFrame(OP_SPECTRUM, new Uint8Array([on ? 1 : 0]));
+}
+
 export function readHello(payload) {
   if (!payload || payload.length < 73) return null;
   const nameBytes = payload.subarray(0, 24);
@@ -137,7 +144,34 @@ export function readEntries(payload) {
 
 export function readLoad(payload) {
   if (!payload || payload.length < 3) return null;
-  return { fps: getU16(payload, 0), cpu: payload[2] };
+  const fps = getU16(payload, 0);
+  if (payload.length >= 5) {
+    return { fps, cpu0: payload[2], cpu1: payload[3], total: payload[4] };
+  }
+  const cpu = payload[2];
+  return { fps, cpu0: cpu, cpu1: cpu, total: cpu };
+}
+
+const PERF_STAGE_KEYS = [
+  "touch", "link", "apply", "pulse", "phys", "turb", "integ", "coll", "bound", "mode", "pub",
+  "fill", "draw", "spec", "glyph", "copy", "msync", "wait", "other", "wall",
+];
+
+export function readPerf(payload) {
+  if (!payload || payload.length < PERF_BYTES) return null;
+  let o = 0;
+  const sub = getU16(payload, o);
+  o += 2;
+  const out = { sub };
+  for (const key of PERF_STAGE_KEYS) {
+    out[key] = getU32(payload, o);
+    o += 4;
+  }
+  out.core = payload[o++];
+  out.idle0 = payload[o++];
+  out.idle1 = payload[o++];
+  out.msyncErr = payload[o++];
+  return out;
 }
 
 export function createParser() {

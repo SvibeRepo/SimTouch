@@ -12,6 +12,9 @@ export class SoundAnalyzer {
     // Audio processing state
     this.audioContext = null;
     this.analyser = null;
+    this.gainNode = null;
+    // Pre-analyser gain (lab IM-Sensitivity). Spectrum and band reads share it.
+    this.gain = options.gain ?? 1;
     this.mediaStream = null;
     this.source = null;
     this.isInitialized = false;
@@ -129,8 +132,12 @@ export class SoundAnalyzer {
       // Create media source
       this.source = this.audioContext.createMediaStreamSource(this.mediaStream);
 
-      // Connect the source to the analyser (but not to destination to prevent feedback)
-      this.source.connect(this.analyser);
+      // source → gain → analyser (not to destination — avoids feedback).
+      // IM-Sensitivity drives this gain so spectrum bars and band levels match.
+      this.gainNode = this.audioContext.createGain();
+      this.gainNode.gain.value = this.gain > 0 ? this.gain : 1;
+      this.source.connect(this.gainNode);
+      this.gainNode.connect(this.analyser);
 
       // Start analysis loop
       this.isEnabled = true;
@@ -154,10 +161,14 @@ export class SoundAnalyzer {
       this.analysisLoopId = null;
     }
 
-    // Disconnect source if it exists
+    // Disconnect source / gain if they exist
     if (this.source) {
       this.source.disconnect();
       this.source = null;
+    }
+    if (this.gainNode) {
+      this.gainNode.disconnect();
+      this.gainNode = null;
     }
 
     // Stop all media tracks
@@ -484,6 +495,7 @@ export class SoundAnalyzer {
 
     this.audioContext = null;
     this.analyser = null;
+    this.gainNode = null;
     this.frequencyData = null;
     this.timeData = null;
     this.isInitialized = false;

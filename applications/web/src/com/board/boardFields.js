@@ -71,6 +71,16 @@ export const cppByPath = {
   "shadow.shadowIntensity": 154,
   "shadow.shadowThreshold": 155,
   "shadow.blurAmount": 156,
+  // Board-only perf gates (Com → Board perf). Not lab simParams.
+  "boardPerf.collPeriod": 220,
+  "boardPerf.collParallel": 221,
+  "boardPerf.collCheap": 222,
+  "boardPerf.paintStride": 223,
+  "boardPerf.substepCap": 224,
+  "boardPerf.sizeFast": 225,
+  "boardPerf.turbParallel": 226,
+  "boardPerf.modeOnce": 227,
+  "boardPerf.paintStamp": 228,
 };
 
 // Same stems and order as JS/Rust/C++ pattern_value (registry 109).

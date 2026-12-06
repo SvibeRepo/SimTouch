@@ -45,6 +45,9 @@ export class MicInputForces {
       // Initialize data array reference for compatibility
       this.dataArray = this.analyzer.frequencyData;
 
+      // IM-Sensitivity is the pre-analyser gain (spectrum + bands share it).
+      this.setAnalyzerGain(this.sensitivity);
+
       // Set flag
       this.enabled = true;
       if (this.debugFlag) console.log("Microphone input enabled");
@@ -74,6 +77,13 @@ export class MicInputForces {
     if (this.debugFlag) console.log("Microphone input disabled");
   }
 
+  setAnalyzerGain(value) {
+    const gain = Number(value);
+    this.sensitivity = Number.isFinite(gain) && gain > 0 ? gain : 1;
+    if (this.analyzer?.setGain) this.analyzer.setGain(this.sensitivity);
+    return this;
+  }
+
   processAudioData(data) {
     if (!this.enabled) return;
 
@@ -81,10 +91,10 @@ export class MicInputForces {
     this.amplitude = data.volume;
     this.smoothedAmplitude = data.smoothedVolume;
 
-    // Apply sensitivity and subtract baseline
+    // Analyser already includes IM-Sensitivity via GainNode. Baseline only.
     const processedAmplitude = Math.max(
       0,
-      (this.smoothedAmplitude - this.baselineAmplitude) * this.sensitivity
+      this.smoothedAmplitude - this.baselineAmplitude
     );
 
     // Update target controllers
@@ -118,10 +128,9 @@ export class MicInputForces {
           rawAmplitude = Math.max(0, rawAmplitude - this.baselineAmplitude);
         }
 
-        // Apply sensitivity to make detection more/less responsive
-        // but keep the value normalized between 0-1
-        let targetAmplitude =
-          rawAmplitude * this.sensitivity * config.sensitivity;
+        // Global IM-Sensitivity is already in the analyser. Per-target
+        // sensitivity still scales this legacy direct-target path.
+        let targetAmplitude = rawAmplitude * config.sensitivity;
 
         // Clamp to 0-1 range for proper mapping
         targetAmplitude = Math.min(1.0, Math.max(0, targetAmplitude));
