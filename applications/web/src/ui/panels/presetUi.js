@@ -207,6 +207,7 @@ export class PresetUi extends BaseUi {
   _createButton(text, clickHandler) {
     const button = document.createElement("button");
     button.textContent = text;
+    button.className = "preset-control-button";
     button.addEventListener("click", clickHandler);
     return button;
   }

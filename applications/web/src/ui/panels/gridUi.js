@@ -49,7 +49,7 @@ export class GridUi extends BaseUi {
       // this.viewScale = 1.0;
       this.initGridControls();
 
-      this.gui.open(true);
+      this.gui.open(false);
     } catch (error) {
       console.error("Error initializing GridUi:", error);
     }

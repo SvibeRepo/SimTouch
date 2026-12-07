@@ -71,12 +71,12 @@
   border-radius: 4px;
 }
 
-/* Common UI component styles */
+/* Shared action button face (Pulse / Presets / Input / Turbulence). */
 .preset-control-button {
-  width: 100%;
-  /* background: #3a3a3a; */
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
   border: 1px solid #242424;
-  /* color: white; */
   border-radius: 4px;
   cursor: pointer;
   white-space: nowrap;
@@ -86,13 +86,34 @@
   background: #4a4a4a;
 }
 
-/* Preset control container */
+/*
+ * Nested stack (Pulse / Input / Turbulence): flex gap, not child margins.
+ * Flex items don't margin-collapse, so stacked margins were adding up vs Presets.
+ */
 .preset-controls-container {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: calc(100% - 16px);
   margin: 8px;
-  gap: 5px;
+  padding: 0;
+  gap: 8px;
+}
+
+.preset-controls-container > .preset-buttons-container,
+.preset-controls-container > .preset-select-wrap {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.preset-controls-container > .preset-select-wrap {
+  flex: none;
+}
+
+/* Presets panel is flat siblings — collapse top margin so gap stays 8px. */
+.lil-gui .children > .preset-buttons-container + .preset-select-wrap {
+  margin-top: 0;
 }
 
 .spline-file-row {

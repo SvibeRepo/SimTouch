@@ -18,6 +18,7 @@ import {
   OP_SPLINE_ACK,
   OP_SPLINE_CATALOG,
   OP_VALUES,
+  SPLINE_ACK_MISSING,
   SPLINE_ACK_OK,
   chunkSplinePut,
   createParser,
@@ -93,6 +94,9 @@ class BoardLink {
     this.pendingOpen = false;
     this.splineHashes = new Set();
     this.splineBusy = false;
+    // Latest stem requested while a PUT is in flight. ACK flushes this.
+    this.splinePending = null;
+    this.splineBusyTimer = null;
     this.spectrumOn = false;
     this.state = { port: "", status: "Idle", load: "", connect: () => this.onConnect() };
     this.listening = false;
@@ -278,14 +282,28 @@ class BoardLink {
       this.pushSpectrum();
       // Wait for SPLINE_CATALOG before ensureSpline so baked stems SELECT, not PUT.
     } else if (frame.opcode === OP_SPLINE_CATALOG) {
+      // Board may send several catalog frames (79 hashes each). Merge them.
       const hashes = readSplineCatalog(frame.payload) || [];
-      this.splineHashes = new Set(hashes);
+      for (const h of hashes) this.splineHashes.add(h >>> 0);
       this.ensureSplineFromLab();
     } else if (frame.opcode === OP_SPLINE_ACK) {
       const ack = readSplineAck(frame.payload);
-      if (ack?.status === SPLINE_ACK_OK && ack.stemHash)
+      if (ack?.status === SPLINE_ACK_OK && ack.stemHash) {
         this.splineHashes.add(ack.stemHash >>> 0);
-      this.splineBusy = false;
+      } else if (ack?.status === SPLINE_ACK_MISSING && ack.stemHash) {
+        // Hash was in the catalog set but the stem is not on the board — PUT.
+        this.splineHashes.delete(ack.stemHash >>> 0);
+        const turb = this.ui?.main?.simParams?.turbulence;
+        if (turb && !this.splinePending) {
+          this.splinePending = {
+            file: turb.splineFile || this.ui?.main?.turbulenceField?.splineFile || "",
+            mode: this.splineModeCode(turb.splineMode),
+            style: String(turb.patternStyle || "").toLowerCase(),
+          };
+        }
+      }
+      this.clearSplineBusy();
+      this.flushSplinePending();
     } else if (frame.opcode === OP_VALUES) {
       this.applyAck(readEntries(frame.payload) || []);
     } else if (frame.opcode === OP_LOAD) {
@@ -436,6 +454,32 @@ class BoardLink {
     return SPLINE_MODE[key] ?? 1;
   }
 
+  clearSplineBusy() {
+    this.splineBusy = false;
+    if (this.splineBusyTimer) {
+      clearTimeout(this.splineBusyTimer);
+      this.splineBusyTimer = null;
+    }
+  }
+
+  armSplineBusy() {
+    this.splineBusy = true;
+    if (this.splineBusyTimer) clearTimeout(this.splineBusyTimer);
+    // ACK can be lost when [perf] text shares the UART. Do not leave thumbs dead.
+    this.splineBusyTimer = setTimeout(() => {
+      this.splineBusyTimer = null;
+      this.splineBusy = false;
+      this.flushSplinePending();
+    }, 2500);
+  }
+
+  flushSplinePending() {
+    const pending = this.splinePending;
+    if (!pending || this.splineBusy) return;
+    this.splinePending = null;
+    this.ensureSpline(pending.file, pending.mode, pending.style);
+  }
+
   ensureSplineFromLab() {
     const turb = this.ui?.main?.simParams?.turbulence;
     if (!turb) return;
@@ -445,13 +489,18 @@ class BoardLink {
   }
 
   async ensureSpline(fileOrStem, mode, patternStyle) {
-    if (!this.linked || this.splineBusy) return;
+    if (!this.linked) return;
     if ((this.features & FEAT_SPLINE) === 0) return;
     const style = String(patternStyle || "").toLowerCase();
     if (style !== "spline") return;
     const stem = splineStem(String(fileOrStem || "").replace(/^.*[\\/]/, ""));
     if (!stem) return;
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+
+    if (this.splineBusy) {
+      this.splinePending = { file: fileOrStem, mode, style };
+      return;
+    }
 
     const hash = stemHash(stem);
     if (this.splineHashes.has(hash)) {
@@ -460,7 +509,7 @@ class BoardLink {
       return;
     }
 
-    this.splineBusy = true;
+    this.armSplineBusy();
     try {
       const contours = await loadSplineContoursLowres(presetFlags.storeOrigin, stem);
       // packSplineContours wants array points; normalizeContours uses {x,y}.
@@ -471,12 +520,14 @@ class BoardLink {
       }));
       const built = packSplineContours(asArrays, mode, 256);
       if (!built) {
-        this.splineBusy = false;
+        this.clearSplineBusy();
+        this.flushSplinePending();
         return;
       }
       const frames = chunkSplinePut(stem, mode, built.pack);
       if (!frames) {
-        this.splineBusy = false;
+        this.clearSplineBusy();
+        this.flushSplinePending();
         return;
       }
       for (const frame of frames) this.ws.send(frame);
@@ -485,7 +536,8 @@ class BoardLink {
       if (select) this.ws.send(select);
     } catch (err) {
       console.warn("[board] ensureSpline failed", err);
-      this.splineBusy = false;
+      this.clearSplineBusy();
+      this.flushSplinePending();
     }
   }
 
@@ -698,7 +750,8 @@ class BoardLink {
     this.linked = false;
     this.mask = null;
     this.splineHashes = new Set();
-    this.splineBusy = false;
+    this.splinePending = null;
+    this.clearSplineBusy();
     this.restore();
     this.connectCtrl?.name("Connect");
     this.setLoad("");

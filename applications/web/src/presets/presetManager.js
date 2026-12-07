@@ -132,16 +132,18 @@ export class PresetManager {
 
     const controlId = `${presetType}-${Date.now()}`;
 
+    // Match Presets panel: equal action buttons, then full-width select.
     const container = document.createElement("div");
     container.classList.add("preset-controls-container");
 
+    const actions = document.createElement("div");
+    actions.className = "preset-buttons-container";
 
     const presetSelect = document.createElement("select");
     presetSelect.classList.add("preset-select");
     const presetWrap = document.createElement("div");
     presetWrap.className = "preset-select-wrap";
     presetWrap.appendChild(presetSelect);
-
 
     // Capture presetType in a closure to ensure it's preserved
     const boundHandleSave = () => {
@@ -170,11 +172,12 @@ export class PresetManager {
 
     this._updatePresetDropdown(presetType, presetSelect);
 
-    container.appendChild(saveButton);
+    actions.appendChild(saveButton);
+    actions.appendChild(deleteButton);
+    actions.appendChild(exportButton);
+    actions.appendChild(importButton);
+    container.appendChild(actions);
     container.appendChild(presetWrap);
-    container.appendChild(deleteButton);
-    container.appendChild(exportButton);
-    container.appendChild(importButton);
 
     if (options.title) {
       const titleElement = document.createElement("div");
@@ -216,7 +219,7 @@ export class PresetManager {
   _createButton(text, clickHandler) {
     const button = document.createElement("button");
     button.textContent = text;
-    button.style.flex = "1";
+    button.className = "preset-control-button";
     button.addEventListener("click", clickHandler);
     return button;
   }

@@ -50,8 +50,8 @@ export class Main {
         // Amount: 0 = no damp, 0.2 = max useful. Engine retain = 1 - amount.
         velocityDamping: 0,
         maxVelocity: 1,
-        velocityThreshold: 0.001,
-        positionThreshold: 0.0001,
+        velocityThreshold: 0.0,
+        positionThreshold: 0.0,
         picFlipRatio: 0,
         particleCount: 500,
         particleRadius: 0.01,
@@ -69,8 +69,8 @@ export class Main {
       },
       rendering: {
         // Exclusive class: cell = today's grid levels; particle = visual disks only.
-        outputClass: "cell",
-        cellMode: "Proximity",
+        outputClass: "particle",
+        cellMode: "Velocity",
         // Gain 0..1 (0 = dim, 1 = bright). Linear divisor flip of prior engine max 2.10.
         maxDensity: 0.83193
       },
@@ -165,7 +165,7 @@ export class Main {
       },
       particleRenderer: {
         color: "FFFFFF",
-        opacity: 0.1,
+        opacity: 1.0,
         showVelocityField: false,
       },
       udp: {

@@ -71,16 +71,18 @@ export class TurbulenceUi extends BaseUi {
 
     // Add the button controls after the preset controls
     if (this.buttonContainer) {
-      const presetElement = turbulenceContainer.querySelector(".preset-controls");
+      const presetElement = turbulenceContainer.querySelector(".preset-controls-container");
       if (presetElement && presetElement.nextSibling) {
         turbulenceContainer.insertBefore(
           this.buttonContainer,
           presetElement.nextSibling
         );
+      } else if (presetElement) {
+        presetElement.after(this.buttonContainer);
       } else {
         turbulenceContainer.insertBefore(
           this.buttonContainer,
-          turbulenceContainer.firstChild.nextSibling
+          turbulenceContainer.firstChild?.nextSibling || null
         );
       }
     }
@@ -254,7 +256,7 @@ export class TurbulenceUi extends BaseUi {
 
     const patternControlsFolder = this.gui.addFolder("Pattern Control");
     this.patternControlsFolder = patternControlsFolder;
-    patternControlsFolder.open(false);
+    patternControlsFolder.open(true);
 
     // Pattern styles for preview thumbnails
     const patternStyles = {
@@ -845,12 +847,17 @@ export class TurbulenceUi extends BaseUi {
         this._drawSplinePreview();
       });
 
-    const fileRow = document.createElement("div");
-    fileRow.className = "preset-controls-container spline-file-row";
+    const panel = document.createElement("div");
+    panel.className = "spline-panel";
+
+    const header = document.createElement("div");
+    header.className = "spline-header";
+
+    const controls = document.createElement("div");
+    controls.className = "spline-header-controls";
 
     const strip = document.createElement("div");
     strip.className = "spline-thumb-strip";
-    strip.appendChild(canvas);
     this.splineThumbStrip = strip;
 
     const openButton = document.createElement("button");
@@ -865,12 +872,16 @@ export class TurbulenceUi extends BaseUi {
     diskLabel.style.opacity = "0.8";
     this.splineDiskLabel = diskLabel;
 
-    if (content) content.appendChild(strip);
     const look = this.splineModeController?.domElement;
-    if (look) fileRow.appendChild(look);
-    fileRow.appendChild(openButton);
+    if (look) controls.appendChild(look);
+    controls.appendChild(openButton);
+    header.appendChild(canvas);
+    header.appendChild(controls);
+    // Preview + Mode/Open pinned; only the thumb strip scrolls.
+    panel.appendChild(header);
+    panel.appendChild(strip);
     if (content) {
-      content.appendChild(fileRow);
+      content.appendChild(panel);
       content.appendChild(diskLabel);
     }
 
@@ -1053,9 +1064,7 @@ export class TurbulenceUi extends BaseUi {
     }
     if (keep && !names.includes(keep)) names.push(keep);
     const strip = this.splineThumbStrip;
-    const canvas = this.splinePreviewCanvas;
     strip.replaceChildren();
-    if (canvas) strip.appendChild(canvas);
     for (const name of names) {
       const button = document.createElement("button");
       button.type = "button";

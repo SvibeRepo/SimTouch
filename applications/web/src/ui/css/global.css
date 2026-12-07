@@ -111,9 +111,11 @@ select.preset-select {
 
 .preset-select-wrap {
   position: relative;
-  flex: 2;
   min-width: 0;
-  margin: 0 4px;
+  height: 20px;
+  margin: 8px;
+  width: calc(100% - 16px);
+  box-sizing: border-box;
   overflow: hidden;
 }
 
