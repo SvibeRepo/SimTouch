@@ -48,6 +48,7 @@ export const cppByPath = {
   "turbulence.directionBiasX": 111,
   "turbulence.directionBiasY": 112,
   "turbulence.affectPosition": 104,
+  "turbulence.affectPopulate": 229,
   "turbulence.affectScale": 106,
   "turbulence.scaleField": 105,
   "turbulence.fieldStrength": 168,

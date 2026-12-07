@@ -3,7 +3,7 @@ import { domainWarp } from "./pattern_control/domain_warp.js";
 import { contrast } from "./pattern_control/contrast.js";
 import { phase } from "./pattern_control/phase.js";
 import { blur } from "./pattern_control/blur.js";
-import { force } from "./pattern_control/force.js";
+import { force, populate_spread } from "./pattern_control/force.js";
 import { value as checkerboard } from "./patterns/checkerboard.js";
 import { value as waves } from "./patterns/waves.js";
 import { value as spiral } from "./patterns/spiral.js";
@@ -137,6 +137,7 @@ export class TurbulenceField {
 
     this.scaleField = false;
     this.affectPosition = false; // Set to true by default
+    this.affectPopulate = false;
     this.affectScale = false; // Set to true by default to match the working version
     this.scaleStrength = 1.0;
 
@@ -346,6 +347,12 @@ export class TurbulenceField {
       this.rotation = turbulenceParams.rotation ?? this.rotation;
       this.pullFactor = turbulenceParams.pullFactor ?? this.pullFactor;
       this.affectPosition = turbulenceParams.affectPosition ?? this.affectPosition;
+      this.affectPopulate = turbulenceParams.affectPopulate ?? this.affectPopulate;
+      // Position and Populate stay exclusive.
+      if (this.affectPopulate && this.affectPosition) {
+        this.affectPosition = false;
+        turbulenceParams.affectPosition = false;
+      }
       this.scaleField = turbulenceParams.scaleField ?? this.scaleField;
       this.affectScale = turbulenceParams.affectScale ?? this.affectScale;
       this.minScale = turbulenceParams.minScale ?? this.minScale;
@@ -510,6 +517,17 @@ export class TurbulenceField {
     return this.applyPhase(fillPullRaw(signedDistance(px, py, this)), time);
   }
 
+  /** Bright side of the wave, or inside a spline fill. Used by Populate. */
+  populateOnWhite(x, y, sample) {
+    const style = String(this.patternStyle || "checkerboard").toLowerCase().replace(/\s+/g, "");
+    if (style === "spline" && this.splineMode === "fill") {
+      const { nx, ny } = this._getCorrectedNoiseCoordinates(x, y);
+      const [px, py] = this.processCoordinates(nx, ny, this.time);
+      return signedDistance(px, py, this) < 0;
+    }
+    return sample > 0;
+  }
+
   // Completely redesigned noise2D function that supports geometric patterns
   noise2D(x, y, time = this.time, applyBlur = false) {
     try {
@@ -658,6 +676,10 @@ export class TurbulenceField {
 
   applyTurbulence(position, velocity, dt, particleIndex, system) {
     return force(this, position, velocity, dt, particleIndex, system);
+  }
+
+  populateSpread(system, dt) {
+    populate_spread(this, system, dt);
   }
 
   update(dt) {

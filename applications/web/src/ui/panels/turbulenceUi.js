@@ -44,6 +44,7 @@ export class TurbulenceUi extends BaseUi {
 
     this._modeNoise = false;
     this._affectPosition = false;
+    this._affectPopulate = false;
     this._scaleField = false;
     this._affectScale = false;
 
@@ -142,8 +143,33 @@ export class TurbulenceUi extends BaseUi {
       posButton.classList.toggle("active", newValue);
       this.affectPosition = newValue;
       turbulenceParams.affectPosition = newValue;
+      if (newValue && turbulenceParams.affectPopulate) {
+        turbulenceParams.affectPopulate = false;
+        this.affectPopulate = false;
+        populateButton.classList.remove("active");
+        eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPopulate', value: false });
+      }
       // Emit event
       eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPosition', value: newValue });
+      this.syncAffectVisibility();
+    });
+
+    const populateButton = document.createElement("button");
+    populateButton.textContent = "Populate";
+    populateButton.className = "toggle-button";
+    if (turbulenceParams.affectPopulate) populateButton.classList.add("active");
+    populateButton.addEventListener("click", () => {
+      const newValue = !turbulenceParams.affectPopulate;
+      populateButton.classList.toggle("active", newValue);
+      this.affectPopulate = newValue;
+      turbulenceParams.affectPopulate = newValue;
+      if (newValue && turbulenceParams.affectPosition) {
+        turbulenceParams.affectPosition = false;
+        this.affectPosition = false;
+        posButton.classList.remove("active");
+        eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPosition', value: false });
+      }
+      eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPopulate', value: newValue });
       this.syncAffectVisibility();
     });
 
@@ -189,6 +215,7 @@ export class TurbulenceUi extends BaseUi {
 
     // Add buttons to container
     buttonContainer.appendChild(posButton);
+    buttonContainer.appendChild(populateButton);
     buttonContainer.appendChild(fieldButton);
     buttonContainer.appendChild(scaleButton);
 
@@ -201,6 +228,7 @@ export class TurbulenceUi extends BaseUi {
     guiChildren.insertBefore(buttonContainer, guiChildren.firstChild);
 
     this.positionButton = posButton;
+    this.populateButton = populateButton;
     this.fieldButton = fieldButton;
     this.scaleButton = scaleButton;
 
@@ -670,9 +698,29 @@ export class TurbulenceUi extends BaseUi {
         setValue: (value) => {
           this.positionButton.classList.toggle("active", value);
           turbulenceParams.affectPosition = value;
+          if (value && turbulenceParams.affectPopulate) {
+            turbulenceParams.affectPopulate = false;
+            this.populateButton.classList.remove("active");
+            eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPopulate', value: false });
+          }
           eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPosition', value: value });
           this.syncAffectVisibility();
     this.syncSplinePatternVisibility(String(turbulenceParams.patternStyle || "").toLowerCase());
+        }
+      };
+
+      targets["T-AfPopulate"] = {
+        getValue: () => turbulenceParams.affectPopulate,
+        setValue: (value) => {
+          this.populateButton.classList.toggle("active", value);
+          turbulenceParams.affectPopulate = value;
+          if (value && turbulenceParams.affectPosition) {
+            turbulenceParams.affectPosition = false;
+            this.positionButton.classList.remove("active");
+            eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPosition', value: false });
+          }
+          eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectPopulate', value: value });
+          this.syncAffectVisibility();
         }
       };
 
@@ -794,7 +842,7 @@ export class TurbulenceUi extends BaseUi {
     const turbulenceParams = this.main?.simParams?.turbulence;
     if (!turbulenceParams) return;
 
-    const positionOn = !!turbulenceParams.affectPosition;
+    const positionOn = !!turbulenceParams.affectPosition || !!turbulenceParams.affectPopulate;
     const fieldOn = !!turbulenceParams.scaleField;
     const sizeOn = !!turbulenceParams.affectScale;
 
@@ -1302,6 +1350,7 @@ export class TurbulenceUi extends BaseUi {
 
       // Reset toggle buttons
       targets["T-AfPosition"].setValue(false);
+      targets["T-AfPopulate"].setValue(false);
       targets["T-AfScaleF"].setValue(false);
       targets["T-AfScale"].setValue(false);
 

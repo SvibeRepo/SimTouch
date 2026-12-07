@@ -1,7 +1,7 @@
 //! Panel parameters copied in from JavaScript before `step`.
 //! Indices must match `PARAM` in `src/simulation/core/rustCore.js`.
 
-pub const PARAM_COUNT: usize = 109;
+pub const PARAM_COUNT: usize = 110;
 
 pub mod id {
     pub const GRAVITY_X: usize = 0;
@@ -119,6 +119,7 @@ pub mod id {
     pub const TURB_MAX_SCALE: usize = 106;
     pub const TURB_FIELD_STRENGTH: usize = 107;
     pub const TURB_FIELD_SIGN: usize = 108;
+    pub const TURB_AFFECT_POPULATE: usize = 109;
 }
 
 pub mod pattern {
@@ -248,6 +249,7 @@ pub struct Params {
     pub turb_dir_x: f32,
     pub turb_dir_y: f32,
     pub turb_affect_position: bool,
+    pub turb_affect_populate: bool,
     pub turb_affect_scale: bool,
     pub turb_scale_field: bool,
     pub turb_amplitude_enabled: bool,
@@ -362,6 +364,7 @@ impl Default for Params {
             turb_dir_x: 0.0,
             turb_dir_y: 0.0,
             turb_affect_position: false,
+            turb_affect_populate: false,
             turb_affect_scale: false,
             turb_scale_field: false,
             turb_amplitude_enabled: false,
@@ -489,6 +492,7 @@ impl Params {
         self.turb_dir_x = g(id::TURB_DIR_X);
         self.turb_dir_y = g(id::TURB_DIR_Y);
         self.turb_affect_position = flag(g(id::TURB_AFFECT_POSITION));
+        self.turb_affect_populate = flag(g(id::TURB_AFFECT_POPULATE));
         self.turb_affect_scale = flag(g(id::TURB_AFFECT_SCALE));
         self.turb_scale_field = flag(g(id::TURB_SCALE_FIELD));
         self.turb_amplitude_enabled = flag(g(id::TURB_AMPLITUDE_ENABLED));

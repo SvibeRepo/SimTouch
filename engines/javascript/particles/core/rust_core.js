@@ -113,7 +113,8 @@ export const PARAM = {
   TURB_MAX_SCALE: 106,
   TURB_FIELD_STRENGTH: 107,
   TURB_FIELD_SIGN: 108,
-  COUNT: 109,
+  TURB_AFFECT_POPULATE: 109,
+  COUNT: 110,
 };
 
 const PATTERNS = [
@@ -368,6 +369,7 @@ export class RustCore {
     p[PARAM.TURB_DIR_X] = num(field?.directionBias?.[0], turb.directionBiasX ?? 0);
     p[PARAM.TURB_DIR_Y] = num(field?.directionBias?.[1], turb.directionBiasY ?? 0);
     p[PARAM.TURB_AFFECT_POSITION] = flag(turb.affectPosition);
+    p[PARAM.TURB_AFFECT_POPULATE] = flag(turb.affectPopulate);
     p[PARAM.TURB_AFFECT_SCALE] = flag(turb.affectScale);
     p[PARAM.TURB_SCALE_FIELD] = flag(turb.scaleField);
     p[PARAM.TURB_AMPLITUDE_ENABLED] = flag(field?.amplitudeEnabled);

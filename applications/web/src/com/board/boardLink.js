@@ -578,13 +578,17 @@ class BoardLink {
 
   // Rows that must match the lab on connect before the drip finishes.
   // Class/Mode/theme were late in Object.entries; P-Count sat behind boundary/
-  // collision/gravity/gridSpecs after the priority sort.
+  // collision/gravity/gridSpecs after the priority sort. Size + T-Black/T-White
+  // paint the disks — same early push so a late drip cannot leave boot radii.
   priorityPaths() {
     return [
       "rendering.outputClass",
       "rendering.cellMode",
       "simulation.particleCount",
       "simulation.particleRadius",
+      "turbulence.affectScale",
+      "turbulence.minScale",
+      "turbulence.maxScale",
       "turbulence.patternStyle",
       "colors.gradientPreset",
       "colors.gridBackgroundColor",
@@ -717,6 +721,22 @@ class BoardLink {
         if (typeof current === "boolean") cursor[key] = value !== 0;
         else if (typeof current === "number") cursor[key] = value;
         else if (typeof current === "string" && decoded !== undefined) cursor[key] = decoded;
+      }
+    }
+    if (
+      path === "turbulence.affectPosition" ||
+      path === "turbulence.affectPopulate" ||
+      path === "turbulence.affectScale" ||
+      path === "turbulence.scaleField"
+    ) {
+      const turb = this.ui.main?.simParams?.turbulence;
+      const turbUi = this.ui.turbulenceUi;
+      if (turb && turbUi) {
+        turbUi.positionButton?.classList.toggle("active", !!turb.affectPosition);
+        turbUi.populateButton?.classList.toggle("active", !!turb.affectPopulate);
+        turbUi.scaleButton?.classList.toggle("active", !!turb.affectScale);
+        turbUi.fieldButton?.classList.toggle("active", !!turb.scaleField);
+        turbUi.syncAffectVisibility?.();
       }
     }
     const objects = new Map();

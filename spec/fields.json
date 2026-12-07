@@ -39,6 +39,7 @@
     {"index": 32, "name": "turbScaleField", "group": "turbulence", "rustName": "TURB_SCALE_FIELD", "rust": 64, "cpp": 105, "cppLabel": "Turb Scale Field", "js": "turbulence.scaleField"},
     {"index": 33, "name": "turbFieldStrength", "group": "turbulence", "rustName": "TURB_FIELD_STRENGTH", "rust": 107, "cpp": 168, "cppLabel": "Turb Field Strength", "js": "turbulence.fieldStrength"},
     {"index": 34, "name": "turbFieldSign", "group": "turbulence", "rustName": "TURB_FIELD_SIGN", "rust": 108, "cpp": 108, "cppLabel": "Turb Field Sign", "js": "turbulence.fieldSign"},
-    {"index": 35, "name": "turbMaxScale", "group": "turbulence", "rustName": "TURB_MAX_SCALE", "rust": 106, "cpp": 169, "cppLabel": "Turb Max Scale", "js": "turbulence.maxScale"}
+    {"index": 35, "name": "turbMaxScale", "group": "turbulence", "rustName": "TURB_MAX_SCALE", "rust": 106, "cpp": 169, "cppLabel": "Turb Max Scale", "js": "turbulence.maxScale"},
+    {"index": 36, "name": "turbAffectPopulate", "group": "turbulence", "rustName": "TURB_AFFECT_POPULATE", "rust": 109, "cpp": 229, "cppLabel": "Turb Affect Populate", "js": "turbulence.affectPopulate"}
   ]
 }

@@ -8,6 +8,8 @@ export function force(field, position, velocity, dt, particleIndex, system) {
 
     const fieldStrength =
       field.fieldStrength !== undefined ? field.fieldStrength : field.strength;
+    const populateOn = !!field.affectPopulate;
+    const positionOn = !!field.affectPosition;
     // Even if strength is low, still process scale field or particle size
     if (
       Math.abs(field.strength) < 0.001 &&
@@ -20,7 +22,7 @@ export function force(field, position, velocity, dt, particleIndex, system) {
     try {
       // APPLY DIRECTION BIAS FIRST - this should work in either mode
       // Scale direction bias by strength and apply it consistently
-      if ((field.directionBias[0] !== 0 || field.directionBias[1] !== 0) && field.affectPosition) {
+      if ((field.directionBias[0] !== 0 || field.directionBias[1] !== 0) && (positionOn || populateOn)) {
         newVx += field.directionBias[0] * field.strength * dt;
         newVy += field.directionBias[1] * field.strength * dt;
       }
@@ -39,7 +41,19 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         onRipple = field.pattern_value(style, px, py, cx, cy) > 0.08;
       }
 
-      if (field.affectPosition && onRipple && pullForce !== 0) {
+      // Position and Populate are exclusive in the UI. If both leak on, Populate wins.
+      const runPopulate = populateOn && pullForce !== 0;
+      const runPosition = !populateOn && positionOn && onRipple && pullForce !== 0;
+      if (populateOn && system) {
+        if (!system._populateOnWhite || system._populateOnWhite.length < system.numParticles) {
+          system._populateOnWhite = new Uint8Array(system.numParticles | 0);
+        }
+        const onWhite = typeof field.populateOnWhite === "function"
+          ? field.populateOnWhite(x, y, n1)
+          : n1 > 0;
+        system._populateOnWhite[particleIndex] = onWhite ? 1 : 0;
+      }
+      if (runPopulate || runPosition) {
         // Positive T-Position: toward white. Negative: away from white.
         // Shove is |T-Position| * T-Pos Sens (strength). Zero applies no shove.
         // Fill is a flat disk, so its picture has no slope except the outline.
@@ -58,10 +72,20 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         const gradY = (ny - here) / epsilon;
         const gradMag = Math.sqrt(gradX * gradX + gradY * gradY);
         if (gradMag > 0.001) {
-          const sign = pullForce > 0 ? 1 : -1;
-          const pullStrength = Math.abs(pullForce) * field.strength;
-          newVx += (sign * gradX / gradMag) * pullStrength * dt;
-          newVy += (sign * gradY / gradMag) * pullStrength * dt;
+          let apply = true;
+          if (runPopulate) {
+            // Patterns: phase sample > 0 is the bright side. Spline fill: inside
+            // the shape (signed < 0). Positive pull climbs from outside only;
+            // negative push runs only while on white.
+            const onWhite = system._populateOnWhite[particleIndex] === 1;
+            apply = pullForce > 0 ? !onWhite : onWhite;
+          }
+          if (apply) {
+            const sign = pullForce > 0 ? 1 : -1;
+            const pullStrength = Math.abs(pullForce) * field.strength;
+            newVx += (sign * gradX / gradMag) * pullStrength * dt;
+            newVy += (sign * gradY / gradMag) * pullStrength * dt;
+          }
         }
       }
 
@@ -97,3 +121,63 @@ export function force(field, position, velocity, dt, particleIndex, system) {
 
     return [newVx, newVy];
   }
+
+/** Short-range separate for on-white particles. Uses the mask from force(). */
+export function populate_spread(field, system, dt) {
+  if (!field?.affectPopulate || !system?.particles) return;
+  const gain = Math.abs(field.strength) * 0.25 * dt;
+  if (gain < 1e-8) return;
+  const n = system.numParticles | 0;
+  if (n < 2) return;
+  const onWhite = system._populateOnWhite;
+  if (!onWhite || onWhite.length < n) return;
+  const range = Math.max((system.particleRadius ?? 0.01) * 2.5, 1e-4);
+  const range2 = range * range;
+  const gridN = Math.max(8, Math.min(48, Math.ceil(1 / range)));
+  const bins = new Array(gridN * gridN);
+  for (let b = 0; b < bins.length; b++) bins[b] = [];
+  const px = system.particles;
+  for (let i = 0; i < n; i++) {
+    if (!onWhite[i]) continue;
+    const x = px[i * 2];
+    const y = px[i * 2 + 1];
+    const cx = Math.min(gridN - 1, Math.max(0, Math.floor(x * gridN)));
+    const cy = Math.min(gridN - 1, Math.max(0, Math.floor(y * gridN)));
+    bins[cy * gridN + cx].push(i);
+  }
+  const vx = system.velocitiesX;
+  const vy = system.velocitiesY;
+  const neighborStartX = (cx, sameRow) => (sameRow ? cx : Math.max(0, cx - 1));
+  for (let cy = 0; cy < gridN; cy++) {
+    for (let cx = 0; cx < gridN; cx++) {
+      const cellA = bins[cy * gridN + cx];
+      if (!cellA.length) continue;
+      for (let ny = cy; ny <= cy + 1 && ny < gridN; ny++) {
+        for (let nx = neighborStartX(cx, ny === cy); nx <= cx + 1 && nx < gridN; nx++) {
+          const cellB = bins[ny * gridN + nx];
+          if (!cellB.length) continue;
+          const same = cellA === cellB;
+          for (let ai = 0; ai < cellA.length; ai++) {
+            const i = cellA[ai];
+            const bj0 = same ? ai + 1 : 0;
+            for (let bj = bj0; bj < cellB.length; bj++) {
+              const j = cellB[bj];
+              const dx = px[j * 2] - px[i * 2];
+              const dy = px[j * 2 + 1] - px[i * 2 + 1];
+              const d2 = dx * dx + dy * dy;
+              if (d2 < 1e-12 || d2 > range2) continue;
+              const d = Math.sqrt(d2);
+              const push = (1 - d / range) * gain;
+              const nxv = dx / d;
+              const nyv = dy / d;
+              vx[i] -= nxv * push;
+              vy[i] -= nyv * push;
+              vx[j] += nxv * push;
+              vy[j] += nyv * push;
+            }
+          }
+        }
+      }
+    }
+  }
+}

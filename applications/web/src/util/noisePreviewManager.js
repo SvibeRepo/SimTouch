@@ -72,6 +72,7 @@ export class NoisePreviewManager {
         }
 
         const affectPosition = this.main.simParams.turbulence.affectPosition;
+        const affectPopulate = this.main.simParams.turbulence.affectPopulate;
         const scaleField = this.main.simParams.turbulence.scaleField;
         const affectScale = this.main.simParams.turbulence.affectScale;
         const isNoiseMode =
@@ -79,9 +80,9 @@ export class NoisePreviewManager {
           this.main.simParams.rendering.gridMode === "--- NOISE ---";
 
         // Log the state being checked
-        if (this.db) console.log(`NoisePreviewManager: Checking relevance state: affectPos=${affectPosition}, scaleField=${scaleField}, affectScale=${affectScale}, isNoiseMode=${isNoiseMode}`);
+        if (this.db) console.log(`NoisePreviewManager: Checking relevance state: affectPos=${affectPosition}, affectPopulate=${affectPopulate}, scaleField=${scaleField}, affectScale=${affectScale}, isNoiseMode=${isNoiseMode}`);
 
-        const newRelevance = affectPosition || scaleField || affectScale || isNoiseMode;
+        const newRelevance = affectPosition || affectPopulate || scaleField || affectScale || isNoiseMode;
 
         if (newRelevance !== this.isTurbulenceRelevant) {
             const wasRelevant = this.isTurbulenceRelevant;
@@ -117,6 +118,7 @@ export class NoisePreviewManager {
 
             const relevantPaths = [
                 'turbulence.affectPosition',
+                'turbulence.affectPopulate',
                 'turbulence.scaleField',
                 'turbulence.affectScale',
                 "rendering.cellMode",

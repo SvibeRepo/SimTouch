@@ -173,6 +173,18 @@ fn exact_at(x: f32, y: f32, freq: f32, mode: u8, contours: &[Contour]) -> f32 {
     0.0
 }
 
+/// True when fill mode and the point is inside a contour. `None` if not fill.
+pub fn fill_inside(x: f32, y: f32) -> Option<bool> {
+    let store = STORE.lock().expect("spline store");
+    if store.mode != 1 || store.contours.is_empty() {
+        return None;
+    }
+    let w = winding(x, y, &store.contours);
+    let evenodd = store.contours.iter().any(|c| c.evenodd);
+    let inside = if evenodd { w.abs() % 2 == 1 } else { w != 0 };
+    Some(inside)
+}
+
 /// Wide fill raw: 0.5 inside, 0 outside, one slope between. `None` if not fill.
 pub fn pull_raw(x: f32, y: f32) -> Option<f32> {
     let store = STORE.lock().expect("spline store");

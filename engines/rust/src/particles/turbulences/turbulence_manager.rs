@@ -12,7 +12,7 @@ use crate::config::params::{pattern, Params};
 
 pub use super::pattern_control::contrast::apply_contrast;
 pub use super::pattern_control::domain_warp::domain_warp;
-pub use super::pattern_control::force::{radius_from_noise, sample_force};
+pub use super::pattern_control::force::{populate_spread, radius_from_noise, sample_force};
 pub use super::pattern_control::symmetry::symmetry;
 
 #[cfg(test)]
@@ -239,7 +239,7 @@ mod tests {
             for j in 1..8 {
                 let x = i as f32 / 8.0;
                 let y = j as f32 / 8.0;
-                let (vx, vy, _) = sample_force(&[], x, y, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+                let (vx, vy, _, _) = sample_force(&[], x, y, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
                 spline_fast = spline_fast.max((vx * vx + vy * vy).sqrt());
             }
         }
@@ -248,7 +248,7 @@ mod tests {
             for j in 1..8 {
                 let x = i as f32 / 8.0;
                 let y = j as f32 / 8.0;
-                let (vx, vy, _) = sample_force(&[], x, y, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+                let (vx, vy, _, _) = sample_force(&[], x, y, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
                 circle_fast = circle_fast.max((vx * vx + vy * vy).sqrt());
             }
         }
@@ -283,9 +283,9 @@ mod tests {
             1.0, 1.0, 4.0, 1.0, 0.2, 0.2, 0.8, 0.2, 0.8, 0.8, 0.2, 0.8,
         ]);
         p.turb_phase = 0.0;
-        let (_vx, toward, _) = sample_force(&[], 0.5, 0.0, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+        let (_vx, toward, _, _) = sample_force(&[], 0.5, 0.0, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
         p.turb_pull = -1.0;
-        let (_vx, away, _) = sample_force(&[], 0.5, 0.0, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+        let (_vx, away, _, _) = sample_force(&[], 0.5, 0.0, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
         assert!(
             toward * away < 0.0 && toward.abs() > 0.2 && away.abs() > 0.2,
             "T-Pull should reverse the shove, toward={toward} away={away}"
@@ -293,7 +293,7 @@ mod tests {
         // Half a turn of phase flips the field, same as flipping T-Pull.
         p.turb_pull = 1.0;
         p.turb_phase = 0.5;
-        let (_vx, phased, _) = sample_force(&[], 0.5, 0.0, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
+        let (_vx, phased, _, _) = sample_force(&[], 0.5, 0.0, 0.0, 0.0, 1.0, &p, 0.0, 0.0, 0.0, 0.0);
         assert!(
             toward * phased < 0.0 && phased.abs() > 0.2,
             "phase loop should reverse like T-Pull, toward={toward} phased={phased}"
@@ -625,7 +625,7 @@ mod tests {
                 let y = (iy as f32 + 0.5) / n as f32;
                 let (px, py, cx, cy) = process_xy(x, y, &p, 0.0, 0.0, 0.0, 0.0);
                 let raw = pattern_value(pattern::CLASSIC_DROP, px, py, cx, cy, &p, 0.0);
-                let (vx, vy, _) = sample_force(&[], x, y, 0.0, 0.0, dt, &p, 0.0, 0.0, 0.0, 0.0);
+                let (vx, vy, _, _) = sample_force(&[], x, y, 0.0, 0.0, dt, &p, 0.0, 0.0, 0.0, 0.0);
                 let speed = (vx * vx + vy * vy).sqrt();
                 if raw > 0.08 {
                     saw_ripple = true;
@@ -642,16 +642,16 @@ mod tests {
         assert!(saw_ripple && saw_still, "need a ripple and still water in the sample");
         assert!(best > 1.0, "T-Pull does not steer the ring, max speed {best}");
         assert!(quiet < 1e-4, "T-Pull still shoves still water at {quiet}");
-        let (ax, ay, _) = sample_force(&[], site.0, site.1, 0.0, 0.0, dt, &p, 0.0, 0.0, 0.0, 0.0);
+        let (ax, ay, _, _) = sample_force(&[], site.0, site.1, 0.0, 0.0, dt, &p, 0.0, 0.0, 0.0, 0.0);
         p.turb_pull = -0.25;
-        let (bx, by, _) = sample_force(&[], site.0, site.1, 0.0, 0.0, dt, &p, 0.0, 0.0, 0.0, 0.0);
+        let (bx, by, _, _) = sample_force(&[], site.0, site.1, 0.0, 0.0, dt, &p, 0.0, 0.0, 0.0, 0.0);
         let same_way = ax * bx + ay * by;
         assert!(
             same_way < 0.0,
             "negative T-Pull should reverse the shove, dot {same_way}"
         );
         p.turb_pull = -1.0;
-        let (cx, cy, _) = sample_force(&[], site.0, site.1, 0.0, 0.0, dt, &p, 0.0, 0.0, 0.0, 0.0);
+        let (cx, cy, _, _) = sample_force(&[], site.0, site.1, 0.0, 0.0, dt, &p, 0.0, 0.0, 0.0, 0.0);
         let full_neg = ax * cx + ay * cy;
         assert!(
             full_neg < 0.0,

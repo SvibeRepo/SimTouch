@@ -297,6 +297,7 @@ export class ParticleSystem {
       !(
         this.turbulence.affectScale ||
         this.turbulence.affectPosition ||
+        this.turbulence.affectPopulate ||
         this.turbulence.scaleField
       )
     ) {
@@ -307,6 +308,9 @@ export class ParticleSystem {
       const vel = [this.velocitiesX[i], this.velocitiesY[i]];
       [this.velocitiesX[i], this.velocitiesY[i]] =
         this.turbulence.applyTurbulence(pos, vel, dt, i, this);
+    }
+    if (this.turbulence.affectPopulate && this.turbulence.populateSpread) {
+      this.turbulence.populateSpread(this, dt);
     }
   }
 

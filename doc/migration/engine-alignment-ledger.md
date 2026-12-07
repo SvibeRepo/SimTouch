@@ -226,7 +226,9 @@ config/ session/ paint/ arduino/ link/
 
 **T-Decay on size-only (2026-11-24):** when only particle size is on, velocity still scales by `turbDecay`. JavaScript and C++ already did. Rust matched them: a radius write and the decay are the same step. Position-off and scale-field-off do not skip the multiply.
 
-**T-Pull (2026-11-24):** slider stays `[-1, 1]`. Positive follows the gradient (toward white). Any negative value pushes away from white, including below `-0.5`. Zero applies no shove. Strength is `|pull| * turbStrength`. JavaScript and Rust. C++ still folds back toward white at or below `-0.5`.
+**T-Pull (2026-11-24):** slider stays `[-1, 1]`. Positive follows the gradient (toward white). Any negative value pushes away from white, including below `-0.5`. Zero applies no shove. Strength is `|pull| * turbStrength`. JavaScript, Rust, and C++ share the sign rule.
+
+**C++ pull gradient (2026-12-07):** force always finite-differences the picture sample (`eps = 0.01`), same as JS/Rust. Analytic `pattern_grad` is not used for shove — it zeroed on circles/ripples ring extrema and stalled particles. Locked by `fixtures/circles-position-step.json`. Populate spatial-hash cap matches lab (48). C++ `ParticleSystem::step` runs gravity before turbulence again (ledger §1); turb-before-gravity had skipped decaying the gravity add and reddened `gravity-step`.
 
 **Lock:** LOCKED — executed with §4 (see Turbulence sample/force pass status).
 

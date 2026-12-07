@@ -49,8 +49,8 @@ function applyFields(ps, boundary, turbulence, fields) {
     turbDecay(v) { turbulence.decayRate = v; },
     turbFrequency(v) { turbulence.patternFrequency = v; },
     turbPattern(v) {
-      if (v !== 0) throw new Error(`turbPattern ${v} is outside this slice`);
-      turbulence.patternStyle = "Checkerboard";
+      // Index order matches registry 109 / PATTERN_NAMES (0 checkerboard … 4 circles …).
+      turbulence.patternStyle = v;
     },
     turbContrast(v) { turbulence.contrast = v; },
     turbSeparation(v) { turbulence.separation = v; },
@@ -214,6 +214,11 @@ function compare(file) {
 const files = process.argv.slice(2);
 const list = files.length > 0
   ? files
-  : ["fixtures/gravity-step.json", "fixtures/noise-step.json", "fixtures/boundary-step.json"];
+  : [
+      "fixtures/gravity-step.json",
+      "fixtures/noise-step.json",
+      "fixtures/boundary-step.json",
+      "fixtures/circles-position-step.json",
+    ];
 for (const file of list) compare(file);
 process.exit(0);

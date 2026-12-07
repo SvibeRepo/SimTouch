@@ -17,10 +17,13 @@ pub fn sample_force(
     rotation: f32,
     bias_x: f32,
     bias_y: f32,
-) -> (f32, f32, f32) {
-    let active = p.turb_affect_position || p.turb_scale_field || p.turb_affect_scale;
+) -> (f32, f32, f32, bool) {
+    let active = p.turb_affect_position
+        || p.turb_affect_populate
+        || p.turb_scale_field
+        || p.turb_affect_scale;
     if !active {
-        return (vx, vy, 0.0);
+        return (vx, vy, 0.0, false);
     }
     // T-Decay runs for every live turbulence path, including size-only.
     // JavaScript and C++ both scale velocity here on that path.
@@ -30,9 +33,11 @@ pub fn sample_force(
         && p.turb_field_strength.abs() < 0.001
         && !p.turb_affect_scale
     {
-        return (nvx, nvy, 0.0);
+        return (nvx, nvy, 0.0, false);
     }
-    if p.turb_affect_position && (p.turb_dir_x != 0.0 || p.turb_dir_y != 0.0) {
+    if (p.turb_affect_position || p.turb_affect_populate)
+        && (p.turb_dir_x != 0.0 || p.turb_dir_y != 0.0)
+    {
         nvx += p.turb_dir_x * p.turb_strength * dt;
         nvy += p.turb_dir_y * p.turb_strength * dt;
     }
@@ -69,7 +74,23 @@ pub fn sample_force(
         let (px, py, cx, cy) = process_xy(x, y, p, time, rotation, bias_x, bias_y);
         pattern_value(p.turb_pattern, px, py, cx, cy, p, time) > 0.08
     };
-    if p.turb_affect_position && pull_force != 0.0 && on_ripple {
+    // Position and Populate are exclusive in the UI. If both leak on, Populate wins.
+    let run_populate = p.turb_affect_populate && pull_force != 0.0;
+    let run_position = !p.turb_affect_populate && p.turb_affect_position && pull_force != 0.0 && on_ripple;
+    let on_white = if p.turb_affect_populate {
+        if fill_pull {
+            let (px, py, _, _) = process_xy(x, y, p, time, rotation, bias_x, bias_y);
+            match spline::fill_inside(px, py) {
+                Some(inside) => inside,
+                None => n1 > 0.0,
+            }
+        } else {
+            n1 > 0.0
+        }
+    } else {
+        false
+    };
+    if run_populate || run_position {
         // Match the JS epsilon so soft grids still produce usable gradients.
         let eps = 0.01;
         let here = pull_at(x, y);
@@ -77,17 +98,28 @@ pub fn sample_force(
         let gy = (pull_at(x, y + eps) - here) / eps;
         let mag = (gx * gx + gy * gy).sqrt();
         if mag > 1e-5 {
-            let mut nx = gx / mag;
-            let mut ny = gy / mag;
-            // Positive follows the gradient (toward white). Any negative
-            // value pushes away from white. Strength stays |pull|.
-            if pull_force < 0.0 {
-                nx = -nx;
-                ny = -ny;
+            let apply = if run_populate {
+                if pull_force > 0.0 {
+                    !on_white
+                } else {
+                    on_white
+                }
+            } else {
+                true
+            };
+            if apply {
+                let mut nx = gx / mag;
+                let mut ny = gy / mag;
+                // Positive follows the gradient (toward white). Any negative
+                // value pushes away from white. Strength stays |pull|.
+                if pull_force < 0.0 {
+                    nx = -nx;
+                    ny = -ny;
+                }
+                let strength = pull_force.abs() * p.turb_strength;
+                nvx += nx * strength * dt;
+                nvy += ny * strength * dt;
             }
-            let strength = pull_force.abs() * p.turb_strength;
-            nvx += nx * strength * dt;
-            nvy += ny * strength * dt;
         }
     }
     if p.turb_scale_field {
@@ -96,7 +128,7 @@ pub fn sample_force(
         nvx *= factor;
         nvy *= factor;
     }
-    (nvx, nvy, n1)
+    (nvx, nvy, n1, on_white)
 }
 
 /// Black-end size is `min_scale` (T-Black Size), white-end is `max_scale`
@@ -106,4 +138,75 @@ pub fn sample_force(
 pub fn radius_from_noise(noise: f32, min_scale: f32, max_scale: f32) -> f32 {
     let tone = noise.clamp(0.0, 1.0);
     min_scale + tone * (max_scale - min_scale)
+}
+
+/// Short-range separate for on-white particles. Gain is 0.25 of T-Pos Sens.
+/// `on_white` is the mask from `sample_force` — no second field sample.
+pub fn populate_spread(
+    x: &[f32],
+    y: &[f32],
+    vx: &mut [f32],
+    vy: &mut [f32],
+    on_white: &[bool],
+    count: usize,
+    dt: f32,
+    strength: f32,
+    particle_radius: f32,
+) {
+    if count < 2 || on_white.len() < count {
+        return;
+    }
+    let gain = strength.abs() * 0.25 * dt;
+    if gain < 1e-8 {
+        return;
+    }
+    let range = (particle_radius * 2.5).max(1e-4);
+    let range2 = range * range;
+    let grid_n = ((1.0 / range).ceil() as usize).clamp(8, 48);
+    let mut bins: Vec<Vec<usize>> = vec![Vec::new(); grid_n * grid_n];
+    for i in 0..count {
+        if !on_white[i] {
+            continue;
+        }
+        let cx = ((x[i] * grid_n as f32).floor() as isize).clamp(0, grid_n as isize - 1) as usize;
+        let cy = ((y[i] * grid_n as f32).floor() as isize).clamp(0, grid_n as isize - 1) as usize;
+        bins[cy * grid_n + cx].push(i);
+    }
+    for cy in 0..grid_n {
+        for cx in 0..grid_n {
+            let cell_a = cy * grid_n + cx;
+            if bins[cell_a].is_empty() {
+                continue;
+            }
+            for ny in cy..=(cy + 1).min(grid_n - 1) {
+                let nx0 = if ny == cy { cx } else { cx.saturating_sub(1) };
+                for nx in nx0..=(cx + 1).min(grid_n - 1) {
+                    let cell_b = ny * grid_n + nx;
+                    if bins[cell_b].is_empty() {
+                        continue;
+                    }
+                    let same = cell_a == cell_b;
+                    for (ai, &i) in bins[cell_a].iter().enumerate() {
+                        let bj0 = if same { ai + 1 } else { 0 };
+                        for &j in bins[cell_b].iter().skip(bj0) {
+                            let dx = x[j] - x[i];
+                            let dy = y[j] - y[i];
+                            let d2 = dx * dx + dy * dy;
+                            if d2 < 1e-12 || d2 > range2 {
+                                continue;
+                            }
+                            let d = d2.sqrt();
+                            let push = (1.0 - d / range) * gain;
+                            let nxv = dx / d;
+                            let nyv = dy / d;
+                            vx[i] -= nxv * push;
+                            vy[i] -= nyv * push;
+                            vx[j] += nxv * push;
+                            vy[j] += nyv * push;
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

@@ -12,9 +12,11 @@ The shared slice chart is `spec/fields.json` (33 fields). Its `index` is the sha
 
 `fixtures/gravity-step.json` is one interior step. Two particles overlap, so collision runs. Turbulence affect-position is on (decay and a direction bias). Pull is 0, so the noise samplers do not change velocity. `node --import ./tools/lab-register.mjs tools/compare-slice.mjs` steps the JavaScript tick, the Rust tick, and `engines/cpp`. Positions match within `1e-5`.
 
-`fixtures/noise-step.json` is one interior step with pull 0.5 on checkerboard (pattern 0), frequency 2, scale 1, and speed 0. Contrast, separation, warp, and symmetry are 0. Blur and pattern offset stay off the chart; the runners pin both to 0. The same compare command steps it. Positions match within `1e-5`. Rust samples that field at the particle. The 128² grid remains the sample when blur is non-zero. Each cell is the phase sample, then the JavaScript ring (center plus 16 samples, or 4 for Classic Drop, radius `0.05 * blur`) is gathered from that grid. Pull reshape, contrast, and quantize (T-Quantize / separation) run on each sample before the gather only when that slider is off zero. Blur 0 leaves the phase sample alone. Other pattern styles stay uncompared.
+`fixtures/noise-step.json` is one interior step with pull 0.5 on checkerboard (pattern 0), frequency 2, scale 1, and speed 0. Contrast, separation, warp, and symmetry are 0. Blur and pattern offset stay off the chart; the runners pin both to 0. The same compare command steps it. Positions match within `1e-5`. Rust samples that field at the particle. The 128² grid remains the sample when blur is non-zero. Each cell is the phase sample, then the JavaScript ring (center plus 16 samples, or 4 for Classic Drop, radius `0.05 * blur`) is gathered from that grid. Pull reshape, contrast, and quantize (T-Quantize / separation) run on each sample before the gather only when that slider is off zero. Blur 0 leaves the phase sample alone.
 
-On `engines/cpp`, the sample follows the same order: blur 0 is the phase sample; above 0 the ring reshapes with pullReshape, contrast, and quantize only when each slider is off zero. The library default blur is 0.8. This fixture pins blur to 0, so that path stays uncompared.
+`fixtures/circles-position-step.json` is one interior step with pull 0.5 on circles (pattern 4), frequency 4, blur 0. Particle 0 sits on the first radial ring peak; particle 1 is at the field center. C++ force pull uses the same finite-difference gradient as the lab (`eps = 0.01`), not analytic `pattern_grad`. Positions match within `1e-5`. Other pattern styles after checkerboard stay uncompared except this circles force case.
+
+On `engines/cpp`, the sample follows the same order: blur 0 is the phase sample; above 0 the ring reshapes with pullReshape, contrast, and quantize only when each slider is off zero. The library default blur is 0.8. These fixtures pin blur to 0, so that path stays uncompared.
 
 `fixtures/boundary-step.json` is one circular bounce step. Particle 0 starts outside the wall with outward + tangential velocity (restitution and damping both apply). Particle 1 sits in the soft repulsion zone. Mode is bounce, shape is circle, `expectMotion` is on. Positions match within `1e-5`. That fixture also flipped C++ circular `Boundary::enforce` to the lab restitution/tangent split, `0.001` inset, and soft repulsion (ledger §3 deferred fidelity).
 
@@ -32,12 +34,12 @@ Developer-preset projection onto the suit mask is done. The mask, the rectangula
 
 Still later:
 
-- A step fixture for pattern styles after checkerboard. The index list now matches the lab on Rust and C++: checkerboard, waves, spiral, grid, circles, diamonds, ripples, dots, water, classic drop, cells, voronoi, fractal, vortex, bubbles.
+- Step fixtures for remaining pattern styles after checkerboard / circles-position. The index list now matches the lab on Rust and C++: checkerboard, waves, spiral, grid, circles, diamonds, ripples, dots, water, classic drop, cells, voronoi, fractal, vortex, bubbles.
 - Contrast above 0, separation, blur, domain warp, and symmetry. The blur path above is real and stays uncompared. Pattern offset stays off the chart.
 - A Rust 128² grid that matches a direct sample to `1e-5`. With blur at 0, Rust samples at the particle.
 - Pulse, microphone bands, organic rules, Voronoi, a new `STP1` layout, Phase2, and the suit `/sim` page.
 
-The three green fixtures also leave these chart paths idle: warp mode, turbulence speed and rotation, affect-scale and the scale field, and one step where collision and pull both run. A second step on a green fixture is the check that bias advance matches. Those wait behind the preset plan. Rectangular boundary fidelity on C++ is still lean.
+The four green fixtures also leave these chart paths idle: warp mode, turbulence speed and rotation, affect-scale and the scale field, and one step where collision and pull both run. A second step on a green fixture is the check that bias advance matches. Those wait behind the preset plan. Rectangular boundary fidelity on C++ is still lean.
 
 ## Products
 

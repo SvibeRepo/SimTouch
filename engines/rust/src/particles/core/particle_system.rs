@@ -198,6 +198,7 @@ impl ParticleSystem {
             }
         }
         let turb_on = self.params.turb_affect_position
+            || self.params.turb_affect_populate
             || self.params.turb_affect_scale
             || self.params.turb_scale_field;
         // The 128² raster is the blur ring. Blur 0 is a direct sample, and
@@ -269,12 +270,16 @@ impl ParticleSystem {
             }
         }
         self.turb_size_was_on = p.turb_affect_scale;
-        let turb_on = p.turb_affect_position || p.turb_affect_scale || p.turb_scale_field;
+        let turb_on = p.turb_affect_position
+            || p.turb_affect_populate
+            || p.turb_affect_scale
+            || p.turb_scale_field;
         if !turb_on {
             return;
         }
+        let mut on_white = vec![false; self.count];
         for i in 0..self.count {
-            let (nvx, nvy, noise) = turbulence::sample_force(
+            let (nvx, nvy, noise, white) = turbulence::sample_force(
                 &self.field,
                 self.x[i],
                 self.y[i],
@@ -289,10 +294,24 @@ impl ParticleSystem {
             );
             self.vx[i] = nvx;
             self.vy[i] = nvy;
+            on_white[i] = white;
             if p.turb_affect_scale {
                 self.radius[i] =
                     turbulence::radius_from_noise(noise, p.turb_min_scale, p.turb_max_scale);
             }
+        }
+        if p.turb_affect_populate {
+            turbulence::populate_spread(
+                &self.x,
+                &self.y,
+                &mut self.vx,
+                &mut self.vy,
+                &on_white,
+                self.count,
+                dt,
+                p.turb_strength,
+                p.particle_radius,
+            );
         }
     }
 
@@ -491,6 +510,7 @@ impl ParticleSystem {
             id::TURB_DIR_X => p.turb_dir_x = value,
             id::TURB_DIR_Y => p.turb_dir_y = value,
             id::TURB_AFFECT_POSITION => p.turb_affect_position = flag,
+            id::TURB_AFFECT_POPULATE => p.turb_affect_populate = flag,
             id::TURB_AFFECT_SCALE => p.turb_affect_scale = flag,
             id::TURB_SCALE_FIELD => p.turb_scale_field = flag,
             _ => return false,

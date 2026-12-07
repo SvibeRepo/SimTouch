@@ -100,6 +100,7 @@ export class Main {
         rotation: 0.0,
         pullFactor: 1.0,
         affectPosition: false,
+        affectPopulate: false,
         scaleField: false,
         affectScale: true,
         minScale: 0.008,
