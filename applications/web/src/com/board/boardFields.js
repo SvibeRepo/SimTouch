@@ -115,6 +115,9 @@ const cellMode = {
   Density: 6,
   Vorticity: 7,
   Overlap: 8,
+  // Lab-only neighbour-weighted velocity; board registry tops out at 8 (Overlap).
+  // Map to shared Velocity so hello/encode does not drop the row.
+  VelocityC: 2,
 };
 
 function rgb01To565(rgb) {

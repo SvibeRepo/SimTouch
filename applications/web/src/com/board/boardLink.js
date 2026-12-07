@@ -277,6 +277,14 @@ class BoardLink {
       this.applyHardwareScreen(hello);
       eventBus.emit("boardLinkChanged", { linked: true });
       this.applyMask();
+      // Class/Mode/theme sit late in Object.entries order (~240ms). Catalog, mic,
+      // and ACKs already share the UART by then — push them first.
+      if (!maskHas(this.mask, 167) || !maskHas(this.mask, 140)) {
+        console.warn(
+          `[board] hello mask missing Class(167)=${maskHas(this.mask, 167)} Mode(140)=${maskHas(this.mask, 140)} — reflash?`
+        );
+      }
+      this.pushPriorityParams();
       this.pushSnapshot();
       this.pushMicFromUi();
       this.pushSpectrum();
@@ -305,7 +313,9 @@ class BoardLink {
       this.clearSplineBusy();
       this.flushSplinePending();
     } else if (frame.opcode === OP_VALUES) {
-      this.applyAck(readEntries(frame.payload) || []);
+      // Board echoes every SET. Writing those back mid-snapshot used to race
+      // the drip and could pin boot Class/Mode (cell/Proximity) into the lab.
+      if (!this.snapshotTimer) this.applyAck(readEntries(frame.payload) || []);
     } else if (frame.opcode === OP_LOAD) {
       const load = readLoad(frame.payload);
       if (load)
@@ -566,11 +576,57 @@ class BoardLink {
     this.snapshotTimer = null;
   }
 
+  // Rows that must match the lab on connect before the drip finishes.
+  // Class/Mode/theme were late in Object.entries; P-Count sat behind boundary/
+  // collision/gravity/gridSpecs after the priority sort.
+  priorityPaths() {
+    return [
+      "rendering.outputClass",
+      "rendering.cellMode",
+      "simulation.particleCount",
+      "simulation.particleRadius",
+      "turbulence.patternStyle",
+      "colors.gradientPreset",
+      "colors.gridBackgroundColor",
+      "rendering.maxDensity",
+      "particleRenderer.opacity",
+    ];
+  }
+
+  pushPriorityParams() {
+    if (!this.linked || !this.mask || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    const entries = [];
+    for (const path of this.priorityPaths()) {
+      const index = cppByPath[path];
+      if (index === undefined || !maskHas(this.mask, index)) continue;
+      const encoded = this.clamp(path, encodeControl(path, this.readPath(path)));
+      if (encoded === undefined) {
+        console.warn(`[board] priority skip ${path} (encode failed)`, this.readPath(path));
+        continue;
+      }
+      entries.push({ index, value: encoded });
+    }
+    if (!entries.length) return;
+    const frame = encodeEntries(0x01, entries);
+    if (frame) this.ws.send(frame);
+  }
+
   pushSnapshot() {
     this.stopSnapshot();
-    const paths = Object.entries(cppByPath).filter(
-      ([, index]) => maskHas(this.mask, index)
+    const priorityIndex = new Set(
+      this.priorityPaths()
+        .map((path) => cppByPath[path])
+        .filter((index) => index !== undefined)
     );
+    const paths = Object.entries(cppByPath)
+      .filter(([, index]) => maskHas(this.mask, index))
+      // Same values as pushPriorityParams — send those rows first in the drip too.
+      .sort(([pathA, indexA], [pathB, indexB]) => {
+        const a = priorityIndex.has(indexA) ? 0 : 1;
+        const b = priorityIndex.has(indexB) ? 0 : 1;
+        if (a !== b) return a - b;
+        return pathA.localeCompare(pathB);
+      });
     // Generation so a replaced snapshot cannot keep sending.
     const gen = (this.snapshotGen = (this.snapshotGen || 0) + 1);
     const sendAt = (offset) => {
@@ -580,6 +636,9 @@ class BoardLink {
       }
       if (offset >= paths.length) {
         this.snapshotTimer = null;
+        // One more Class/Mode push after the drip — catalog/spline may have
+        // contended for the wire while the early priority frame was in flight.
+        this.pushPriorityParams();
         return;
       }
       // Re-read at send time. Pre-baking let a late 109=0 overwrite waves.
