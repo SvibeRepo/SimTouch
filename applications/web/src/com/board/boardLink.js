@@ -38,7 +38,14 @@ import {
   readSplineCatalog,
   stemHash,
 } from "./boardCodec.js";
-import { cppByPath, decodeControl, encodeControl } from "./boardFields.js";
+import {
+  BOARD_PERF_DEFAULTS,
+  BOARD_PERF_INDEX_BY_KEY,
+  BOARD_PERF_KEY_BY_INDEX,
+  cppByPath,
+  decodeControl,
+  encodeControl,
+} from "./boardFields.js";
 
 const SPLINE_MODE = { bands: 0, fill: 1, along: 2 };
 
@@ -313,9 +320,14 @@ class BoardLink {
       this.clearSplineBusy();
       this.flushSplinePending();
     } else if (frame.opcode === OP_VALUES) {
+      const entries = readEntries(frame.payload) || [];
+      // Board-perf gates are not lab simParams. Always mirror the echo into the
+      // Com buttons — including during the hello snapshot drip, which otherwise
+      // swallows the connect push ACK and leaves the labels on stale defaults.
+      this.applyBoardPerfAck(entries);
       // Board echoes every SET. Writing those back mid-snapshot used to race
       // the drip and could pin boot Class/Mode (cell/Proximity) into the lab.
-      if (!this.snapshotTimer) this.applyAck(readEntries(frame.payload) || []);
+      if (!this.snapshotTimer) this.applyAck(entries);
     } else if (frame.opcode === OP_LOAD) {
       const load = readLoad(frame.payload);
       if (load)
@@ -441,22 +453,30 @@ class BoardLink {
     if (frame) this.ws.send(frame);
   }
 
-  // High-N test defaults on connect: period 2, rest off / stride 1 / subcap 4.
+  // High-N connect defaults — same table as Com → Board perf button labels.
   pushBoardPerfDefaults() {
-    const entries = [
-      { index: 220, value: 2 },
-      { index: 221, value: 0 },
-      { index: 222, value: 0 },
-      { index: 223, value: 1 },
-      { index: 224, value: 4 },
-      { index: 225, value: 0 },
-      { index: 226, value: 0 },
-      { index: 227, value: 0 },
-      { index: 228, value: 0 },
-    ].filter((e) => this.mask && maskHas(this.mask, e.index));
+    const entries = Object.entries(BOARD_PERF_INDEX_BY_KEY)
+      .map(([key, index]) => ({ index, value: BOARD_PERF_DEFAULTS[key] }))
+      .filter((e) => this.mask && maskHas(this.mask, e.index) && Number.isFinite(e.value));
     if (!entries.length || !this.linked || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+    // Optimistic label sync so the folder matches the SET even if VALUES is
+    // delayed behind the hello snapshot drip.
+    eventBus.emit("boardPerfGates", Object.fromEntries(entries.map((e) => [BOARD_PERF_KEY_BY_INDEX[e.index], e.value])));
     const frame = encodeEntries(0x01, entries);
     if (frame) this.ws.send(frame);
+  }
+
+  applyBoardPerfAck(entries) {
+    if (!entries?.length) return;
+    const patch = {};
+    for (const entry of entries) {
+      const key = BOARD_PERF_KEY_BY_INDEX[entry.index];
+      if (!key) continue;
+      const n = Number(entry.value);
+      if (!Number.isFinite(n)) continue;
+      patch[key] = n;
+    }
+    if (Object.keys(patch).length) eventBus.emit("boardPerfGates", patch);
   }
 
   splineModeCode(mode) {
@@ -623,7 +643,7 @@ class BoardLink {
         .filter((index) => index !== undefined)
     );
     const paths = Object.entries(cppByPath)
-      .filter(([, index]) => maskHas(this.mask, index))
+      .filter(([path, index]) => maskHas(this.mask, index) && !path.startsWith("boardPerf."))
       // Same values as pushPriorityParams — send those rows first in the drip too.
       .sort(([pathA, indexA], [pathB, indexB]) => {
         const a = priorityIndex.has(indexA) ? 0 : 1;
@@ -689,7 +709,8 @@ class BoardLink {
     try {
       for (const entry of entries) {
         const path = byIndex.get(entry.index);
-        if (!path) continue;
+        // Board-perf rows are mirrored via applyBoardPerfAck, not simParams.
+        if (!path || path.startsWith("boardPerf.")) continue;
         this.writeBack(path, entry.value);
       }
     } finally {

@@ -6,6 +6,7 @@ import { eventBus } from '../../util/eventManager.js';
 import { comManager } from '../../com/comManager.js';
 import { debugManager } from '../../util/debugManager.js';
 import { boardLink } from '../../com/board/boardLink.js';
+import { BOARD_PERF_DEFAULTS } from '../../com/board/boardFields.js';
 
 const BOARD_PERF_HEAT_STORAGE = "simtouch.boardPerf.heatBudgets";
 // warn/hot in ms for the 1s window (idle* = free %). Tuned to high-N bakeoff scale.
@@ -451,18 +452,7 @@ export class ComUi extends BaseUi {
       },
     ];
 
-    const defaults = {
-      period: 2,
-      parallel: 0,
-      cheap: 0,
-      stride: 1,
-      substeps: 4,
-      sizeFast: 0,
-      turbPar: 0,
-      modeOnce: 0,
-      stamp: 0,
-    };
-    this.boardPerfState = { ...defaults };
+    this.boardPerfState = { ...BOARD_PERF_DEFAULTS };
 
     const container = document.createElement("div");
     container.className = "boolean-button-container";
@@ -546,6 +536,7 @@ export class ComUi extends BaseUi {
 
     this.initHeatBudgetsUi();
     eventBus.on("boardPerfStats", (perf) => this.updateBoardPerfStats(perf));
+    eventBus.on("boardPerfGates", (patch) => this.applyBoardPerfGates(patch));
   }
 
   loadHeatBudgets() {
@@ -705,20 +696,8 @@ export class ComUi extends BaseUi {
     }
   }
 
-  resetBoardPerfLabels() {
+  paintBoardPerfButtons() {
     if (!this.boardPerfGates || !this.boardPerfButtons) return;
-    const defaults = {
-      period: 2,
-      parallel: 0,
-      cheap: 0,
-      stride: 1,
-      substeps: 4,
-      sizeFast: 0,
-      turbPar: 0,
-      modeOnce: 0,
-      stamp: 0,
-    };
-    this.boardPerfState = { ...defaults };
     for (const gate of this.boardPerfGates) {
       const button = this.boardPerfButtons[gate.key];
       if (!button) continue;
@@ -727,6 +706,26 @@ export class ComUi extends BaseUi {
       const isBool = gate.values.length === 2 && gate.values.includes(0) && gate.values.includes(1);
       if (isBool) button.classList.toggle("active", v === 1);
     }
+  }
+
+  resetBoardPerfLabels() {
+    if (!this.boardPerfGates || !this.boardPerfButtons) return;
+    this.boardPerfState = { ...BOARD_PERF_DEFAULTS };
+    this.paintBoardPerfButtons();
+  }
+
+  // Handshake SET echo / connect push — keep labels on the live board gates.
+  applyBoardPerfGates(patch) {
+    if (!patch || !this.boardPerfState) return;
+    let changed = false;
+    for (const [key, value] of Object.entries(patch)) {
+      if (!(key in this.boardPerfState)) continue;
+      const n = Number(value);
+      if (!Number.isFinite(n) || this.boardPerfState[key] === n) continue;
+      this.boardPerfState[key] = n;
+      changed = true;
+    }
+    if (changed) this.paintBoardPerfButtons();
   }
 
   setBoardLinkVisibility(linked) {

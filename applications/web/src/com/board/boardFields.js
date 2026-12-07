@@ -84,6 +84,35 @@ export const cppByPath = {
   "boardPerf.paintStamp": 228,
 };
 
+// Connect / product defaults — must match C++ SimConfig and Com → Board perf labels.
+export const BOARD_PERF_INDEX_BY_KEY = {
+  period: 220,
+  parallel: 221,
+  cheap: 222,
+  stride: 223,
+  substeps: 224,
+  sizeFast: 225,
+  turbPar: 226,
+  modeOnce: 227,
+  stamp: 228,
+};
+
+export const BOARD_PERF_KEY_BY_INDEX = Object.fromEntries(
+  Object.entries(BOARD_PERF_INDEX_BY_KEY).map(([key, index]) => [index, key])
+);
+
+export const BOARD_PERF_DEFAULTS = {
+  period: 2,
+  parallel: 0,
+  cheap: 0,
+  stride: 2,
+  substeps: 4,
+  sizeFast: 0,
+  turbPar: 1,
+  modeOnce: 0,
+  stamp: 0,
+};
+
 // Same stems and order as JS/Rust/C++ pattern_value (registry 109).
 export const PATTERN_NAMES = [
   "checkerboard",
