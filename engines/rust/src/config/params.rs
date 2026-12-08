@@ -141,8 +141,19 @@ pub mod pattern {
     pub const VORTEX: u8 = 13;
     pub const BUBBLES: u8 = 14;
     pub const SPLINE: u8 = 15;
+    pub const PORES: u8 = 16;
+    pub const STIPPLE: u8 = 17;
+    pub const MEMBRANE: u8 = 18;
+    pub const MAZE: u8 = 19;
+    pub const FINGERPRINT: u8 = 20;
+    pub const URCHIN: u8 = 21;
+    pub const DRIPS: u8 = 22;
+    pub const GRAIN: u8 = 23;
+    pub const HELIX: u8 = 24;
+    pub const DENDRITE: u8 = 25;
+    pub const NODES: u8 = 26;
 
-    pub const NAMES: [&str; 16] = [
+    pub const NAMES: [&str; 27] = [
         "checkerboard",
         "waves",
         "spiral",
@@ -159,6 +170,17 @@ pub mod pattern {
         "vortex",
         "bubbles",
         "spline",
+        "pores",
+        "stipple",
+        "membrane",
+        "maze",
+        "fingerprint",
+        "urchin",
+        "drips",
+        "grain",
+        "helix",
+        "dendrite",
+        "nodes",
     ];
 }
 
@@ -429,6 +451,28 @@ fn u8_clamped(v: f32, max: u8) -> u8 {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn turb_pattern_accepts_gallery_indices() {
+        let mut bag = [0.0f32; PARAM_COUNT];
+        bag[id::TURB_PATTERN] = pattern::NODES as f32;
+        let mut p = Params::default();
+        p.apply_slice(&bag);
+        assert_eq!(p.turb_pattern, pattern::NODES);
+
+        bag[id::TURB_PATTERN] = pattern::PORES as f32;
+        p.apply_slice(&bag);
+        assert_eq!(p.turb_pattern, pattern::PORES);
+
+        bag[id::TURB_PATTERN] = 99.0;
+        p.apply_slice(&bag);
+        assert_eq!(p.turb_pattern, (pattern::NAMES.len() - 1) as u8);
+    }
+}
+
 impl Params {
     pub fn apply_slice(&mut self, d: &[f32]) {
         if d.len() < PARAM_COUNT {
@@ -471,7 +515,7 @@ impl Params {
         self.turb_pull = g(id::TURB_PULL);
         self.turb_decay = g(id::TURB_DECAY);
         self.turb_freq = g(id::TURB_FREQ);
-        self.turb_pattern = u8_clamped(g(id::TURB_PATTERN), 15);
+        self.turb_pattern = u8_clamped(g(id::TURB_PATTERN), (pattern::NAMES.len() - 1) as u8);
         self.turb_contrast = g(id::TURB_CONTRAST);
         self.turb_separation = g(id::TURB_SEPARATION);
         self.turb_warp = g(id::TURB_WARP);

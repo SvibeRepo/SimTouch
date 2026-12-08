@@ -271,13 +271,18 @@ export class TurbulenceUi extends BaseUi {
     this.noiseFolder = noiseFolder;
     this.previewsFolder = noiseFolder;
 
+    // Pinned height + scrolling thumbs (same shell as the Spline panel).
+    const noisePanel = document.createElement('div');
+    noisePanel.className = 'noise-panel';
     const previewContainer = document.createElement('div');
-    previewContainer.className = 'pattern-preview-container';
+    previewContainer.className = 'pattern-preview-container noise-thumb-strip';
+    noisePanel.appendChild(previewContainer);
 
     const previewsContent = noiseFolder.domElement.querySelector('.children');
     if (previewsContent) {
-      previewsContent.appendChild(previewContainer);
+      previewsContent.appendChild(noisePanel);
     }
+    this.noisePanel = noisePanel;
 
     const splineFolder = this.gui.addFolder("Spline");
     this.splineFolder = splineFolder;
@@ -304,7 +309,18 @@ export class TurbulenceUi extends BaseUi {
       "Voronoi": "voronoi",
       "Fractal": "fractal",
       "Vortex": "vortex",
-      "Bubbles": "bubbles"
+      "Bubbles": "bubbles",
+      "Pores": "pores",
+      "Stipple": "stipple",
+      "Membrane": "membrane",
+      "Maze": "maze",
+      "Fingerprint": "fingerprint",
+      "Urchin": "urchin",
+      "Drips": "drips",
+      "Grain": "grain",
+      "Helix": "helix",
+      "Dendrite": "dendrite",
+      "Nodes": "nodes",
     };
 
     // Pattern style selector - bind to simParams
@@ -326,7 +342,18 @@ export class TurbulenceUi extends BaseUi {
         "Fractal": "fractal",
         "Vortex": "vortex",
         "Bubbles": "bubbles",
-        "Spline": "spline"
+        "Spline": "spline",
+        "Pores": "pores",
+        "Stipple": "stipple",
+        "Membrane": "membrane",
+        "Maze": "maze",
+        "Fingerprint": "fingerprint",
+        "Urchin": "urchin",
+        "Drips": "drips",
+        "Grain": "grain",
+        "Helix": "helix",
+        "Dendrite": "dendrite",
+        "Nodes": "nodes",
       })
       .onChange((value) => {
         if (this._settingPattern) return;
@@ -868,7 +895,10 @@ export class TurbulenceUi extends BaseUi {
     };
     setVisible(this.turbulenceDomainWarpController);
     setVisible(this.turbulenceDomainWarpSpeedController);
-    setVisible(this.turbulenceSymmetryController);
+    // Symmetry stays available while authoring a spline.
+    if (this.turbulenceSymmetryController?.domElement) {
+      this.turbulenceSymmetryController.domElement.style.display = "";
+    }
     setVisible(this.turbulencePatternFrequencyController);
     setVisible(this.turbulencePhaseController);
   }
@@ -1212,8 +1242,9 @@ export class TurbulenceUi extends BaseUi {
     if (this._folderSwitchGuard) return;
     this._folderSwitchGuard = true;
     try {
-      // Spline authoring starts from neutral scale each time it is opened.
+      // Spline authoring starts from neutral scale / no domain warp each open.
       this.turbulenceScaleController?.setValue(1);
+      this.turbulenceDomainWarpController?.setValue(0);
       const current = String(this.main?.simParams?.turbulence?.patternStyle || "").toLowerCase();
       if (current && current !== "spline") this._patternBeforeSpline = current;
       this._setPatternStyle("spline");

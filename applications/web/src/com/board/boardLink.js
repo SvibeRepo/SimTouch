@@ -811,6 +811,8 @@ class BoardLink {
         const path = prefix ? `${prefix}.${controller.property}` : controller.property;
         const index = cppByPath[path];
         if (index === undefined) {
+          // Mode rides SPLINE_SELECT/PUT, not a SET index.
+          if (path === "turbulence.splineMode" && (this.features & FEAT_SPLINE) !== 0) return;
           if (panel.feature !== undefined) return;
           this.lock(controller);
           return;

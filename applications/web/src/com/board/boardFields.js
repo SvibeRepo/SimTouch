@@ -106,7 +106,7 @@ export const BOARD_PERF_DEFAULTS = {
   period: 2,
   parallel: 0,
   cheap: 0,
-  stride: 2,
+  stride: 1,
   substeps: 4,
   sizeFast: 0,
   turbPar: 1,
@@ -132,6 +132,17 @@ export const PATTERN_NAMES = [
   "vortex",
   "bubbles",
   "spline",
+  "pores",
+  "stipple",
+  "membrane",
+  "maze",
+  "fingerprint",
+  "urchin",
+  "drips",
+  "grain",
+  "helix",
+  "dendrite",
+  "nodes",
 ];
 
 const patternStyle = Object.fromEntries(PATTERN_NAMES.map((name, i) => [name, i]));

@@ -213,7 +213,18 @@ export class PulseModulator {
         "vortex",
         "bubbles",
         "water",
-        "classicdrop"
+        "classicdrop",
+        "pores",
+        "stipple",
+        "membrane",
+        "maze",
+        "fingerprint",
+        "urchin",
+        "drips",
+        "grain",
+        "helix",
+        "dendrite",
+        "nodes",
       ];
     }
     // Attempt to get options from controller properties

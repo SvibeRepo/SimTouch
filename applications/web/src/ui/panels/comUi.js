@@ -440,7 +440,7 @@ export class ComUi extends BaseUi {
         key: "modeOnce",
         index: 227,
         values: [0, 1],
-        label: (v) => `Mode once ${v ? "on" : "off"}`,
+        label: (v) => (v ? "Mode once on" : "Mode once"),
         title: "Color levels once per frame. The proximity kernel stays.",
       },
       {

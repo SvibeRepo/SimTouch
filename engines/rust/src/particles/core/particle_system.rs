@@ -494,10 +494,11 @@ impl ParticleSystem {
             id::TURB_DECAY => p.turb_decay = value,
             id::TURB_FREQ => p.turb_freq = value,
             id::TURB_PATTERN => {
+                let max = (crate::config::params::pattern::NAMES.len() - 1) as f32;
                 p.turb_pattern = if value <= 0.0 {
                     0
-                } else if value >= 14.0 {
-                    14
+                } else if value >= max {
+                    max as u8
                 } else {
                     value as u8
                 };

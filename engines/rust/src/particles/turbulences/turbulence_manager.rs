@@ -185,6 +185,17 @@ pub fn pattern_value(kind: u8, x: f32, y: f32, cx: f32, cy: f32, p: &Params, tim
         pattern::VORTEX => patterns::vortex::value(x, y, cx, cy, freq, p, time),
         pattern::BUBBLES => patterns::bubbles::value(x, y, cx, cy, freq, p, time),
         pattern::SPLINE => patterns::spline::value(x, y, cx, cy, freq),
+        pattern::PORES => patterns::pores::value(x, y, cx, cy, freq, p, time),
+        pattern::STIPPLE => patterns::stipple::value(x, y, cx, cy, freq, p, time),
+        pattern::MEMBRANE => patterns::membrane::value(x, y, cx, cy, freq, p, time),
+        pattern::MAZE => patterns::maze::value(x, y, cx, cy, freq, p, time),
+        pattern::FINGERPRINT => patterns::fingerprint::value(x, y, cx, cy, freq, p, time),
+        pattern::URCHIN => patterns::urchin::value(x, y, cx, cy, freq, p, time),
+        pattern::DRIPS => patterns::drips::value(x, y, cx, cy, freq, p, time),
+        pattern::GRAIN => patterns::grain::value(x, y, cx, cy, freq, p, time),
+        pattern::HELIX => patterns::helix::value(x, y, cx, cy, freq, p, time),
+        pattern::DENDRITE => patterns::dendrite::value(x, y, cx, cy, freq, p, time),
+        pattern::NODES => patterns::nodes::value(x, y, cx, cy, freq, p, time),
         _ => patterns::checkerboard::value(x, y, cx, cy, freq, p, time),
     }
 }
@@ -683,6 +694,17 @@ mod tests {
             (pattern::FRACTAL, "fractal"),
             (pattern::VORTEX, "vortex"),
             (pattern::BUBBLES, "bubbles"),
+            (pattern::PORES, "pores"),
+            (pattern::STIPPLE, "stipple"),
+            (pattern::MEMBRANE, "membrane"),
+            (pattern::MAZE, "maze"),
+            (pattern::FINGERPRINT, "fingerprint"),
+            (pattern::URCHIN, "urchin"),
+            (pattern::DRIPS, "drips"),
+            (pattern::GRAIN, "grain"),
+            (pattern::HELIX, "helix"),
+            (pattern::DENDRITE, "dendrite"),
+            (pattern::NODES, "nodes"),
         ];
         let frames = 20u32;
         for (kind, name) in names {

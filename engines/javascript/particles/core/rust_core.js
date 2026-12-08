@@ -118,10 +118,13 @@ export const PARAM = {
   COUNT: 111,
 };
 
+// Same stems and order as JS/Rust/C++ pattern_value (append-only after spline).
 const PATTERNS = [
   "checkerboard", "waves", "spiral", "grid", "circles", "diamonds",
   "ripples", "dots", "water", "classicdrop", "cells", "voronoi",
   "fractal", "vortex", "bubbles", "spline",
+  "pores", "stipple", "membrane", "maze", "fingerprint",
+  "urchin", "drips", "grain", "helix", "dendrite", "nodes",
 ];
 
 const BEHAVIORS = ["None", "Fluid", "Swarm", "Automata", "Chain"];

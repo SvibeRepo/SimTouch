@@ -367,7 +367,9 @@ export class RandomizerUi extends BaseUi {
             const patternStyles = [
               "checkerboard", "waves", "spiral", "grid", "circles",
               "diamonds", "ripples", "dots", "water", "classicdrop",
-              "cells", "voronoi", "fractal", "vortex", "bubbles", "spline"
+              "cells", "voronoi", "fractal", "vortex", "bubbles", "spline",
+              "pores", "stipple", "membrane", "maze", "fingerprint",
+              "urchin", "drips", "grain", "helix", "dendrite", "nodes",
             ];
 
             // Get the current value
