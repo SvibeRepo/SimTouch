@@ -20,9 +20,22 @@ import { value as fractal } from "./patterns/fractal.js";
 import { value as vortex } from "./patterns/vortex.js";
 import { value as bubbles } from "./patterns/bubbles.js";
 import { fillPullRaw, signedDistance, value as spline } from "./patterns/spline.js";
+import { value as pores } from "./patterns/pores.js";
+import { value as stipple } from "./patterns/stipple.js";
+import { value as membrane } from "./patterns/membrane.js";
+import { value as maze } from "./patterns/maze.js";
+import { value as fingerprint } from "./patterns/fingerprint.js";
+import { value as urchin } from "./patterns/urchin.js";
+import { value as drips } from "./patterns/drips.js";
+import { value as grain } from "./patterns/grain.js";
+import { value as helix } from "./patterns/helix.js";
+import { value as dendrite } from "./patterns/dendrite.js";
+import { value as nodes } from "./patterns/nodes.js";
 //import { value as spline } from "./patterns/spline.js"
 
 // Same stem as Rust/C++ pattern_value. Index order matches registry 109.
+// Append-only after spline (15): pores stipple membrane maze fingerprint
+// urchin drips grain helix dendrite nodes.
 const pattern_value_fns = {
   checkerboard,
   waves,
@@ -40,6 +53,17 @@ const pattern_value_fns = {
   vortex,
   bubbles,
   spline,
+  pores,
+  stipple,
+  membrane,
+  maze,
+  fingerprint,
+  urchin,
+  drips,
+  grain,
+  helix,
+  dendrite,
+  nodes,
 };
 
 const PATTERN_NAMES = Object.keys(pattern_value_fns);
@@ -143,6 +167,7 @@ export class TurbulenceField {
 
     this.minScale = 0.008;
     this.maxScale = 0.03;
+    this.sizeSmooth = 0;
 
     this.timeOffset = timeOffset;
     this.noiseSeed = noiseSeed;
@@ -187,7 +212,18 @@ export class TurbulenceField {
       "bubbles": [0, 0],
       "spline": [0, 0],
       "water": [0, 0],
-      "classicdrop": [0, 0]
+      "classicdrop": [0, 0],
+      "pores": [0, 0],
+      "stipple": [0, 0],
+      "membrane": [0, 0],
+      "maze": [0, 0],
+      "fingerprint": [0, 0],
+      "urchin": [0, 0],
+      "drips": [0, 0],
+      "grain": [0, 0],
+      "helix": [0, 0],
+      "dendrite": [0, 0],
+      "nodes": [0, 0],
     };
 
     // New pattern offset controls
@@ -357,6 +393,7 @@ export class TurbulenceField {
       this.affectScale = turbulenceParams.affectScale ?? this.affectScale;
       this.minScale = turbulenceParams.minScale ?? this.minScale;
       this.maxScale = turbulenceParams.maxScale ?? this.maxScale;
+      this.sizeSmooth = turbulenceParams.sizeSmooth ?? this.sizeSmooth;
       this.patternStyle = turbulenceParams.patternStyle ?? this.patternStyle;
       this.decayRate = turbulenceParams.decayRate ?? this.decayRate;
 

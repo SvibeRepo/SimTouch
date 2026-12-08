@@ -12,7 +12,7 @@ use crate::config::params::{pattern, Params};
 
 pub use super::pattern_control::contrast::apply_contrast;
 pub use super::pattern_control::domain_warp::domain_warp;
-pub use super::pattern_control::force::{populate_spread, radius_from_noise, sample_force};
+pub use super::pattern_control::force::{populate_spread, radius_from_noise, sample_force, smooth_radius};
 pub use super::pattern_control::symmetry::symmetry;
 
 #[cfg(test)]

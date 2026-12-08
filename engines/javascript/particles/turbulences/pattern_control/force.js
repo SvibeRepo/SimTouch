@@ -1,3 +1,11 @@
+/** Temporal Size smooth. `sizeSmooth` 0 snaps; 1 uses rate 0.02. Same as Rust/C++. */
+export function smooth_radius(current, target, sizeSmooth) {
+  if (!(sizeSmooth > 0)) return target;
+  const s = Math.max(0, Math.min(1, sizeSmooth));
+  const rate = 1 - s * (1 - 0.02);
+  return current + (target - current) * rate;
+}
+
 /** applyTurbulence moved unchanged from TurbulenceField. */
 export function force(field, position, velocity, dt, particleIndex, system) {
     const [x, y] = position;
@@ -109,8 +117,12 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         const finalSize =
           field.minScale + tone * (field.maxScale - field.minScale);
 
-        // Set the particle size for this specific particle
-        system.particleRadii[particleIndex] = finalSize;
+        // Temporal Size smooth (0 = snap). Same mapping as Rust/C++.
+        system.particleRadii[particleIndex] = smooth_radius(
+          system.particleRadii[particleIndex],
+          finalSize,
+          field.sizeSmooth ?? 0
+        );
         if (field.tick.GetTick() && field.db) {
           console.log("Particle sizes:", system.particleRadii[0], system.particleRadii[1], system.particleRadii[2], system.particleRadii[3], system.particleRadii[4]);
         }

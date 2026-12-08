@@ -254,7 +254,9 @@ export class TurbulenceUi extends BaseUi {
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.minScale', value }));
     this.turbulenceMaxScaleController = this.gui.add(turbulenceParams, "maxScale", 0.001, 0.03, 0.001).name("T-White Size")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.maxScale', value }));
-    this.turbulenceMaxScaleController.domElement.classList.add("controller-section-gap");
+    this.turbulenceSizeSmoothController = this.gui.add(turbulenceParams, "sizeSmooth", 0, 1, 0.01).name("T-Size Smooth")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.sizeSmooth', value }));
+    this.turbulenceSizeSmoothController.domElement.classList.add("controller-section-gap");
 
     this.turbulenceSpeedController = this.gui.add(turbulenceParams, "speed", 0, 3).name("T-Speed")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.speed', value }));
@@ -754,6 +756,7 @@ export class TurbulenceUi extends BaseUi {
     if (this.turbulenceSpeedController) targets["T-Speed"] = this.turbulenceSpeedController;
     if (this.turbulenceMinScaleController) targets["T-Black Size"] = this.turbulenceMinScaleController;
     if (this.turbulenceMaxScaleController) targets["T-White Size"] = this.turbulenceMaxScaleController;
+    if (this.turbulenceSizeSmoothController) targets["T-Size Smooth"] = this.turbulenceSizeSmoothController;
 
     if (this.turbulenceRotationController) targets["T-Rot"] = this.turbulenceRotationController;
     if (this.turbulenceRotationSpeedController) targets["T-RotSpd"] = this.turbulenceRotationSpeedController;
@@ -811,6 +814,7 @@ export class TurbulenceUi extends BaseUi {
     safeUpdateDisplay(this.turbulenceSpeedController);
     safeUpdateDisplay(this.turbulenceMinScaleController);
     safeUpdateDisplay(this.turbulenceMaxScaleController);
+    safeUpdateDisplay(this.turbulenceSizeSmoothController);
     safeUpdateDisplay(this.turbulenceRotationController);
     safeUpdateDisplay(this.turbulenceRotationSpeedController);
     safeUpdateDisplay(this.turbulenceDecayRateController);
@@ -852,6 +856,7 @@ export class TurbulenceUi extends BaseUi {
     this.turbulenceFieldSensController?.show(fieldOn);
     this.turbulenceMinScaleController?.show(sizeOn);
     this.turbulenceMaxScaleController?.show(sizeOn);
+    this.turbulenceSizeSmoothController?.show(sizeOn);
   }
 
   syncSplinePatternVisibility(patternStyle) {

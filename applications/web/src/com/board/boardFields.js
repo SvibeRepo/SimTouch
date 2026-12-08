@@ -54,6 +54,7 @@ export const cppByPath = {
   "turbulence.fieldStrength": 168,
   "turbulence.fieldSign": 108,
   "turbulence.maxScale": 169,
+  "turbulence.sizeSmooth": 230,
   "rendering.cellMode": 140,
   "rendering.outputClass": 167,
   "rendering.maxDensity": 141,

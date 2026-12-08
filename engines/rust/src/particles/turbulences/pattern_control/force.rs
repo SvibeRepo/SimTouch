@@ -140,6 +140,17 @@ pub fn radius_from_noise(noise: f32, min_scale: f32, max_scale: f32) -> f32 {
     min_scale + tone * (max_scale - min_scale)
 }
 
+/// Temporal Size smooth. `size_smooth` 0 snaps; 1 uses rate 0.02.
+/// Same mapping on JavaScript and C++.
+pub fn smooth_radius(current: f32, target: f32, size_smooth: f32) -> f32 {
+    if size_smooth <= 0.0 {
+        return target;
+    }
+    let s = size_smooth.clamp(0.0, 1.0);
+    let rate = 1.0 - s * (1.0 - 0.02);
+    current + (target - current) * rate
+}
+
 /// Short-range separate for on-white particles. Gain is 0.25 of T-Pos Sens.
 /// `on_white` is the mask from `sample_force` — no second field sample.
 pub fn populate_spread(
@@ -208,5 +219,35 @@ pub fn populate_spread(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod smooth_radius_tests {
+    use super::smooth_radius;
+
+    #[test]
+    fn size_smooth_zero_snaps() {
+        assert!((smooth_radius(0.01, 0.03, 0.0) - 0.03).abs() < 1e-6);
+        assert!((smooth_radius(0.01, 0.03, -1.0) - 0.03).abs() < 1e-6);
+    }
+
+    #[test]
+    fn size_smooth_mid_moves_without_overshoot() {
+        let target = 0.03;
+        let mut r = 0.008;
+        for _ in 0..8 {
+            let next = smooth_radius(r, target, 0.5);
+            assert!(next > r);
+            assert!(next <= target + 1e-6);
+            r = next;
+        }
+        assert!((smooth_radius(0.008, target, 0.5) - (0.008 + (target - 0.008) * 0.51)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn size_smooth_one_uses_min_rate() {
+        let next = smooth_radius(0.0, 1.0, 1.0);
+        assert!((next - 0.02).abs() < 1e-6);
     }
 }

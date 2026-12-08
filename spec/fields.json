@@ -40,6 +40,7 @@
     {"index": 33, "name": "turbFieldStrength", "group": "turbulence", "rustName": "TURB_FIELD_STRENGTH", "rust": 107, "cpp": 168, "cppLabel": "Turb Field Strength", "js": "turbulence.fieldStrength"},
     {"index": 34, "name": "turbFieldSign", "group": "turbulence", "rustName": "TURB_FIELD_SIGN", "rust": 108, "cpp": 108, "cppLabel": "Turb Field Sign", "js": "turbulence.fieldSign"},
     {"index": 35, "name": "turbMaxScale", "group": "turbulence", "rustName": "TURB_MAX_SCALE", "rust": 106, "cpp": 169, "cppLabel": "Turb Max Scale", "js": "turbulence.maxScale"},
-    {"index": 36, "name": "turbAffectPopulate", "group": "turbulence", "rustName": "TURB_AFFECT_POPULATE", "rust": 109, "cpp": 229, "cppLabel": "Turb Affect Populate", "js": "turbulence.affectPopulate"}
+    {"index": 36, "name": "turbAffectPopulate", "group": "turbulence", "rustName": "TURB_AFFECT_POPULATE", "rust": 109, "cpp": 229, "cppLabel": "Turb Affect Populate", "js": "turbulence.affectPopulate"},
+    {"index": 37, "name": "turbSizeSmooth", "group": "turbulence", "rustName": "TURB_SIZE_SMOOTH", "rust": 110, "cpp": 230, "cppLabel": "Turb Size Smooth", "js": "turbulence.sizeSmooth"}
   ]
 }

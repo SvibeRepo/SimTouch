@@ -296,8 +296,10 @@ impl ParticleSystem {
             self.vy[i] = nvy;
             on_white[i] = white;
             if p.turb_affect_scale {
-                self.radius[i] =
+                let target =
                     turbulence::radius_from_noise(noise, p.turb_min_scale, p.turb_max_scale);
+                self.radius[i] =
+                    turbulence::smooth_radius(self.radius[i], target, p.turb_size_smooth);
             }
         }
         if p.turb_affect_populate {
@@ -506,6 +508,7 @@ impl ParticleSystem {
             id::TURB_WARP_SPEED => p.turb_warp_speed = value,
             id::TURB_SYMMETRY => p.turb_symmetry = value,
             id::TURB_MIN_SCALE => p.turb_min_scale = value,
+            id::TURB_SIZE_SMOOTH => p.turb_size_smooth = value.clamp(0.0, 1.0),
             id::TURB_BIAS_STRENGTH => p.turb_bias_strength = value,
             id::TURB_DIR_X => p.turb_dir_x = value,
             id::TURB_DIR_Y => p.turb_dir_y = value,

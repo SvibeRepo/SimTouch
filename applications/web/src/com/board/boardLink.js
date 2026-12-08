@@ -609,6 +609,7 @@ class BoardLink {
       "turbulence.affectScale",
       "turbulence.minScale",
       "turbulence.maxScale",
+      "turbulence.sizeSmooth",
       "turbulence.patternStyle",
       "colors.gradientPreset",
       "colors.gridBackgroundColor",
