@@ -79,9 +79,19 @@ export class PresetUi extends BaseUi {
     const saveButton = this._createButton("Save", async () => {
       const currentPreset = this.presetManager.getSelectedPreset(PresetManager.TYPES.MASTER);
       const defaultValue = (currentPreset && currentPreset !== "Default") ? currentPreset : "";
-      const name = await askPresetName("Enter preset name:", defaultValue);
+      await this.presetManager.refreshMasterBoards();
+      const result = await askPresetName("Enter preset name:", defaultValue, {
+        boards: this.presetManager.getMasterBoards(),
+        selectedBoard: this.presetManager.getMasterBoard(),
+      });
 
-      if (name) {
+      if (result) {
+        const name = typeof result === "string" ? result : result.name;
+        const board = typeof result === "object" ? result.board : null;
+        if (board) {
+          this.presetManager.setMasterBoard(board);
+          this.updateBoardDropdown(this.presetControls.boardSelect);
+        }
         const saved = this.presetManager.savePreset(PresetManager.TYPES.MASTER, name);
         this.updatePresetDropdown(this.presetControls.selector);
         if (!saved) {

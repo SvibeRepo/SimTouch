@@ -1,5 +1,15 @@
 // window.prompt is suppressed in the lab browser (returns ""), so Save never ran.
-export function askPresetName(message, defaultValue = "") {
+/**
+ * @param {string} message
+ * @param {string} [defaultValue]
+ * @param {{ boards?: string[]|null, selectedBoard?: string|null }} [options]
+ * @returns {Promise<string|null|{ name: string, board: string }>}
+ *   With `boards`, resolves `{ name, board }` or null. Otherwise the trimmed name or null.
+ */
+export function askPresetName(message, defaultValue = "", options = {}) {
+  const boards = Array.isArray(options.boards) ? options.boards.filter(Boolean) : null;
+  const withBoard = boards && boards.length > 0;
+
   return new Promise((resolve) => {
     const overlay = document.createElement("div");
     overlay.className = "preset-overlay";
@@ -18,6 +28,31 @@ export function askPresetName(message, defaultValue = "") {
     input.type = "text";
     input.value = defaultValue || "";
     input.autocomplete = "off";
+
+    let boardSelect = null;
+    if (withBoard) {
+      const boardLabel = document.createElement("label");
+      boardLabel.className = "preset-dialog-label";
+      boardLabel.textContent = "Folder";
+
+      boardSelect = document.createElement("select");
+      boardSelect.className = "preset-input preset-dialog-select";
+      for (const board of boards) {
+        const option = document.createElement("option");
+        option.value = board;
+        option.textContent = board;
+        boardSelect.appendChild(option);
+      }
+      const selected =
+        options.selectedBoard && boards.includes(options.selectedBoard)
+          ? options.selectedBoard
+          : boards[0];
+      boardSelect.value = selected;
+
+      dialog.append(label, input, boardLabel, boardSelect);
+    } else {
+      dialog.append(label, input);
+    }
 
     const buttons = document.createElement("div");
     buttons.className = "preset-buttons";
@@ -41,7 +76,12 @@ export function askPresetName(message, defaultValue = "") {
 
     const submit = () => {
       const name = input.value.trim();
-      if (name) finish(name);
+      if (!name) return;
+      if (withBoard) {
+        finish({ name, board: boardSelect.value });
+      } else {
+        finish(name);
+      }
     };
 
     const onKey = (event) => {
@@ -61,7 +101,7 @@ export function askPresetName(message, defaultValue = "") {
     });
 
     buttons.append(cancel, save);
-    dialog.append(label, input, buttons);
+    dialog.append(buttons);
     overlay.append(dialog);
     document.body.append(overlay);
     document.addEventListener("keydown", onKey);
