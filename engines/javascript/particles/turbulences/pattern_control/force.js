@@ -99,11 +99,12 @@ export function force(field, position, velocity, dt, particleIndex, system) {
 
       // Apply velocity scaling if enabled - works the same in either mode
       if (field.scaleField) {
-        // Use the new noise2D implementation (which uses proper coordinate processing)
-        // instead of directly scaling x and y
+        // Phase sample is bipolar; tone is [0,1] (Rust force.rs / C++).
+        // Raw (n1 - 0.5) zeros black at high T-Field Sens.
         const n1 = field.noise2D(x, y, field.time, true);
+        const t = Math.max(0, Math.min(1, (n1 + 1) * 0.5));
         const fieldSign = field.fieldSign !== undefined ? field.fieldSign : 1;
-        const scaleFactorField = 1.0 + (n1 - 0.5) * fieldSign * fieldStrength * 0.1;
+        const scaleFactorField = 1.0 + (t - 0.5) * fieldSign * fieldStrength * 0.1;
         newVx *= scaleFactorField;
         newVy *= scaleFactorField;
       }
