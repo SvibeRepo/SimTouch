@@ -303,6 +303,55 @@ export class PresetManager {
     return this.handlers[type] || null;
   }
 
+  getMasterBoards() {
+    const handler = this.getHandler(PresetManager.TYPES.MASTER);
+    return handler?.getBoards?.() || [];
+  }
+
+  getMasterBoard() {
+    const handler = this.getHandler(PresetManager.TYPES.MASTER);
+    return handler?.getActiveBoard?.() || null;
+  }
+
+  /** Re-list master board folders from the store (e.g. after adding a folder on disk). */
+  async refreshMasterBoards() {
+    const handler = this.getHandler(PresetManager.TYPES.MASTER);
+    if (!handler?.refreshBoards) {
+      return { ok: false, boardsChanged: false, activeChanged: false };
+    }
+    const result = await handler.refreshBoards();
+    if (result.activeChanged) {
+      this.emit("masterBoardChanged", handler.getActiveBoard());
+    }
+    return result;
+  }
+
+  /** Manual board select. Emits masterBoardChanged when the board changes. */
+  setMasterBoard(board) {
+    const handler = this.getHandler(PresetManager.TYPES.MASTER);
+    if (!handler?.setActiveBoard) return false;
+    const changed = handler.setActiveBoard(board);
+    if (changed) this.emit("masterBoardChanged", handler.getActiveBoard());
+    return changed;
+  }
+
+  /**
+   * Hello path: select board only if present. Returns true when applied.
+   * Logs when mapped but missing.
+   */
+  setMasterBoardFromHello(board) {
+    const handler = this.getHandler(PresetManager.TYPES.MASTER);
+    if (!handler?.setActiveBoardIfPresent) return false;
+    if (!board) return false;
+    if (!handler.getBoards().includes(board)) {
+      console.warn(`[presets] hello board "${board}" not in store; keeping ${handler.getActiveBoard()}`);
+      return false;
+    }
+    const changed = handler.setActiveBoardIfPresent(board);
+    if (changed) this.emit("masterBoardChanged", handler.getActiveBoard());
+    return changed;
+  }
+
   getPresetOptions(type) {
     const handler = this.getHandler(type);
     return handler ? handler.getPresetOptions() : [];

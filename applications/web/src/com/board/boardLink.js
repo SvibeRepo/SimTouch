@@ -5,6 +5,7 @@
 
 import { eventBus } from "../../util/eventManager.js";
 import { presetFlags } from "../../presets/presetFlags.js";
+import { helloNameToBoard } from "../../presets/boardPresetMap.js";
 import { loadSplineContoursLowres, splineStem } from "../../splines/spline_loader.js";
 import {
   FEAT_MIC,
@@ -156,6 +157,20 @@ class BoardLink {
     });
   }
 
+  applyMasterBoardFromHello(helloName) {
+    const board = helloNameToBoard(helloName);
+    if (!board) return;
+    const manager = this.ui?.presetManager;
+    if (!manager?.setMasterBoardFromHello) return;
+    // Refresh folder list so a board created on disk after boot is visible.
+    const apply = () => manager.setMasterBoardFromHello(board);
+    if (typeof manager.refreshMasterBoards === "function") {
+      manager.refreshMasterBoards().then(apply).catch(apply);
+    } else {
+      apply();
+    }
+  }
+
   setStatus(text) {
     this.state.status = text;
     this.statusCtrl?.updateDisplay();
@@ -288,6 +303,7 @@ class BoardLink {
       this.connectCtrl.name("Disconnect");
       this.setStatus(`${hello.name} ${hello.width}×${hello.height}`);
       this.applyHardwareScreen(hello);
+      this.applyMasterBoardFromHello(hello.name);
       eventBus.emit("boardLinkChanged", { linked: true });
       this.applyMask();
       // Class/Mode/theme sit late in Object.entries order (~240ms). Catalog, mic,

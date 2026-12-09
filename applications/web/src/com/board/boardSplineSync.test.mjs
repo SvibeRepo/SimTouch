@@ -73,7 +73,7 @@ failSplineEnsure();
 check("fail clears pending without flush", pending === null && flushCount === 0 && failTries === 1);
 
 const heart = JSON.parse(
-  readFileSync(new URL("../../../store/presets/master/heart-01.json", import.meta.url), "utf8")
+  readFileSync(new URL("../../../store/presets/master/lab/heart-01.json", import.meta.url), "utf8")
 );
 const turb = heart.data.turbulenceUi;
 const file = turb.splineFile || turb.controllers["T-SplineFile"];

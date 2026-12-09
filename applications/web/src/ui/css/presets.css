@@ -112,8 +112,27 @@
 }
 
 /* Presets panel is flat siblings — collapse top margin so gap stays 8px. */
-.lil-gui .children > .preset-buttons-container + .preset-select-wrap {
+.lil-gui .children > .preset-buttons-container + .preset-select-wrap,
+.lil-gui .children > .preset-buttons-container + .preset-select-row {
   margin-top: 0;
+}
+
+.preset-select-row {
+  display: flex;
+  gap: 8px;
+  width: calc(100% - 16px);
+  margin: 8px;
+  box-sizing: border-box;
+}
+
+.preset-select-row > .preset-select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.preset-select-row > .preset-board-select {
+  flex: 0 0 5.5rem;
+  max-width: 40%;
 }
 
 .spline-file-row {

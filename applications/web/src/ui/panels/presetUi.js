@@ -44,12 +44,13 @@ export class PresetUi extends BaseUi {
     }
 
     const actionsContainer = this._createActionButtons(containerElement);
-    const presetSelect = this._createPresetSelector(containerElement);
+    const row = this._createBoardAndPresetSelectors(containerElement);
     const navContainer = this._createNavigationControls(containerElement);
 
     // Store references for later access
     this.presetControls = {
-      selector: presetSelect,
+      selector: row.presetSelect,
+      boardSelect: row.boardSelect,
       playButton: navContainer.playButton,
       saveButton: actionsContainer.saveButton,
       deleteButton: actionsContainer.deleteButton,
@@ -59,6 +60,16 @@ export class PresetUi extends BaseUi {
       nextButton: navContainer.nextButton,
       speedContainer: navContainer.speedContainer,
     };
+
+    this.presetManager.on("masterBoardChanged", () => {
+      if (this.autoPlayActive) {
+        const playButton = this.presetControls.playButton;
+        if (playButton) this.toggleAutoPlay(playButton);
+        else this.stopAutoPlay();
+      }
+      this.updateBoardDropdown(this.presetControls.boardSelect);
+      this.updatePresetDropdown(this.presetControls.selector);
+    });
   }
 
   _createActionButtons(containerElement) {
@@ -116,15 +127,40 @@ export class PresetUi extends BaseUi {
     };
   }
 
-  _createPresetSelector(containerElement) {
+  _createBoardAndPresetSelectors(containerElement) {
+    const row = document.createElement("div");
+    row.className = "preset-select-row";
+
+    const boardSelect = document.createElement("select");
+    boardSelect.className = "preset-select preset-board-select";
+    boardSelect.title = "Board";
+
     const presetSelect = document.createElement("select");
     presetSelect.className = "preset-select";
-    const presetWrap = document.createElement("div");
-    presetWrap.className = "preset-select-wrap";
-    presetWrap.appendChild(presetSelect);
 
+    row.appendChild(boardSelect);
+    row.appendChild(presetSelect);
+    containerElement.appendChild(row);
 
+    this.updateBoardDropdown(boardSelect);
     this.updatePresetDropdown(presetSelect);
+
+    // Store is read once at boot; re-list board folders when the dropdown is opened.
+    boardSelect.addEventListener("pointerdown", () => {
+      this._refreshBoardList(boardSelect, presetSelect);
+    });
+    boardSelect.addEventListener("focus", () => {
+      this._refreshBoardList(boardSelect, presetSelect);
+    });
+
+    boardSelect.addEventListener("change", (e) => {
+      const board = e.target.value;
+      if (this.db) console.log(`Selected board: ${board}`);
+      // setMasterBoard emits masterBoardChanged → stops Play and refreshes lists.
+      if (!this.presetManager.setMasterBoard(board)) {
+        this.updatePresetDropdown(presetSelect);
+      }
+    });
 
     presetSelect.addEventListener("change", (e) => {
       const selected = e.target.value;
@@ -132,8 +168,39 @@ export class PresetUi extends BaseUi {
       this.presetManager.loadPreset(PresetManager.TYPES.MASTER, selected);
     });
 
-    containerElement.appendChild(presetWrap);
-    return presetSelect;
+    return { boardSelect, presetSelect };
+  }
+
+  updateBoardDropdown(selectElement) {
+    if (!selectElement || !this.presetManager) return;
+    const boards = this.presetManager.getMasterBoards();
+    selectElement.innerHTML = "";
+    for (const board of boards) {
+      const option = document.createElement("option");
+      option.value = board;
+      option.textContent = board;
+      selectElement.appendChild(option);
+    }
+    const current = this.presetManager.getMasterBoard();
+    if (current && boards.includes(current)) {
+      selectElement.value = current;
+    }
+  }
+
+  async _refreshBoardList(boardSelect, presetSelect) {
+    if (!this.presetManager || this._boardRefreshBusy) return;
+    this._boardRefreshBusy = true;
+    try {
+      const result = await this.presetManager.refreshMasterBoards();
+      if (result?.boardsChanged) {
+        this.updateBoardDropdown(boardSelect || this.presetControls?.boardSelect);
+      }
+      if (result?.activeChanged) {
+        this.updatePresetDropdown(presetSelect || this.presetControls?.selector);
+      }
+    } finally {
+      this._boardRefreshBusy = false;
+    }
   }
 
   _createNavigationControls(containerElement) {

@@ -12,6 +12,9 @@
 applications/web/store/
   presets/
     master/
+      lab/
+      3.4c/
+      <board>/
     pulse/
     input/
     turbulence/
@@ -23,6 +26,10 @@ applications/web/store/
 ```
 
 `splines/` is empty. Nothing in this design reads or writes it.
+
+### Master board nesting (2026-12-09)
+
+Master presets live under `store/presets/master/<board>/`, not flat under `master/`. Other type folders stay flat. `GET /presets/master/` lists board directory names; `GET /presets/master/<board>/` lists that board’s JSON files. The lab board dropdown and Play walk one board at a time; hello `"3.4C"` selects `3.4c` when that folder exists. Full design: `docs/superpowers/specs/2026-12-09-master-preset-boards-design.md`.
 
 One JSON file per preset:
 

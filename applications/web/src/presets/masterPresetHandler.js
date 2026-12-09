@@ -1,15 +1,266 @@
 import { PresetBaseHandler } from "./presetBaseHandler.js";
 import { debugManager } from "../util/debugManager.js";
+import { presetFlags } from "./presetFlags.js";
+import {
+  DEFAULT_BOARD,
+  isBoardFolderName,
+  pickDefaultBoard,
+} from "./boardPresetMap.js";
+
+const SPLIT_FLAG = "presetStoreLocalSplit";
+const LOCAL_VERSION = 2;
 
 export class MasterPresetHandler extends PresetBaseHandler {
   constructor(storageKey, defaultPresets, protectedPresets) {
     super(storageKey, defaultPresets, protectedPresets);
     this.uiComponents = {};
     this.initialState = null;
+    this.boards = [];
+    this.activeBoard = DEFAULT_BOARD;
+    this.filePresetsByBoard = {};
+    this.localPresetsByBoard = {};
+    this.hiddenNamesByBoard = {};
   }
 
   get db() {
     return debugManager.get('presets');
+  }
+
+  getBoards() {
+    return this.boards.slice();
+  }
+
+  getActiveBoard() {
+    return this.activeBoard;
+  }
+
+  /** Switch board. Returns true when the active board changed. */
+  setActiveBoard(board) {
+    if (!board || board === this.activeBoard) return false;
+    if (!this.boards.includes(board)) return false;
+    this.activeBoard = board;
+    this._syncActiveSlices();
+    this._rebuildView();
+    return true;
+  }
+
+  /** Hello / map path: select board only if it exists on disk. */
+  setActiveBoardIfPresent(board) {
+    if (!board || !this.boards.includes(board)) return false;
+    return this.setActiveBoard(board);
+  }
+
+  _syncActiveSlices() {
+    if (!this.filePresetsByBoard[this.activeBoard]) {
+      this.filePresetsByBoard[this.activeBoard] = {};
+    }
+    if (!this.localPresetsByBoard[this.activeBoard]) {
+      this.localPresetsByBoard[this.activeBoard] = {};
+    }
+    if (!this.hiddenNamesByBoard[this.activeBoard]) {
+      this.hiddenNamesByBoard[this.activeBoard] = new Set();
+    }
+    this.filePresets = this.filePresetsByBoard[this.activeBoard];
+    this.localPresets = this.localPresetsByBoard[this.activeBoard];
+    this.hiddenNames = this.hiddenNamesByBoard[this.activeBoard];
+  }
+
+  async _fetchBoardNames() {
+    const origin = presetFlags.storeOrigin;
+    const boardsResponse = await fetch(`${origin}/presets/master/`);
+    if (!boardsResponse.ok) {
+      throw new Error(`boards ${boardsResponse.status}`);
+    }
+    const boardNames = await boardsResponse.json();
+    if (!Array.isArray(boardNames)) {
+      throw new Error("boards list was not an array");
+    }
+    return boardNames.filter(isBoardFolderName);
+  }
+
+  async _loadBoardFiles(board) {
+    const origin = presetFlags.storeOrigin;
+    const files = {};
+    try {
+      const listResponse = await fetch(`${origin}/presets/master/${board}/`);
+      if (!listResponse.ok) {
+        console.warn(`Skipped master board list ${board}: ${listResponse.status}`);
+        return files;
+      }
+      const filenames = await listResponse.json();
+      if (!Array.isArray(filenames)) {
+        console.warn(`Skipped master board list ${board}: not an array`);
+        return files;
+      }
+      for (const filename of filenames) {
+        try {
+          const fileResponse = await fetch(
+            `${origin}/presets/master/${board}/${filename}`
+          );
+          if (!fileResponse.ok) {
+            console.warn(
+              `Skipped preset file master/${board}/${filename}: ${fileResponse.status}`
+            );
+            continue;
+          }
+          const body = await fileResponse.json();
+          if (!body || typeof body.name !== "string" || !("data" in body)) {
+            console.warn(`Skipped unreadable preset file master/${board}/${filename}`);
+            continue;
+          }
+          files[body.name] = body.data;
+        } catch (error) {
+          console.warn(`Skipped preset file master/${board}/${filename}`, error);
+        }
+      }
+    } catch (error) {
+      console.warn(`Skipped master board ${board}`, error);
+    }
+    return files;
+  }
+
+  /**
+   * Re-list board folders from the store. Loads files for newly seen boards only.
+   * Keeps the active board and localStorage working copies.
+   */
+  async refreshBoards() {
+    const before = this.boards.slice();
+    try {
+      const names = await this._fetchBoardNames();
+      this.storeReachable = true;
+      this.boards = names;
+      for (const board of this.boards) {
+        if (!Object.prototype.hasOwnProperty.call(this.filePresetsByBoard, board)) {
+          this.filePresetsByBoard[board] = await this._loadBoardFiles(board);
+        }
+        if (!this.localPresetsByBoard[board]) this.localPresetsByBoard[board] = {};
+        if (!this.hiddenNamesByBoard[board]) this.hiddenNamesByBoard[board] = new Set();
+      }
+      let activeChanged = false;
+      if (this.boards.length > 0 && !this.boards.includes(this.activeBoard)) {
+        this.activeBoard = pickDefaultBoard(this.boards);
+        activeChanged = true;
+        this._syncActiveSlices();
+        this._rebuildView();
+      }
+      const boardsChanged =
+        before.length !== this.boards.length ||
+        before.some((name, i) => name !== this.boards[i]);
+      return { ok: true, boardsChanged, activeChanged };
+    } catch (error) {
+      if (this.db) console.warn("Preset store board refresh failed", error);
+      return { ok: false, boardsChanged: false, activeChanged: false };
+    }
+  }
+
+  async loadFiles() {
+    this.filePresetsByBoard = {};
+    this.boards = [];
+    this.storeReachable = false;
+    try {
+      this.boards = await this._fetchBoardNames();
+      this.storeReachable = true;
+      this.activeBoard = pickDefaultBoard(this.boards);
+
+      for (const board of this.boards) {
+        this.filePresetsByBoard[board] = await this._loadBoardFiles(board);
+      }
+    } catch (error) {
+      this.storeReachable = false;
+      if (this.db) console.warn("Preset store unreachable for master", error);
+      if (this.boards.length === 0) {
+        this.boards = [DEFAULT_BOARD];
+        this.activeBoard = DEFAULT_BOARD;
+        this.filePresetsByBoard[DEFAULT_BOARD] = {};
+      }
+    }
+
+    this._loadLocal();
+    this._syncActiveSlices();
+    this._rebuildView();
+    return this.storeReachable;
+  }
+
+  _loadLocal() {
+    this.localPresetsByBoard = {};
+    this.hiddenNamesByBoard = {};
+    if (!presetFlags.useLocalStorage) {
+      return;
+    }
+    const parsed = this._readLocalRaw();
+    const boardsMap = this._normalizeLocalBoards(parsed);
+    const splitDone =
+      typeof localStorage !== "undefined" && localStorage.getItem(SPLIT_FLAG) === "1";
+
+    for (const [board, map] of Object.entries(boardsMap)) {
+      if (!isBoardFolderName(board) || !map || typeof map !== "object" || Array.isArray(map)) {
+        continue;
+      }
+      const files = this.filePresetsByBoard[board] || {};
+      const local = {};
+      if (this.storeReachable && !splitDone) {
+        for (const name of Object.keys(map)) {
+          if (!Object.prototype.hasOwnProperty.call(files, name)) {
+            local[name] = map[name];
+          }
+        }
+      } else {
+        Object.assign(local, map);
+      }
+      this.localPresetsByBoard[board] = local;
+      this.hiddenNamesByBoard[board] = new Set();
+    }
+
+    if (this.storeReachable && !splitDone) {
+      this._writeLocal();
+    }
+  }
+
+  _normalizeLocalBoards(parsed) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    if (parsed.v === LOCAL_VERSION && parsed.boards && typeof parsed.boards === "object") {
+      return parsed.boards;
+    }
+    // Pre-board flat map of master snapshots → lab.
+    return { [DEFAULT_BOARD]: parsed };
+  }
+
+  _writeLocal() {
+    if (!presetFlags.useLocalStorage || typeof localStorage === "undefined") return false;
+    // Keep the nested map in sync if a base method reassigned this.localPresets.
+    if (this.activeBoard) {
+      this.localPresetsByBoard[this.activeBoard] = this.localPresets;
+    }
+    try {
+      localStorage.setItem(
+        this.storageKey,
+        JSON.stringify({ v: LOCAL_VERSION, boards: this.localPresetsByBoard })
+      );
+      return true;
+    } catch (error) {
+      console.error(`Failed to save presets for ${this.storageKey}:`, error);
+      return false;
+    }
+  }
+
+  /** Replace working copies for the active board only. */
+  replaceLocal(map) {
+    if (!presetFlags.useLocalStorage) return false;
+    const previous = { ...this.localPresets };
+    this.localPresets = {};
+    this.localPresetsByBoard[this.activeBoard] = this.localPresets;
+    this.hiddenNames.clear();
+    if (!this._writeLocal()) {
+      this.localPresets = previous;
+      this.localPresetsByBoard[this.activeBoard] = this.localPresets;
+      return false;
+    }
+    this._rebuildView();
+    for (const [name, data] of Object.entries(map)) {
+      if (this.protectedPresets.includes(name)) continue;
+      if (!this.savePreset(name, data)) return false;
+    }
+    return true;
   }
 
   setComponents(components) {
