@@ -6,22 +6,25 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.93,
-        "FadInSpd": 0.08,
-        "FadOutSpd": 0.5,
+        "Sensitivity": 0.71,
+        "FadInSpd": 0.04,
+        "FadOutSpd": 0,
         "Time Step": 0.016666666666666666,
         "SimSpeed": 0.3,
-        "PicFlipRatio": 0.61
+        "Engine": "rust"
       }
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 1920,
+        "P-Count": 2650,
         "P-Size": 0.01,
-        "P-VeloMax": 1,
+        "P-VeloMax": 0.31,
         "P-VeloDamp": 0,
+        "P-VeloHold": 0,
+        "P-PosHold": 0,
         "P-Opacity": 1,
-        "P-Color": "FFFFFF"
+        "P-Color": "FFFFFF",
+        "PicFlipRatio": 0
       }
     },
     "gravityUi": {
@@ -37,12 +40,12 @@
         "C-GridRez": 10,
         "C-Bounce": 0.8,
         "C-Damping": 0.98,
-        "C-RestDens": 21.2
+        "C-RestDens": 6.8
       }
     },
     "boundaryUi": {
       "controllers": {
-        "B-Mode": "WARP",
+        "B-Mode": "BOUNCE",
         "B-Scale": 1,
         "B-Repulse": 0,
         "B-Friction": 0.2,
@@ -53,26 +56,28 @@
       "modulators": []
     },
     "inputModUi": {
-      "enabled": true,
+      "enabled": false,
       "sensitivity": 5,
       "modulators": []
     },
     "turbulenceUi": {
       "controllers": {
         "T-AfPosition": false,
-        "T-AfScaleF": true,
+        "T-AfPopulate": false,
+        "T-AfScaleF": false,
         "T-AfScale": true,
         "T-Position": 1,
         "T-Pos Sens": 3.6,
-        "T-Field": 0.53,
-        "T-Field Sens": 2.28,
+        "T-Field": 1,
+        "T-Field Sens": 0.81,
         "T-Scale": 1,
-        "T-Speed": 1.407,
-        "T-Black Size": 0.002,
-        "T-White Size": 0.008,
+        "T-Speed": 1.917,
+        "T-Black Size": 0.003,
+        "T-White Size": 0.009,
+        "T-Size Smooth": 0.98,
         "T-Rot": 0,
         "T-RotSpd": 0,
-        "T-Decay": 0.9631,
+        "T-Decay": 0.9717,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -133,13 +138,9 @@
       "controllers": {
         "Class": false,
         "Cell Mode": false,
+        "Engine": false,
         "C-Enabled": false,
-        "T-Position": false,
-        "T-Pos Sens": false,
-        "T-Field": false,
-        "T-Field Sens": false,
-        "T-Black Size": false,
-        "T-White Size": false,
+        "T-Size Smooth": false,
         "T-SplineLook": false,
         "Enable External": false,
         "Enable EMU": false,
@@ -153,6 +154,8 @@
         "P-Size": false,
         "P-VeloMax": false,
         "P-VeloDamp": false,
+        "P-VeloHold": false,
+        "P-PosHold": false,
         "P-Opacity": false,
         "P-Color": false,
         "G-X": false,
@@ -168,10 +171,17 @@
         "B-Friction": false,
         "B-Bounce": false,
         "T-AfPosition": false,
+        "T-AfPopulate": false,
         "T-AfScaleF": false,
         "T-AfScale": false,
+        "T-Position": false,
+        "T-Pos Sens": false,
+        "T-Field": false,
+        "T-Field Sens": false,
         "T-Scale": false,
         "T-Speed": false,
+        "T-Black Size": false,
+        "T-White Size": false,
         "T-Rot": false,
         "T-RotSpd": false,
         "T-Decay": false,
@@ -225,8 +235,8 @@
     },
     "gridUi": {
       "screen": {
-        "width": 240,
-        "height": 240,
+        "width": 800,
+        "height": 800,
         "shape": "circular"
       },
       "gridSpecs": {

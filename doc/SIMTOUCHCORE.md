@@ -12,7 +12,7 @@ PlatformIO name `SimTouchCore`, version 0.2.0 (`library.json`). The portable cor
 
 | Tree | Path | What links it |
 |---|---|---|
-| SimTouchCore Library | `engines/cpp/` | P4 panel and `engines/cpp/examples/waveshare_esp32p4_3.4c`. Separate git repo, gitignored by SimTouch. |
+| SimTouchCore Library | `engines/cpp/` | Panel example `engines/cpp/examples/simtouch_arduino` (3.4C + T-RGB). Separate git repo, gitignored by SimTouch. |
 | Phase2 fork | `applications/embedded/phase2/` | Phase2 PlatformIO envs. Its `include/` and `src/` are separate copies. |
 | JavaScript sources | `engines/javascript/` | Pattern lab, through the `src/simulation` junction. The running tick is `engines/rust`. |
 | Pattern lab | `applications/web/` | Browser host. |

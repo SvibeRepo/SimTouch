@@ -23,7 +23,7 @@ These documents provide essential context about the project structure, current s
 
 ## Agent Scope
 
-- Suit-library physics lives in `engines/cpp` (the PlatformIO library, its own git repo) and is exercised by `engines/cpp/examples/waveshare_esp32p4_3.4c`. The pattern lab in `applications/web` is where that behavior is watched. The order of work is `doc/GOALS.md`.
+- Suit-library physics lives in `engines/cpp` (the PlatformIO library, its own git repo) and is exercised by `engines/cpp/examples/simtouch_arduino`. The pattern lab in `applications/web` is where that behavior is watched. The order of work is `doc/GOALS.md`.
 - What to build next is `doc/GOALS.md`. The lab runs the JavaScript tick and the Rust tick from `sim.engine`. JavaScript is the reference. Rust matches it.
 - `applications/embedded/phase2` is kept, including its copied physics. Do not port it onto `engines/cpp` as part of ordinary library work.
 - `applications/embedded/phase1` is the display slave of the pattern lab. The simulation runs in the browser. Do not link it to `engines/cpp`.
