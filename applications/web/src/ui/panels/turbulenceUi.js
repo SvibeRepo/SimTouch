@@ -366,8 +366,13 @@ export class TurbulenceUi extends BaseUi {
           this._patternBeforeSpline = this._lastPatternStyle;
         }
         this._lastPatternStyle = style;
-        if (style === "spline") this._openSplineClosePreviews();
-        else this._openPreviewsCloseSpline();
+        if (style === "spline") {
+          // Preset setData must keep T-Scale / DomWarp; manual open resets them.
+          if (this._applyingPreset) this._showSplineFolderForPreset();
+          else this._openSplineClosePreviews();
+        } else if (!this._applyingPreset) {
+          this._openPreviewsCloseSpline();
+        }
         this.syncSplinePatternVisibility(style);
         // Keep preview manager update
         if (this.previewManager) {
@@ -1249,20 +1254,36 @@ export class TurbulenceUi extends BaseUi {
       if (current && current !== "spline") this._patternBeforeSpline = current;
       this._setPatternStyle("spline");
       this._lastPatternStyle = "spline";
-      if (this.previewsFolder && !this.previewsFolder.domElement.classList.contains("closed")) {
-        this.previewsFolder.close();
-      }
-      this.previewManager?.setFolderOpen(false);
-      if (this.splineFolder && this.splineFolder.domElement.classList.contains("closed")) {
-        this.splineFolder.open();
-      }
-      this.isSplineFolderOpen = true;
-      this.syncSplinePatternVisibility(String(this.main?.simParams?.turbulence?.patternStyle || "").toLowerCase());
-      this.isPreviewsFolderOpen = false;
-      this._startSplinePreview();
+      this._revealSplineFolderUi();
     } finally {
       setTimeout(() => { this._folderSwitchGuard = false; }, 0);
     }
+  }
+
+  // Preset load: show the spline UI without resetting T-Scale / DomWarp.
+  _showSplineFolderForPreset() {
+    if (this._folderSwitchGuard) return;
+    this._folderSwitchGuard = true;
+    try {
+      this._lastPatternStyle = "spline";
+      this._revealSplineFolderUi();
+    } finally {
+      setTimeout(() => { this._folderSwitchGuard = false; }, 0);
+    }
+  }
+
+  _revealSplineFolderUi() {
+    if (this.previewsFolder && !this.previewsFolder.domElement.classList.contains("closed")) {
+      this.previewsFolder.close();
+    }
+    this.previewManager?.setFolderOpen(false);
+    if (this.splineFolder && this.splineFolder.domElement.classList.contains("closed")) {
+      this.splineFolder.open();
+    }
+    this.isSplineFolderOpen = true;
+    this.syncSplinePatternVisibility(String(this.main?.simParams?.turbulence?.patternStyle || "").toLowerCase());
+    this.isPreviewsFolderOpen = false;
+    this._startSplinePreview();
   }
 
   _openPreviewsCloseSpline(fromClick = false) {
@@ -1403,6 +1424,7 @@ export class TurbulenceUi extends BaseUi {
       return false;
     }
 
+    this._applyingPreset = true;
     try {
       const targets = this.getControlTargets();
       const controllers = { ...data.controllers };
@@ -1454,6 +1476,11 @@ export class TurbulenceUi extends BaseUi {
         }
       }
       if (file) {
+        // Remember the stem synchronously so boardLink.presetLoaded can SELECT
+        // before the async contour fetch finishes (field-only was too late when
+        // setParameters/other paths cleared it).
+        this._rememberSpline(file);
+        this.main?.turbulenceField?.setSpline({ file, contours: [] });
         this._loadNamedSpline(file);
       } else {
         this._rememberSpline("");
@@ -1472,13 +1499,17 @@ export class TurbulenceUi extends BaseUi {
       this.resetBias();
       this.previewManager?.refreshInactivePreviews();
       const style = String(this.main?.simParams?.turbulence?.patternStyle || "").toLowerCase();
-      if (style === "spline") this._openSplineClosePreviews();
+      // Open the spline folder without clobbering preset T-Scale / DomWarp
+      // (_openSplineClosePreviews forces scale=1, warp=0 for manual authoring).
+      if (style === "spline") this._showSplineFolderForPreset();
       else this._drawSplinePreview();
 
       return true;
     } catch (error) {
       console.error("Error applying turbulence preset:", error);
       return false;
+    } finally {
+      this._applyingPreset = false;
     }
   }
 

@@ -104,6 +104,9 @@ class BoardLink {
     // Latest stem requested while a PUT is in flight. ACK flushes this.
     this.splinePending = null;
     this.splineBusyTimer = null;
+    // True while hello/preset SET drip owns the UART — SELECT waits for the end.
+    this.splineEnsureAfterSnapshot = false;
+    this.splineFailTries = 0;
     this.spectrumOn = false;
     this.state = { port: "", status: "Idle", load: "", connect: () => this.onConnect() };
     this.listening = false;
@@ -141,8 +144,11 @@ class BoardLink {
     eventBus.on("presetLoaded", () => {
       this.bulkSilent = false;
       if (this.linked) {
+        // Snapshot SET drip and SPLINE_SELECT/PUT share one UART. Queue the
+        // stem until the drip finishes so SELECT ACKs are not lost mid-flood
+        // (empty spline + Size ON → every particle stuck at black size).
         this.pushSnapshot();
-        this.ensureSplineFromLab();
+        this.queueSplineEnsure();
       }
     });
     eventBus.on("presetApplyFailed", () => {
@@ -293,18 +299,31 @@ class BoardLink {
       }
       this.pushPriorityParams();
       this.pushSnapshot();
+      // Always try the lab stem after the first SET drip. Catalog may have been
+      // processed before linked=true (hashes kept, ensure skipped) or land mid-drip.
+      this.splineEnsureAfterSnapshot = true;
       this.pushMicFromUi();
       this.pushSpectrum();
-      // Wait for SPLINE_CATALOG before ensureSpline so baked stems SELECT, not PUT.
     } else if (frame.opcode === OP_SPLINE_CATALOG) {
       // Board may send several catalog frames (79 hashes each). Merge them.
       const hashes = readSplineCatalog(frame.payload) || [];
       for (const h of hashes) this.splineHashes.add(h >>> 0);
-      this.ensureSplineFromLab();
+      this.queueSplineEnsure();
     } else if (frame.opcode === OP_SPLINE_ACK) {
       const ack = readSplineAck(frame.payload);
       if (ack?.status === SPLINE_ACK_OK && ack.stemHash) {
         this.splineHashes.add(ack.stemHash >>> 0);
+        this.splineFailTries = 0;
+        // Drop the retry copy only when it matches this ACK. A newer stem may
+        // already be queued in splinePending while this SELECT/PUT finishes.
+        if (this.splinePending) {
+          const pendingStem = splineStem(
+            String(this.splinePending.file || "").replace(/^.*[\\/]/, "")
+          );
+          if (pendingStem && (stemHash(pendingStem) >>> 0) === (ack.stemHash >>> 0)) {
+            this.splinePending = null;
+          }
+        }
       } else if (ack?.status === SPLINE_ACK_MISSING && ack.stemHash) {
         // Hash was in the catalog set but the stem is not on the board — PUT.
         this.splineHashes.delete(ack.stemHash >>> 0);
@@ -427,12 +446,26 @@ class BoardLink {
       paramPath === "turbulence.splineFile" ||
       paramPath === "turbulence.splineMode"
     ) {
-      this.ensureSplineFromLab();
+      const style = String(
+        paramPath === "turbulence.patternStyle"
+          ? value
+          : this.ui?.main?.simParams?.turbulence?.patternStyle || ""
+      ).toLowerCase();
+      if (style !== "spline") {
+        // Drop in-flight SELECT/PUT retries so a stale spline ACK cannot pin the
+        // board after the lab already moved to a noise pattern.
+        this.cancelSplineSync();
+      } else {
+        this.queueSplineEnsure();
+      }
     }
     const index = cppByPath[paramPath];
     if (index === undefined || !maskHas(this.mask, index)) return;
     const encoded = this.clamp(paramPath, encodeControl(paramPath, value));
-    if (encoded === undefined) return;
+    if (encoded === undefined) {
+      console.warn(`[board] skip ${paramPath} (encode failed)`, value);
+      return;
+    }
     // Do not cancel the hello snapshot here. Batches re-read live values, so a
     // late pack cannot pin an old turbPatternStyle, and aborting left Rot /
     // blur / phase / style at boot defaults whenever any slider moved early.
@@ -492,14 +525,23 @@ class BoardLink {
     }
   }
 
+  cancelSplineSync() {
+    this.splinePending = null;
+    this.splineEnsureAfterSnapshot = false;
+    this.splineFailTries = 0;
+    this.clearSplineBusy();
+  }
+
   armSplineBusy() {
     this.splineBusy = true;
     if (this.splineBusyTimer) clearTimeout(this.splineBusyTimer);
-    // ACK can be lost when [perf] text shares the UART. Do not leave thumbs dead.
+    // ACK can be lost when [perf] text / snapshot SETs share the UART.
+    // One delayed retry against the *live* lab stem (not a stale pending style).
     this.splineBusyTimer = setTimeout(() => {
       this.splineBusyTimer = null;
       this.splineBusy = false;
-      this.flushSplinePending();
+      this.splinePending = null;
+      this.queueSplineEnsure();
     }, 2500);
   }
 
@@ -507,25 +549,64 @@ class BoardLink {
     const pending = this.splinePending;
     if (!pending || this.splineBusy) return;
     this.splinePending = null;
-    this.ensureSpline(pending.file, pending.mode, pending.style);
+    // Always re-read the lab — pending.style can be stale after a pattern change.
+    this.ensureSplineFromLab();
+  }
+
+  // Hello snapshot and preset dump drip SETs every 40ms. SELECT/PUT must wait.
+  queueSplineEnsure() {
+    if (!this.linked) return;
+    const style = String(this.ui?.main?.simParams?.turbulence?.patternStyle || "").toLowerCase();
+    if (style !== "spline") {
+      this.cancelSplineSync();
+      return;
+    }
+    if (this.snapshotTimer) {
+      this.splineEnsureAfterSnapshot = true;
+      return;
+    }
+    this.ensureSplineFromLab();
   }
 
   ensureSplineFromLab() {
     const turb = this.ui?.main?.simParams?.turbulence;
     if (!turb) return;
     const style = String(turb.patternStyle || "").toLowerCase();
+    if (style !== "spline") {
+      this.cancelSplineSync();
+      return;
+    }
     const file = turb.splineFile || this.ui?.main?.turbulenceField?.splineFile || "";
     this.ensureSpline(file, this.splineModeCode(turb.splineMode), style);
+  }
+
+  failSplineEnsure(reason) {
+    if (reason) console.warn("[board] ensureSpline failed", reason);
+    this.splinePending = null;
+    this.clearSplineBusy();
+    this.splineFailTries = (this.splineFailTries || 0) + 1;
+    if (this.splineFailTries > 3) return;
+    // Deferred live retry — never flushPending here (that tight-looped on PUT errors).
+    setTimeout(() => this.queueSplineEnsure(), 500);
   }
 
   async ensureSpline(fileOrStem, mode, patternStyle) {
     if (!this.linked) return;
     if ((this.features & FEAT_SPLINE) === 0) return;
     const style = String(patternStyle || "").toLowerCase();
-    if (style !== "spline") return;
+    if (style !== "spline") {
+      this.cancelSplineSync();
+      return;
+    }
     const stem = splineStem(String(fileOrStem || "").replace(/^.*[\\/]/, ""));
     if (!stem) return;
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+
+    if (this.snapshotTimer) {
+      this.splineEnsureAfterSnapshot = true;
+      this.splinePending = { file: fileOrStem, mode, style };
+      return;
+    }
 
     if (this.splineBusy) {
       this.splinePending = { file: fileOrStem, mode, style };
@@ -534,6 +615,10 @@ class BoardLink {
 
     const hash = stemHash(stem);
     if (this.splineHashes.has(hash)) {
+      // Keep a retry copy: SELECT used to fire-and-forget, so a lost ACK left
+      // the board on an empty buffer (flat Size) with no follow-up PUT.
+      this.splinePending = { file: fileOrStem, mode, style };
+      this.armSplineBusy();
       const frame = encodeSplineSelect(stem, mode);
       if (frame) this.ws.send(frame);
       return;
@@ -542,6 +627,12 @@ class BoardLink {
     this.armSplineBusy();
     try {
       const contours = await loadSplineContoursLowres(presetFlags.storeOrigin, stem);
+      // Lab may have left spline while contours were fetching.
+      const liveStyle = String(this.ui?.main?.simParams?.turbulence?.patternStyle || "").toLowerCase();
+      if (liveStyle !== "spline") {
+        this.cancelSplineSync();
+        return;
+      }
       // packSplineContours wants array points; normalizeContours uses {x,y}.
       const asArrays = contours.map((c) => ({
         closed: c.closed,
@@ -550,24 +641,22 @@ class BoardLink {
       }));
       const built = packSplineContours(asArrays, mode, 256);
       if (!built) {
-        this.clearSplineBusy();
-        this.flushSplinePending();
+        this.failSplineEnsure("pack failed");
         return;
       }
       const frames = chunkSplinePut(stem, mode, built.pack);
       if (!frames) {
-        this.clearSplineBusy();
-        this.flushSplinePending();
+        this.failSplineEnsure("chunk failed");
         return;
       }
+      // Same retry copy as SELECT — multi-chunk PUT is easy to lose mid-drip.
+      this.splinePending = { file: fileOrStem, mode, style };
       for (const frame of frames) this.ws.send(frame);
       // SELECT after PUT so mode/stem stick even if PUT already applied.
       const select = encodeSplineSelect(stem, mode);
       if (select) this.ws.send(select);
     } catch (err) {
-      console.warn("[board] ensureSpline failed", err);
-      this.clearSplineBusy();
-      this.flushSplinePending();
+      this.failSplineEnsure(err);
     }
   }
 
@@ -575,8 +664,8 @@ class BoardLink {
     if (path === "turbulence.patternStyle") {
       const fromParams = dig(this.ui?.main?.simParams, path);
       const live = this.ui?.main?.turbulenceField?.patternStyle;
-      // Prefer the panel value. The field default used to stay "Checkerboard"
-      // while simParams already held waves, so hello snapshots pinned style 0.
+      // Prefer simParams (panel binding). Fall back to the live field when the
+      // param is missing; field alone used to stay on Checkerboard after waves.
       return fromParams ?? live;
     }
     // T-Offset lives on the field only; simParams.turbulence has no copy.
@@ -607,6 +696,7 @@ class BoardLink {
       "simulation.particleCount",
       "simulation.particleRadius",
       "turbulence.affectScale",
+      "turbulence.scaleField",
       "turbulence.minScale",
       "turbulence.maxScale",
       "turbulence.sizeSmooth",
@@ -664,6 +754,10 @@ class BoardLink {
         // One more Class/Mode push after the drip — catalog/spline may have
         // contended for the wire while the early priority frame was in flight.
         this.pushPriorityParams();
+        if (this.splineEnsureAfterSnapshot) {
+          this.splineEnsureAfterSnapshot = false;
+          this.ensureSplineFromLab();
+        }
         return;
       }
       // Re-read at send time. Pre-baking let a late 109=0 overwrite waves.
@@ -853,8 +947,7 @@ class BoardLink {
     this.linked = false;
     this.mask = null;
     this.splineHashes = new Set();
-    this.splinePending = null;
-    this.clearSplineBusy();
+    this.cancelSplineSync();
     this.restore();
     this.connectCtrl?.name("Connect");
     this.setLoad("");

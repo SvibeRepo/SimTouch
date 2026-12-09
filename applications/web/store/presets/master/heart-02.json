@@ -106,9 +106,9 @@
         "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
-        "T-SplineFile": "heart_01.svg"
+        "T-SplineFile": "heart_02.svg"
       },
-      "splineFile": "heart_01.svg",
+      "splineFile": "heart_02.svg",
       "splineSvg": ""
     },
     "voronoiUi": {
