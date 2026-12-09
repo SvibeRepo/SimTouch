@@ -59,6 +59,7 @@ export const cppByPath = {
   "rendering.outputClass": 167,
   "rendering.maxDensity": 141,
   "colors.gradientPreset": 146,
+  "colors.gradientInvert": 214,
   "colors.gridBackgroundColor": 209,
   "turbulence.patternOffsetX": 163,
   "turbulence.patternOffsetY": 164,

@@ -702,6 +702,7 @@ class BoardLink {
       "turbulence.sizeSmooth",
       "turbulence.patternStyle",
       "colors.gradientPreset",
+      "colors.gradientInvert",
       "colors.gridBackgroundColor",
       "rendering.maxDensity",
       "particleRenderer.opacity",
