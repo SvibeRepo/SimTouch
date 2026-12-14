@@ -149,7 +149,10 @@ export class GridRenderModes {
     const height = this.dimensions.renderHeight;
     const particleRadius = particleSystem.particleRadius ?? 0.01;
     const renderScale = particleSystem.renderScale ?? 4000;
-    const affectScale = !!this.simParams?.turbulence?.affectScale;
+    const gMode = this.simParams?.gravity?.mode;
+    const affectScale =
+      !!this.simParams?.turbulence?.affectScale ||
+      (gMode != null && gMode !== "none" && gMode !== 0);
     const collisionGrid = Math.max(
       1,
       Math.min(128, Math.round(particleSystem.collisionGridSize || this.simParams?.collision?.gridSizeCollision || 10))

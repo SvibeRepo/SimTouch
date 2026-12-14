@@ -81,14 +81,19 @@ export class Main {
       },
       gravity: {
         directionX: 0,
-        directionY: 0
+        directionY: 0,
+        mode: "none",
       },
       collision: {
         enabled: true,
         gridSizeCollision: 10,
         repulsion: 0.5,
         particleRestitution: 0.8,
-        damping: 0.98,
+        // Contact closing-velocity damp amount (0=none, 1=full). Not a retain.
+        damping: 0.3,
+        contactDampEnabled: true,
+        corrCapEnabled: true,
+        gravitySinkEnabled: false,
       },
       turbulence: {
         strength: 4,
@@ -426,7 +431,10 @@ export class Main {
   }
 
   drawParticles() {
-    const buffers = particleBuffers(this.ps, this.simParams.turbulence.affectScale);
+    const buffers = particleBuffers(
+      this.ps,
+      this.ps.useVariableRadii?.() ?? this.simParams.turbulence.affectScale
+    );
     if (this.simParams.rendering.outputClass === "particle") {
       const levels = this.gridGenRenderer.computeParticleLevels();
       const gradientValues = this.gridGenRenderer.gradient?.getValues?.();

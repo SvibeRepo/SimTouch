@@ -1,5 +1,29 @@
 import { eventBus } from '../../../util/eventManager.js';
 import { debugManager } from '../../../util/debugManager.js';
+
+/** Chart / pack indices: 0=none 1=buoyancy 2=weights. */
+export const GRAVITY_MODE = {
+  none: 0,
+  buoyancy: 1,
+  weights: 2,
+};
+
+export function gravityModeIndex(mode) {
+  if (mode === 'buoyancy' || mode === GRAVITY_MODE.buoyancy || mode === 1) {
+    return GRAVITY_MODE.buoyancy;
+  }
+  if (mode === 'weights' || mode === GRAVITY_MODE.weights || mode === 2) {
+    return GRAVITY_MODE.weights;
+  }
+  return GRAVITY_MODE.none;
+}
+
+export function gravityModeName(index) {
+  if (index === GRAVITY_MODE.buoyancy || index === 1) return 'buoyancy';
+  if (index === GRAVITY_MODE.weights || index === 2) return 'weights';
+  return 'none';
+}
+
 export class GravityForces {
   constructor(strength = 0) {
     // Raw direction values (also represent magnitude)
@@ -13,6 +37,9 @@ export class GravityForces {
     // Add normalized direction for potential use (if needed)
     this.normalizedDirectionX = 0;
     this.normalizedDirectionY = 0;
+
+    // none | buoyancy | weights
+    this.mode = 'none';
 
     // For visualization and UI control
     this.enabled = true; // Default to enabled
@@ -30,6 +57,9 @@ export class GravityForces {
       // Directly update direction using values from simParams
       this.directionX = simParams.gravity.directionX ?? this.directionX;
       this.directionY = simParams.gravity.directionY ?? this.directionY;
+      if (simParams.gravity.mode !== undefined) {
+        this.mode = gravityModeName(gravityModeIndex(simParams.gravity.mode));
+      }
       // Re-calculate strength and normalized direction internally
       this.updateMagnitude();
     }
@@ -70,6 +100,11 @@ export class GravityForces {
     return this.setRawDirection(x, y, z);
   }
 
+  setMode(mode) {
+    this.mode = gravityModeName(gravityModeIndex(mode));
+    return this;
+  }
+
   // Keep for backward compatibility - might need review based on how strength is used
   setStrength(value) {
     // If current magnitude is zero, set Y direction (legacy behavior)
@@ -98,16 +133,37 @@ export class GravityForces {
     return [this.directionX, this.directionY, this.directionZ];
   }
 
-  apply(velocitiesX, velocitiesY, numParticles, dt) {
+  /**
+   * @param {Float32Array|number[]} velocitiesX
+   * @param {Float32Array|number[]} velocitiesY
+   * @param {number} numParticles
+   * @param {number} dt
+   * @param {{ radii?: Float32Array|number[], particleRadius?: number, mode?: string|number }} [opts]
+   */
+  apply(velocitiesX, velocitiesY, numParticles, dt, opts = {}) {
     if (this.strength < 1e-6) return;
 
-    // Use raw direction values
     const accX = this.directionX;
     const accY = this.directionY;
+    const mode = gravityModeIndex(opts.mode ?? this.mode);
+    const radii = opts.radii;
+    const r0 = Math.max(opts.particleRadius ?? 0.01, 1e-8);
+
+    if (mode === GRAVITY_MODE.none || !radii) {
+      for (let i = 0; i < numParticles; i++) {
+        velocitiesX[i] += accX * dt;
+        velocitiesY[i] += accY * dt;
+      }
+      return;
+    }
 
     for (let i = 0; i < numParticles; i++) {
-      velocitiesX[i] += accX * dt;
-      velocitiesY[i] += accY * dt;
+      const r = Math.max(radii[i] ?? r0, 1e-8);
+      const s = r / r0;
+      const s2 = s * s;
+      const factor = mode === GRAVITY_MODE.buoyancy ? s2 - 1 : s2;
+      velocitiesX[i] += accX * factor * dt;
+      velocitiesY[i] += accY * factor * dt;
     }
   }
 

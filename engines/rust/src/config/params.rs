@@ -1,7 +1,7 @@
 //! Panel parameters copied in from JavaScript before `step`.
 //! Indices must match `PARAM` in `src/simulation/core/rustCore.js`.
 
-pub const PARAM_COUNT: usize = 112;
+pub const PARAM_COUNT: usize = 117;
 
 pub mod id {
     pub const GRAVITY_X: usize = 0;
@@ -122,6 +122,17 @@ pub mod id {
     pub const TURB_AFFECT_POPULATE: usize = 109;
     pub const TURB_SIZE_SMOOTH: usize = 110;
     pub const TURB_DECAY_SIGN: usize = 111;
+    pub const GRAVITY_MODE: usize = 112;
+    pub const COLLISION_DAMPING: usize = 113;
+    pub const CONTACT_DAMP_ENABLED: usize = 114;
+    pub const CORR_CAP_ENABLED: usize = 115;
+    pub const GRAVITY_SINK_ENABLED: usize = 116;
+}
+
+pub mod gravity_mode {
+    pub const NONE: u8 = 0;
+    pub const BUOYANCY: u8 = 1;
+    pub const WEIGHTS: u8 = 2;
 }
 
 pub mod pattern {
@@ -208,6 +219,8 @@ pub struct Params {
     pub gravity_x: f32,
     pub gravity_y: f32,
     pub gravity_enabled: bool,
+    /// 0=none 1=buoyancy 2=weights. See gravity_mode.
+    pub gravity_mode: u8,
     /// Playback rate for the whole tick. Not in the float pack; hosts set it.
     pub time_scale: f32,
     pub velocity_damping: f32,
@@ -222,6 +235,14 @@ pub struct Params {
     pub collision_grid: usize,
     pub collision_repulsion: f32,
     pub collision_restitution: f32,
+    /// Contact closing-velocity damp amount (0=none, 1=full).
+    pub collision_damping: f32,
+    /// When false, skip the whole contact-damp block.
+    pub contact_damp_enabled: bool,
+    /// When false, soft position correction is uncapped.
+    pub corr_cap_enabled: bool,
+    /// When true, soften bounce restitution under |g|.
+    pub gravity_sink_enabled: bool,
 
     pub boundary_shape: u8,
     pub boundary_mode: u8,
@@ -330,6 +351,7 @@ impl Default for Params {
             gravity_x: 0.0,
             gravity_y: 0.0,
             gravity_enabled: true,
+            gravity_mode: gravity_mode::NONE,
             time_scale: 1.0,
             velocity_damping: 1.0,
             external_damping: 0.95,
@@ -342,6 +364,10 @@ impl Default for Params {
             collision_grid: 10,
             collision_repulsion: 0.5,
             collision_restitution: 0.8,
+            collision_damping: 0.3,
+            contact_damp_enabled: true,
+            corr_cap_enabled: true,
+            gravity_sink_enabled: false,
             boundary_shape: boundary_shape::CIRCULAR,
             boundary_mode: boundary_mode::BOUNCE,
             boundary_cx: 0.5,
@@ -485,6 +511,7 @@ impl Params {
         self.gravity_x = g(id::GRAVITY_X);
         self.gravity_y = g(id::GRAVITY_Y);
         self.gravity_enabled = flag(g(id::GRAVITY_ENABLED));
+        self.gravity_mode = u8_clamped(g(id::GRAVITY_MODE), gravity_mode::WEIGHTS);
         self.velocity_damping = g(id::VELOCITY_DAMPING);
         self.external_damping = g(id::EXTERNAL_DAMPING);
         self.max_velocity = g(id::MAX_VELOCITY).max(0.0);
@@ -496,6 +523,10 @@ impl Params {
         self.collision_grid = (g(id::COLLISION_GRID).round() as usize).clamp(1, 32);
         self.collision_repulsion = g(id::COLLISION_REPULSION);
         self.collision_restitution = g(id::COLLISION_RESTITUTION);
+        self.collision_damping = g(id::COLLISION_DAMPING).clamp(0.0, 1.0);
+        self.contact_damp_enabled = flag(g(id::CONTACT_DAMP_ENABLED));
+        self.corr_cap_enabled = flag(g(id::CORR_CAP_ENABLED));
+        self.gravity_sink_enabled = flag(g(id::GRAVITY_SINK_ENABLED));
         self.boundary_shape = u8_clamped(g(id::BOUNDARY_SHAPE), 1);
         self.boundary_mode = u8_clamped(g(id::BOUNDARY_MODE), 1);
         self.boundary_cx = g(id::BOUNDARY_CX);

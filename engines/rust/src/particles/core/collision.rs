@@ -1,7 +1,7 @@
 //! Fixed-capacity collision bins: a count per cell plus one particle-index list.
 
 use crate::particles::core::collision_scales::collision_scales;
-use crate::config::params::Params;
+use crate::config::params::{gravity_mode, Params};
 
 pub const MAX_GRID: usize = 32;
 pub const MAX_CELLS: usize = MAX_GRID * MAX_GRID;
@@ -180,12 +180,13 @@ fn pair(
     let sdx = dx * sx;
     let sdy = dy * sy;
     let dist_sq = sdx * sdx + sdy * sdy;
-    let ri = if affect_scale {
+    let use_radii = affect_scale || p.gravity_mode != gravity_mode::NONE;
+    let ri = if use_radii {
         radii[i]
     } else {
         p.particle_radius
     };
-    let rj = if affect_scale {
+    let rj = if use_radii {
         radii[j]
     } else {
         p.particle_radius
@@ -203,32 +204,109 @@ fn pair(
     // Push back into sim units: scaled impulse / scale.
     let rx = nx * repulsion / sx;
     let ry = ny * repulsion / sy;
-    vx[i] -= rx;
-    vy[i] -= ry;
-    vx[j] += rx;
-    vy[j] += ry;
+
+    let r0 = p.particle_radius.max(1e-8);
+    let (wi, wj) = if p.gravity_mode == gravity_mode::WEIGHTS {
+        let mi = (ri.max(1e-8) / r0).powi(2);
+        let mj = (rj.max(1e-8) / r0).powi(2);
+        let inv = 1.0 / (mi + mj);
+        (mj * inv, mi * inv)
+    } else {
+        (0.5, 0.5)
+    };
+
+    // Equal mass: 2*0.5 = 1 → same ±rx as before.
+    vx[i] -= rx * (2.0 * wi);
+    vy[i] -= ry * (2.0 * wi);
+    vx[j] += rx * (2.0 * wj);
+    vy[j] += ry * (2.0 * wj);
     let rel_x = (vx[j] - vx[i]) * sx;
     let rel_y = (vy[j] - vy[i]) * sy;
     let vn = rel_x * nx + rel_y * ny;
+    let mi = if p.gravity_mode == gravity_mode::WEIGHTS {
+        (ri.max(1e-8) / r0).powi(2)
+    } else {
+        1.0
+    };
+    let mj = if p.gravity_mode == gravity_mode::WEIGHTS {
+        (rj.max(1e-8) / r0).powi(2)
+    } else {
+        1.0
+    };
     if vn < 0.0 {
-        let restitution = p.collision_restitution * (1.0 - overlap / min_dist);
-        let impulse = -(1.0 + restitution) * vn * 0.5;
-        vx[i] -= nx * impulse / sx;
-        vy[i] -= ny * impulse / sy;
-        vx[j] += nx * impulse / sx;
-        vy[j] += ny * impulse / sy;
+        let mut restitution = p.collision_restitution * (1.0 - overlap / min_dist);
+        // C-GSink: soften bounce under |g| only (damp/cap unchanged). Lab A/B toggle.
+        if p.gravity_sink_enabled {
+            let g_mag = (p.gravity_x * p.gravity_x + p.gravity_y * p.gravity_y).sqrt();
+            if g_mag > 1e-8 {
+                let g_norm = (g_mag / 0.5).min(1.0); // G_SINK_REF
+                restitution *= 1.0 - g_norm;
+            }
+        }
+        // Reduced-mass form; equal unit masses → factor 0.5 as before.
+        let j_scalar = -(1.0 + restitution) * vn * (mi * mj) / (mi + mj);
+        vx[i] -= nx * j_scalar / mi / sx;
+        vy[i] -= ny * j_scalar / mi / sy;
+        vx[j] += nx * j_scalar / mj / sx;
+        vy[j] += ny * j_scalar / mj / sy;
     }
-    let correction = (overlap - min_dist * 0.1).max(0.0) * 0.5;
-    x[i] -= nx * correction / sx;
-    y[i] -= ny * correction / sy;
-    x[j] += nx * correction / sx;
-    y[j] += ny * correction / sy;
+    // C-ContactDamp: OFF skips the whole block (cheaper than amount=0) for cost A/B.
+    let contact_damp = p.collision_damping.clamp(0.0, 1.0);
+    if p.contact_damp_enabled && contact_damp > 1e-6 {
+        let rel_x = (vx[j] - vx[i]) * sx;
+        let rel_y = (vy[j] - vy[i]) * sy;
+        let vn2 = rel_x * nx + rel_y * ny;
+        if vn2 < 0.0 {
+            let j_damp = -vn2 * contact_damp * (mi * mj) / (mi + mj);
+            vx[i] -= nx * j_damp / mi / sx;
+            vy[i] -= ny * j_damp / mi / sy;
+            vx[j] += nx * j_damp / mj / sx;
+            vy[j] += ny * j_damp / mj / sy;
+        }
+    }
+    // Soft correction. C-CorrCap: clamp to 35% overlap so gravity piles don't explode.
+    let mut total = (overlap - min_dist * 0.1).max(0.0);
+    if p.corr_cap_enabled {
+        total = total.min(overlap * 0.35);
+    }
+    x[i] -= nx * total * wi / sx;
+    y[i] -= ny * total * wi / sy;
+    x[j] += nx * total * wj / sx;
+    y[j] += ny * total * wj / sy;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::params::{boundary_shape, Params};
+    use crate::config::params::{boundary_shape, gravity_mode, Params};
+
+    #[test]
+    fn weights_moves_light_more_than_heavy() {
+        let mut bins = CollisionBins::new(8);
+        let mut x = [0.50f32, 0.515];
+        let mut y = [0.5f32, 0.5];
+        let mut vx = [0.0f32, 0.0];
+        let mut vy = [0.0f32, 0.0];
+        // Heavy vs light (P-Size 0.01).
+        let radii = [0.02f32, 0.005];
+        let mut p = Params::default();
+        p.collision_enabled = true;
+        p.collision_grid = 8;
+        p.collision_repulsion = 2.0;
+        p.collision_restitution = 0.0;
+        p.particle_radius = 0.01;
+        p.rest_density = 0.0;
+        p.gravity_mode = gravity_mode::WEIGHTS;
+        p.boundary_shape = boundary_shape::CIRCULAR;
+        bins.rebuild(&x, &y, 2, 8, 1.0, 1.0);
+        resolve(&bins, &mut x, &mut y, &mut vx, &mut vy, &radii, 2, 8, &p, true);
+        let heavy_speed = (vx[0] * vx[0] + vy[0] * vy[0]).sqrt();
+        let light_speed = (vx[1] * vx[1] + vy[1] * vy[1]).sqrt();
+        assert!(
+            light_speed > heavy_speed,
+            "light should be shoved harder; heavy={heavy_speed} light={light_speed}"
+        );
+    }
 
     #[test]
     fn bin_insert_records_particle_index() {
@@ -328,6 +406,158 @@ mod tests {
             (dx_tall / dx_square - 2.0).abs() < 0.05,
             "tall/square gap ratio {} should be near 2",
             dx_tall / dx_square
+        );
+    }
+
+    #[test]
+    fn contact_damp_off_matches_zero_amount() {
+        // Bounce with e>=0 clears closing vn before damp; the toggle still must
+        // match the amount=0 path when the damp block is skipped entirely.
+        let mut base = Params::default();
+        base.collision_enabled = true;
+        base.collision_grid = 8;
+        base.particle_radius = 0.02;
+        base.rest_density = 0.0;
+        base.collision_repulsion = 0.5;
+        base.collision_restitution = 0.5;
+        base.boundary_shape = boundary_shape::CIRCULAR;
+        base.corr_cap_enabled = true;
+        base.gravity_sink_enabled = false;
+
+        let run = |p: &Params| {
+            let r = p.particle_radius;
+            let mut x = [0.50f32, 0.50 + r * 0.5];
+            let mut y = [0.50f32, 0.50];
+            let mut vx = [0.2f32, -0.2];
+            let mut vy = [0.0f32; 2];
+            let radii = [r; 2];
+            let mut bins = CollisionBins::new(8);
+            bins.rebuild(&x, &y, 2, p.collision_grid, 1.0, 1.0);
+            resolve(
+                &bins, &mut x, &mut y, &mut vx, &mut vy, &radii, 2, p.collision_grid, p, false,
+            );
+            (vx[0], vx[1], x[0], x[1])
+        };
+
+        let mut off = base.clone();
+        off.contact_damp_enabled = false;
+        off.collision_damping = 1.0;
+        let mut zero = base.clone();
+        zero.contact_damp_enabled = true;
+        zero.collision_damping = 0.0;
+
+        let a = run(&off);
+        let b = run(&zero);
+        assert!(
+            (a.0 - b.0).abs() < 1e-5
+                && (a.1 - b.1).abs() < 1e-5
+                && (a.2 - b.2).abs() < 1e-5
+                && (a.3 - b.3).abs() < 1e-5,
+            "OFF+damp=1 must match ON+damp=0; off={a:?} zero={b:?}"
+        );
+    }
+
+    #[test]
+    fn corr_cap_off_allows_larger_separation() {
+        let mut base = Params::default();
+        base.collision_enabled = true;
+        base.collision_grid = 8;
+        base.particle_radius = 0.05;
+        base.rest_density = 0.0;
+        base.collision_repulsion = 0.0;
+        base.collision_restitution = 0.0;
+        base.collision_damping = 0.0;
+        base.contact_damp_enabled = false;
+        base.gravity_sink_enabled = false;
+        base.boundary_shape = boundary_shape::CIRCULAR;
+
+        let mut on = base.clone();
+        on.corr_cap_enabled = true;
+        let mut off = base.clone();
+        off.corr_cap_enabled = false;
+
+        // Deep overlap: centers almost coincident.
+        let run = |p: &Params| {
+            let mut x = [0.50f32, 0.505];
+            let mut y = [0.50f32, 0.50];
+            let mut vx = [0.0f32; 2];
+            let mut vy = [0.0f32; 2];
+            let radii = [p.particle_radius; 2];
+            let mut bins = CollisionBins::new(8);
+            bins.rebuild(&x, &y, 2, p.collision_grid, 1.0, 1.0);
+            resolve(
+                &bins,
+                &mut x,
+                &mut y,
+                &mut vx,
+                &mut vy,
+                &radii,
+                2,
+                p.collision_grid,
+                p,
+                false,
+            );
+            (x[1] - x[0]).abs()
+        };
+
+        let dx_on = run(&on);
+        let dx_off = run(&off);
+        assert!(
+            dx_off > dx_on + 1e-4,
+            "uncapped correction should separate more; on={dx_on} off={dx_off}"
+        );
+    }
+
+    #[test]
+    fn gravity_sink_softens_bounce_under_g() {
+        let mut base = Params::default();
+        base.collision_enabled = true;
+        base.collision_grid = 8;
+        base.particle_radius = 0.02;
+        base.rest_density = 0.0;
+        base.collision_repulsion = 0.0;
+        base.collision_restitution = 1.0;
+        base.collision_damping = 0.0;
+        base.contact_damp_enabled = false;
+        base.corr_cap_enabled = false;
+        base.gravity_x = 0.0;
+        base.gravity_y = 0.5;
+        base.boundary_shape = boundary_shape::CIRCULAR;
+
+        let mut off = base.clone();
+        off.gravity_sink_enabled = false;
+        let mut on = base.clone();
+        on.gravity_sink_enabled = true;
+
+        let sep = |p: &Params| {
+            let r = p.particle_radius;
+            let mut x = [0.50f32, 0.50 + r * 0.5];
+            let mut y = [0.50f32, 0.50];
+            let mut vx = [0.3f32, -0.3];
+            let mut vy = [0.0f32; 2];
+            let radii = [r; 2];
+            let mut bins = CollisionBins::new(8);
+            bins.rebuild(&x, &y, 2, p.collision_grid, 1.0, 1.0);
+            resolve(
+                &bins,
+                &mut x,
+                &mut y,
+                &mut vx,
+                &mut vy,
+                &radii,
+                2,
+                p.collision_grid,
+                p,
+                false,
+            );
+            (vx[1] - vx[0]).abs()
+        };
+
+        let sep_off = sep(&off);
+        let sep_on = sep(&on);
+        assert!(
+            sep_on + 1e-5 < sep_off,
+            "GSink should soften bounce; on={sep_on} off={sep_off}"
         );
     }
 }

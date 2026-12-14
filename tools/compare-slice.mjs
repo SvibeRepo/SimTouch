@@ -23,6 +23,7 @@ function applyFields(ps, boundary, turbulence, fields) {
   const set = {
     gravityX(v) { ps.gravity.directionX = v; ps.gravity.updateMagnitude(); },
     gravityY(v) { ps.gravity.directionY = v; ps.gravity.updateMagnitude(); },
+    gravityMode(v) { ps.gravity.setMode(v); },
     // Shared field is amount (0 = none); JS engine keeps retain.
     velocityDamping(v) { ps.velocityDamping = 1 - v; },
     // Shared field is amount (0 = none); JS boundary keeps retain.
@@ -31,6 +32,10 @@ function applyFields(ps, boundary, turbulence, fields) {
     collisionGrid(v) { ps.collisionSystem.gridSizeCollision = v; ps.collisionSystem.initializeGrid(); },
     collisionRepulsion(v) { ps.collisionSystem.repulsion = v; },
     collisionRestitution(v) { ps.collisionSystem.particleRestitution = v; },
+    collisionDamping(v) { ps.collisionSystem.damping = v; },
+    contactDampEnabled(v) { ps.collisionSystem.contactDampEnabled = v !== 0; },
+    corrCapEnabled(v) { ps.collisionSystem.corrCapEnabled = v !== 0; },
+    gravitySinkEnabled(v) { ps.collisionSystem.gravitySinkEnabled = v !== 0; },
     boundaryMode(v) {
       if (v !== 0) throw new Error(`boundaryMode ${v} is outside this slice`);
       boundary.mode = "BOUNCE";

@@ -116,7 +116,12 @@ export const PARAM = {
   TURB_AFFECT_POPULATE: 109,
   TURB_SIZE_SMOOTH: 110,
   TURB_DECAY_SIGN: 111,
-  COUNT: 112,
+  GRAVITY_MODE: 112,
+  COLLISION_DAMPING: 113,
+  CONTACT_DAMP_ENABLED: 114,
+  CORR_CAP_ENABLED: 115,
+  GRAVITY_SINK_ENABLED: 116,
+  COUNT: 117,
 };
 
 // Same stems and order as JS/Rust/C++ pattern_value (append-only after spline).
@@ -305,6 +310,11 @@ export class RustCore {
     p[PARAM.GRAVITY_X] = gravityOn ? gx : 0;
     p[PARAM.GRAVITY_Y] = gravityOn ? gy : 0;
     p[PARAM.GRAVITY_ENABLED] = flag(gravityOn);
+    {
+      const mode = gravity?.mode ?? ps.gravity?.mode ?? "none";
+      p[PARAM.GRAVITY_MODE] =
+        mode === "buoyancy" || mode === 1 ? 1 : mode === "weights" || mode === 2 ? 2 : 0;
+    }
     // Lab UI amount (0 = none) → engine retain (1 = none).
     p[PARAM.VELOCITY_DAMPING] = 1 - num(sim.simulation.velocityDamping, 0);
     // Lab UI amount → retain (same as B-Friction / boundaryDamping).
@@ -325,6 +335,14 @@ export class RustCore {
     p[PARAM.COLLISION_GRID] = num(col.gridSizeCollision, 10);
     p[PARAM.COLLISION_REPULSION] = num(col.repulsion, 0.5);
     p[PARAM.COLLISION_RESTITUTION] = num(col.particleRestitution, 0.8);
+    {
+      let damp = num(col.damping, 0.3);
+      if (damp > 0.9) damp = 0.3; // legacy retain presets
+      p[PARAM.COLLISION_DAMPING] = Math.max(0, Math.min(1, damp));
+    }
+    p[PARAM.CONTACT_DAMP_ENABLED] = flag(col.contactDampEnabled !== false);
+    p[PARAM.CORR_CAP_ENABLED] = flag(col.corrCapEnabled !== false);
+    p[PARAM.GRAVITY_SINK_ENABLED] = flag(col.gravitySinkEnabled);
     ps.collisionGridSize = Math.max(1, Math.round(p[PARAM.COLLISION_GRID]));
 
     p[PARAM.BOUNDARY_SHAPE] = shape === "RECTANGULAR" ? 1 : 0;

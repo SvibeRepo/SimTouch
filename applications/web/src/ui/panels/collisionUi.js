@@ -15,32 +15,67 @@ export class CollisionUi extends BaseUi {
   }
 
   initCollisionControls() {
+    const collision = this.main.simParams.collision;
+    if (collision.contactDampEnabled === undefined) collision.contactDampEnabled = true;
+    if (collision.corrCapEnabled === undefined) collision.corrCapEnabled = true;
+    if (collision.gravitySinkEnabled === undefined) collision.gravitySinkEnabled = false;
 
-    this.collisionEnabledController = this.gui.add(this.main.simParams.collision, "enabled").name("C-Enabled")
+    this.collisionEnabledController = this.gui.add(collision, "enabled").name("C-Enabled")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'collision.enabled', value }); });
 
-    this.collisionRepulsionController = this.gui.add(this.main.simParams.collision, "repulsion", 0, 5, 0.01).name("C-Repulse")
+    this.collisionRepulsionController = this.gui.add(collision, "repulsion", 0, 5, 0.01).name("C-Repulse")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'collision.repulsion', value }); });
 
-    this.collisionBounceController = this.gui.add(this.main.simParams.collision, "particleRestitution", 0.0, 1.0, 0.05).name("C-Bounce")
+    this.collisionBounceController = this.gui.add(collision, "particleRestitution", 0.0, 1.0, 0.05).name("C-Bounce")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'collision.particleRestitution', value }); });
 
     this.collisionBounceController.domElement.style.marginBottom = "12px";
 
-    this.collisionGridSizeController = this.gui.add(this.main.simParams.collision, "gridSizeCollision", 8, 128, 1).name("C-GridRez")
+    this.collisionGridSizeController = this.gui.add(collision, "gridSizeCollision", 8, 128, 1).name("C-GridRez")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'collision.gridSizeCollision', value }); });
 
-    this.collisionDampingController = this.gui.add(this.main.simParams.collision, "damping", 0.1, 1.0, 0.001).name("C-Damping")
+    // Amount: 0 = no contact damp, 1 = remove all closing normal speed on hit.
+    this.collisionDampingController = this.gui.add(collision, "damping", 0.0, 1.0, 0.01).name("C-Damping")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'collision.damping', value }); });
+
+    // Settle mechanic toggles (not slider stages): A/B feel + skip whole code paths for cost.
+    const buttonContainer = document.createElement("div");
+    buttonContainer.className = "turbulence-toggle-buttons";
+
+    const makeToggle = (label, key, paramPath) => {
+      const button = document.createElement("button");
+      button.textContent = label;
+      button.className = "toggle-button";
+      if (collision[key]) button.classList.add("active");
+      button.addEventListener("click", () => {
+        const newValue = !collision[key];
+        button.classList.toggle("active", newValue);
+        collision[key] = newValue;
+        eventBus.emit('uiControlChanged', { paramPath, value: newValue });
+      });
+      buttonContainer.appendChild(button);
+      return button;
+    };
+
+    this.contactDampButton = makeToggle("C-ContactDamp", "contactDampEnabled", "collision.contactDampEnabled");
+    this.corrCapButton = makeToggle("C-CorrCap", "corrCapEnabled", "collision.corrCapEnabled");
+    this.gravitySinkButton = makeToggle("C-GSink", "gravitySinkEnabled", "collision.gravitySinkEnabled");
+
+    const dampRow = this.collisionDampingController.domElement;
+    if (dampRow?.parentElement) {
+      dampRow.parentElement.insertBefore(buttonContainer, dampRow.nextSibling);
+    } else {
+      const guiChildren = this.gui.domElement.querySelector(".children");
+      if (guiChildren) guiChildren.appendChild(buttonContainer);
+    }
+    this.settleToggleContainer = buttonContainer;
 
     this.restDensityController = this.gui.add(this.main.simParams.simulation, "restDensity", 0, 50, 0.1).name("C-RestDens")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.restDensity', value }); });
-
-
-
   }
 
   getControlTargets() {
+    const collision = this.main.simParams.collision;
     const targets = {};
     targets["C-Enabled"] = this.collisionEnabledController;
     targets["C-Repulse"] = this.collisionRepulsionController;
@@ -49,7 +84,33 @@ export class CollisionUi extends BaseUi {
     targets["C-Damping"] = this.collisionDampingController;
     targets["C-RestDens"] = this.restDensityController;
 
-
+    targets["C-ContactDamp"] = {
+      getValue: () => collision.contactDampEnabled !== false,
+      setValue: (value) => {
+        const on = !!value;
+        collision.contactDampEnabled = on;
+        this.contactDampButton?.classList.toggle("active", on);
+        eventBus.emit('uiControlChanged', { paramPath: 'collision.contactDampEnabled', value: on });
+      },
+    };
+    targets["C-CorrCap"] = {
+      getValue: () => collision.corrCapEnabled !== false,
+      setValue: (value) => {
+        const on = !!value;
+        collision.corrCapEnabled = on;
+        this.corrCapButton?.classList.toggle("active", on);
+        eventBus.emit('uiControlChanged', { paramPath: 'collision.corrCapEnabled', value: on });
+      },
+    };
+    targets["C-GSink"] = {
+      getValue: () => !!collision.gravitySinkEnabled,
+      setValue: (value) => {
+        const on = !!value;
+        collision.gravitySinkEnabled = on;
+        this.gravitySinkButton?.classList.toggle("active", on);
+        eventBus.emit('uiControlChanged', { paramPath: 'collision.gravitySinkEnabled', value: on });
+      },
+    };
 
     return targets;
   }
@@ -110,6 +171,12 @@ export class CollisionUi extends BaseUi {
     safeUpdateDisplay(this.collisionGridSizeController);
     safeUpdateDisplay(this.collisionRepulsionController);
     safeUpdateDisplay(this.collisionBounceController);
+    safeUpdateDisplay(this.collisionDampingController);
     safeUpdateDisplay(this.restDensityController);
+
+    const collision = this.main.simParams.collision;
+    this.contactDampButton?.classList.toggle("active", collision.contactDampEnabled !== false);
+    this.corrCapButton?.classList.toggle("active", collision.corrCapEnabled !== false);
+    this.gravitySinkButton?.classList.toggle("active", !!collision.gravitySinkEnabled);
   }
 }

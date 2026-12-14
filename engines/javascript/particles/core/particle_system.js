@@ -3,7 +3,7 @@ import { MouseForces } from "../forces/touch.js";
 import { Collision } from "./collision.js";
 import { collisionScales } from "./collision_scales.js";
 import { OrganicBehavior } from "../behaviors/organic.js";
-import { GravityForces } from "../forces/gravity.js";
+import { GravityForces, gravityModeIndex, GRAVITY_MODE } from "../forces/gravity.js";
 import { eventBus } from '../../../util/eventManager.js';
 import { TickLog } from '../../../util/tickLog.js';
 import { debugManager } from '../../../util/debugManager.js';
@@ -274,12 +274,44 @@ export class ParticleSystem {
     this.voronoi.update(dt);
   }
 
+  gravityModeIndex() {
+    return gravityModeIndex(this.gravity?.mode ?? GRAVITY_MODE.none);
+  }
+
+  /** Per-particle radii when Size turb is on or G-Mode needs size. */
+  useVariableRadii() {
+    return (
+      !!this.turbulence?.affectScale ||
+      this.gravityModeIndex() !== GRAVITY_MODE.none
+    );
+  }
+
+  /**
+   * One-shot: random radii in [minScale, maxScale] (T-Size B/W).
+   * No-op while Size turb is on.
+   */
+  randomizeRadii(minScale, maxScale) {
+    if (this.turbulence?.affectScale) return false;
+    if (!this.particleRadii) return false;
+    const lo = Math.min(minScale, maxScale);
+    const hi = Math.max(minScale, maxScale);
+    for (let i = 0; i < this.numParticles; i++) {
+      this.particleRadii[i] = lo + Math.random() * (hi - lo);
+    }
+    return true;
+  }
+
   apply_gravity(dt) {
     this.gravity.apply(
       this.velocitiesX,
       this.velocitiesY,
       this.numParticles,
-      dt
+      dt,
+      {
+        mode: this.gravity.mode,
+        radii: this.particleRadii,
+        particleRadius: this.particleRadius,
+      }
     );
   }
 
@@ -420,11 +452,11 @@ export class ParticleSystem {
   enforce_boundary() {
     const sx = this.metricScaleX ?? 1;
     const sy = this.metricScaleY ?? 1;
-    const affectScale = this.turbulence?.affectScale;
+    const useRadii = this.useVariableRadii();
     for (let i = 0; i < this.numParticles; i++) {
       const position = [this.particles[i * 2], this.particles[i * 2 + 1]];
       const velocity = [this.velocitiesX[i], this.velocitiesY[i]];
-      const physicsRadius = affectScale
+      const physicsRadius = useRadii
         ? this.particleRadii[i]
         : this.particleRadius;
 
@@ -504,13 +536,12 @@ export class ParticleSystem {
     // Return flat array of objects with x, y properties
     // This format is what ParticleRenderer expects
 
-    const affectScale = this.turbulence?.affectScale; // Check turbulence scale mode
+    const useRadii = this.useVariableRadii();
     const posX = this.x;
     const posY = this.y;
 
     const particlesData = Array.from({ length: this.numParticles }, (_, i) => {
-      // Determine the correct radius based on affectScale
-      const rawRadius = affectScale ? this.particleRadii[i] : this.particleRadius;
+      const rawRadius = useRadii ? this.particleRadii[i] : this.particleRadius;
 
       const particleData = {
         x: posX ? posX[i] : this.particles[i * 2],
@@ -600,6 +631,9 @@ export class ParticleSystem {
         simParams.gravity.directionX ?? this.gravity.directionX,
         simParams.gravity.directionY ?? this.gravity.directionY
       );
+      if (simParams.gravity.mode !== undefined) {
+        this.gravity.setMode(simParams.gravity.mode);
+      }
     }
 
     // Note: Boundary parameters (mode, damping, restitution, repulsion) are now handled

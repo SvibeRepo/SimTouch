@@ -5,9 +5,12 @@ export class Collision {
     enabled = true,
     gridSizeCollision = 10,
     repulsion = 0.5,
-    damping = 0.98,
+    damping = 0.3,
     particleRestitution = 0.8,
     particleRadius = 0.01,
+    contactDampEnabled = true,
+    corrCapEnabled = true,
+    gravitySinkEnabled = false,
   } = {}) {
     this.enabled = enabled;
     this.gridSizeCollision = gridSizeCollision;
@@ -16,6 +19,9 @@ export class Collision {
     this.damping = damping;
     this.particleRestitution = particleRestitution;
     this.particleRadius = particleRadius;
+    this.contactDampEnabled = contactDampEnabled;
+    this.corrCapEnabled = corrCapEnabled;
+    this.gravitySinkEnabled = gravitySinkEnabled;
 
     // INITIALIZE THIS - it was missing
     this.grid = [];
@@ -42,7 +48,13 @@ export class Collision {
       this.repulsion = simParams.collision.repulsion ?? this.repulsion;
       this.particleRestitution = simParams.collision.particleRestitution ?? this.particleRestitution;
       this.particleRadius = simParams.collision.particleRadius ?? this.particleRadius;
-      this.damping = simParams.collision.damping ?? this.damping;
+      // Legacy presets stored retain (~0.98). Amount semantics: 0=none, 1=full.
+      let damp = simParams.collision.damping ?? this.damping;
+      if (damp > 0.9) damp = 0.3;
+      this.damping = damp;
+      this.contactDampEnabled = simParams.collision.contactDampEnabled ?? this.contactDampEnabled;
+      this.corrCapEnabled = simParams.collision.corrCapEnabled ?? this.corrCapEnabled;
+      this.gravitySinkEnabled = simParams.collision.gravitySinkEnabled ?? this.gravitySinkEnabled;
 
       // Re-initialize grid if gridSize has changed
       if (this.gridSizeCollision !== previousGridSize && typeof this.initializeGrid === 'function') {
@@ -187,11 +199,20 @@ export class Collision {
 
     let radiusI = this.particleRadius;
     let radiusJ = this.particleRadius;
+    let useVariableRadii = false;
+    let weightsMode = false;
+    let baseRadius = this.particleRadius;
 
     if (this.particleSystem) {
-      const affectScale = this.particleSystem.turbulence?.affectScale;
-      radiusI = affectScale ? this.particleSystem.particleRadii[i] : this.particleSystem.particleRadius;
-      radiusJ = affectScale ? this.particleSystem.particleRadii[j] : this.particleSystem.particleRadius;
+      useVariableRadii = !!this.particleSystem.useVariableRadii?.();
+      weightsMode = this.particleSystem.gravityModeIndex?.() === 2;
+      baseRadius = this.particleSystem.particleRadius ?? this.particleRadius;
+      radiusI = useVariableRadii
+        ? this.particleSystem.particleRadii[i]
+        : this.particleSystem.particleRadius;
+      radiusJ = useVariableRadii
+        ? this.particleSystem.particleRadii[j]
+        : this.particleSystem.particleRadius;
     }
 
     let spacingMultiplier = 1.0;
@@ -215,31 +236,76 @@ export class Collision {
       const repulsionX = (nx * repulsionForce) / sx;
       const repulsionY = (ny * repulsionForce) / sy;
 
-      velocitiesX[i] -= repulsionX;
-      velocitiesY[i] -= repulsionY;
-      velocitiesX[j] += repulsionX;
-      velocitiesY[j] += repulsionY;
+      const r0 = Math.max(baseRadius, 1e-8);
+      let wi = 0.5;
+      let wj = 0.5;
+      let mi = 1;
+      let mj = 1;
+      if (weightsMode) {
+        mi = Math.pow(Math.max(radiusI, 1e-8) / r0, 2);
+        mj = Math.pow(Math.max(radiusJ, 1e-8) / r0, 2);
+        const inv = 1 / (mi + mj);
+        wi = mj * inv;
+        wj = mi * inv;
+      }
+
+      // Equal mass: 2*0.5 = 1 → same ±repulsion as before.
+      velocitiesX[i] -= repulsionX * (2 * wi);
+      velocitiesY[i] -= repulsionY * (2 * wi);
+      velocitiesX[j] += repulsionX * (2 * wj);
+      velocitiesY[j] += repulsionY * (2 * wj);
 
       const vx = (velocitiesX[j] - velocitiesX[i]) * sx;
       const vy = (velocitiesY[j] - velocitiesY[i]) * sy;
       const vn = vx * nx + vy * ny;
 
       if (vn < 0) {
-        const restitution =
+        let restitution =
           this.particleRestitution * (1.0 - overlap / minDist);
-        const impulse = -(1 + restitution) * vn * 0.5;
+        // C-GSink: softens bounce under |g| only (leaves damp/cap alone). Lab A/B toggle.
+        if (this.gravitySinkEnabled) {
+          const g = this.particleSystem?.gravity;
+          const gx = g?.directionX ?? 0;
+          const gy = g?.directionY ?? 0;
+          const gMag = Math.hypot(gx, gy);
+          if (gMag > 1e-8) {
+            const gNorm = Math.min(1, gMag / 0.5); // G_SINK_REF
+            restitution *= 1 - gNorm;
+          }
+        }
+        const jScalar = -(1 + restitution) * vn * (mi * mj) / (mi + mj);
 
-        velocitiesX[i] -= (nx * impulse) / sx;
-        velocitiesY[i] -= (ny * impulse) / sy;
-        velocitiesX[j] += (nx * impulse) / sx;
-        velocitiesY[j] += (ny * impulse) / sy;
+        velocitiesX[i] -= (nx * jScalar) / mi / sx;
+        velocitiesY[i] -= (ny * jScalar) / mi / sy;
+        velocitiesX[j] += (nx * jScalar) / mj / sx;
+        velocitiesY[j] += (ny * jScalar) / mj / sy;
       }
 
-      const correction = Math.max(0, overlap - minDist * 0.1) * 0.5;
-      particles[i * 2] -= (nx * correction) / sx;
-      particles[i * 2 + 1] -= (ny * correction) / sy;
-      particles[j * 2] += (nx * correction) / sx;
-      particles[j * 2 + 1] += (ny * correction) / sy;
+      // C-ContactDamp: skip whole block when OFF (cheaper than amount=0) for cost A/B.
+      // C-Damping amount: 0=none, 1=full kill of remaining closing normal speed.
+      const contactDamp = Math.max(0, Math.min(1, this.damping));
+      if (this.contactDampEnabled && contactDamp > 1e-6) {
+        const rx2 = (velocitiesX[j] - velocitiesX[i]) * sx;
+        const ry2 = (velocitiesY[j] - velocitiesY[i]) * sy;
+        const vn2 = rx2 * nx + ry2 * ny;
+        if (vn2 < 0) {
+          const jDamp = -vn2 * contactDamp * (mi * mj) / (mi + mj);
+          velocitiesX[i] -= (nx * jDamp) / mi / sx;
+          velocitiesY[i] -= (ny * jDamp) / mi / sy;
+          velocitiesX[j] += (nx * jDamp) / mj / sx;
+          velocitiesY[j] += (ny * jDamp) / mj / sy;
+        }
+      }
+
+      // Soft correction. C-CorrCap: clamp to 35% overlap so gravity piles don't explode.
+      let total = Math.max(0, overlap - minDist * 0.1);
+      if (this.corrCapEnabled) {
+        total = Math.min(total, overlap * 0.35);
+      }
+      particles[i * 2] -= (nx * total * wi) / sx;
+      particles[i * 2 + 1] -= (ny * total * wi) / sy;
+      particles[j * 2] += (nx * total * wj) / sx;
+      particles[j * 2 + 1] += (ny * total * wj) / sy;
     }
   }
 

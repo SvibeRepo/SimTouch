@@ -252,9 +252,41 @@ impl ParticleSystem {
         }
     }
 
+    fn use_variable_radii(&self) -> bool {
+        self.params.turb_affect_scale
+            || self.params.gravity_mode != crate::config::params::gravity_mode::NONE
+    }
+
     fn apply_gravity(&mut self, dt: f32) {
         let p = &self.params;
-        gravity::apply(&mut self.vx, &mut self.vy, self.count, p.gravity_x, p.gravity_y, dt);
+        gravity::apply(
+            &mut self.vx,
+            &mut self.vy,
+            self.count,
+            p.gravity_x,
+            p.gravity_y,
+            dt,
+            p.gravity_mode,
+            &self.radius,
+            p.particle_radius,
+        );
+    }
+
+    /// One-shot: random radii in [min, max]. No-op while Size turb is on.
+    pub fn randomize_radii(&mut self, min_scale: f32, max_scale: f32) -> bool {
+        if self.params.turb_affect_scale {
+            return false;
+        }
+        let lo = min_scale.min(max_scale);
+        let hi = min_scale.max(max_scale);
+        let span = hi - lo;
+        for i in 0..self.count {
+            // Deterministic-enough for host tests; lab JS uses Math.random.
+            let t = ((i as u32).wrapping_mul(1103515245).wrapping_add(12345) >> 16) as f32
+                / 65535.0;
+            self.radius[i] = lo + span * t;
+        }
+        true
     }
 
     fn apply_turbulence(&mut self, dt: f32) {
@@ -429,6 +461,7 @@ impl ParticleSystem {
             crate::particles::core::collision_scales::collision_scales(p.boundary_shape, p.render_width, p.render_height);
         self.bins
             .rebuild(&self.x, &self.y, count, p.collision_grid, sx, sy);
+        let use_radii = self.use_variable_radii();
         crate::particles::core::collision::resolve(
             &self.bins,
             &mut self.x,
@@ -439,15 +472,16 @@ impl ParticleSystem {
             count,
             p.collision_grid,
             &p,
-            p.turb_affect_scale,
+            use_radii,
         );
     }
 
     fn enforce_boundary(&mut self) {
         let count = self.count;
         let p = self.params.clone();
+        let use_radii = self.use_variable_radii();
         for i in 0..count {
-            let radius = if p.turb_affect_scale {
+            let radius = if use_radii {
                 self.radius[i]
             } else {
                 p.particle_radius
@@ -471,6 +505,15 @@ impl ParticleSystem {
         match slot {
             id::GRAVITY_X => p.gravity_x = value,
             id::GRAVITY_Y => p.gravity_y = value,
+            id::GRAVITY_MODE => {
+                p.gravity_mode = if value <= 0.0 {
+                    0
+                } else if value >= 2.0 {
+                    2
+                } else {
+                    value as u8
+                };
+            }
             id::VELOCITY_DAMPING => p.velocity_damping = value,
             id::COLLISION_ENABLED => p.collision_enabled = flag,
             id::COLLISION_GRID => {
@@ -478,6 +521,10 @@ impl ParticleSystem {
             }
             id::COLLISION_REPULSION => p.collision_repulsion = value,
             id::COLLISION_RESTITUTION => p.collision_restitution = value,
+            id::COLLISION_DAMPING => p.collision_damping = value.clamp(0.0, 1.0),
+            id::CONTACT_DAMP_ENABLED => p.contact_damp_enabled = flag,
+            id::CORR_CAP_ENABLED => p.corr_cap_enabled = flag,
+            id::GRAVITY_SINK_ENABLED => p.gravity_sink_enabled = flag,
             id::BOUNDARY_SHAPE => p.boundary_shape = if value <= 0.0 { 0 } else { 1 },
             id::BOUNDARY_MODE => p.boundary_mode = if value <= 0.0 { 0 } else { 1 },
             id::BOUNDARY_RESTITUTION => p.boundary_restitution = value,
