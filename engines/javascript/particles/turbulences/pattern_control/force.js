@@ -133,10 +133,14 @@ export function force(field, position, velocity, dt, particleIndex, system) {
       if (field.scaleField) {
         // Phase sample is bipolar; tone is [0,1] (Rust force.rs / C++).
         // Raw (n1 - 0.5) zeros black at high T-Field Sens.
+        // T-Field B/W 0 lifts both extremes. Any other value is the signed
+        // gain: + white faster / black slower, − the reverse, magnitude kept.
         const n1 = field.noise2D(x, y, field.time, true);
         const t = Math.max(0, Math.min(1, (n1 + 1) * 0.5));
         const fieldSign = field.fieldSign !== undefined ? field.fieldSign : 1;
-        const scaleFactorField = 1.0 + (t - 0.5) * fieldSign * fieldStrength * 0.1;
+        const dev = t - 0.5;
+        const shaped = fieldSign === 0 ? Math.abs(dev) : dev * fieldSign;
+        const scaleFactorField = 1.0 + shaped * fieldStrength * 0.1;
         newVx *= scaleFactorField;
         newVy *= scaleFactorField;
       }

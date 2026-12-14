@@ -156,8 +156,16 @@ pub fn sample_force(
         }
     }
     if p.turb_scale_field {
+        // T-Field B/W 0 lifts both extremes. Any other value is the signed
+        // gain: + white faster / black slower, − the reverse, magnitude kept.
         let t = ((n1 + 1.0) * 0.5).clamp(0.0, 1.0);
-        let factor = 1.0 + (t - 0.5) * p.turb_field_sign * p.turb_field_strength * 0.1;
+        let dev = t - 0.5;
+        let shaped = if p.turb_field_sign == 0.0 {
+            dev.abs()
+        } else {
+            dev * p.turb_field_sign
+        };
+        let factor = 1.0 + shaped * p.turb_field_strength * 0.1;
         nvx *= factor;
         nvy *= factor;
     }
