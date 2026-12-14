@@ -88,11 +88,13 @@ export class PresetUi extends BaseUi {
       if (result) {
         const name = typeof result === "string" ? result : result.name;
         const board = typeof result === "object" ? result.board : null;
+        // Capture before any folder switch. setMasterBoard(applySelected) would
+        // otherwise load the target folder's selected/fallback preset (e.g. the
+        // previous list item) and save that as `name`.
+        const saved = this.presetManager.saveMasterPresetToBoard(name, board);
         if (board) {
-          this.presetManager.setMasterBoard(board);
           this.updateBoardDropdown(this.presetControls.boardSelect);
         }
-        const saved = this.presetManager.savePreset(PresetManager.TYPES.MASTER, name);
         this.updatePresetDropdown(this.presetControls.selector);
         if (!saved) {
           alert(presetFlags.useLocalStorage ? "Failed to save preset." : "Save refused. Working presets are off.");

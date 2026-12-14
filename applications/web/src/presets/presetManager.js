@@ -327,8 +327,14 @@ export class PresetManager {
     return result;
   }
 
-  /** Manual board select. Emits masterBoardChanged when the board changes. */
-  setMasterBoard(board) {
+  /**
+   * Manual board select. Emits masterBoardChanged when the board changes.
+   * @param {string} board
+   * @param {{ applySelected?: boolean }} [options]
+   *   applySelected (default true): load this folder's selected preset into the live UI.
+   *   Save-to-folder passes false so capture keeps the tweaked live state.
+   */
+  setMasterBoard(board, options = {}) {
     const handler = this.getHandler(PresetManager.TYPES.MASTER);
     if (!handler?.setActiveBoard) return false;
     const changed = handler.setActiveBoard(board);
@@ -336,9 +342,25 @@ export class PresetManager {
       this.emit("masterBoardChanged", handler.getActiveBoard());
       // Folder switch rebuilds the select list but used to leave live UI on the
       // previous board's snapshot — apply the name now shown for this folder.
-      this.loadSelectedMasterPreset();
+      if (options.applySelected !== false) {
+        this.loadSelectedMasterPreset();
+      }
     }
     return changed;
+  }
+
+  /**
+   * Capture live master UI, optionally switch board folder without loading that
+   * folder's selected preset, then write the captured snapshot under `name`.
+   */
+  saveMasterPresetToBoard(name, board = null) {
+    const handler = this.getHandler(PresetManager.TYPES.MASTER);
+    if (!handler?.captureData || !handler?.savePreset) return false;
+    const data = handler.captureData();
+    if (board) {
+      this.setMasterBoard(board, { applySelected: false });
+    }
+    return handler.savePreset(name, data);
   }
 
   /**
