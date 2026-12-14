@@ -322,6 +322,7 @@ export class PresetManager {
     const result = await handler.refreshBoards();
     if (result.activeChanged) {
       this.emit("masterBoardChanged", handler.getActiveBoard());
+      this.loadSelectedMasterPreset();
     }
     return result;
   }
@@ -331,7 +332,12 @@ export class PresetManager {
     const handler = this.getHandler(PresetManager.TYPES.MASTER);
     if (!handler?.setActiveBoard) return false;
     const changed = handler.setActiveBoard(board);
-    if (changed) this.emit("masterBoardChanged", handler.getActiveBoard());
+    if (changed) {
+      this.emit("masterBoardChanged", handler.getActiveBoard());
+      // Folder switch rebuilds the select list but used to leave live UI on the
+      // previous board's snapshot — apply the name now shown for this folder.
+      this.loadSelectedMasterPreset();
+    }
     return changed;
   }
 
@@ -348,8 +354,18 @@ export class PresetManager {
       return false;
     }
     const changed = handler.setActiveBoardIfPresent(board);
-    if (changed) this.emit("masterBoardChanged", handler.getActiveBoard());
+    if (changed) {
+      this.emit("masterBoardChanged", handler.getActiveBoard());
+      this.loadSelectedMasterPreset();
+    }
     return changed;
+  }
+
+  /** Apply handler.selectedPreset for the active master board folder. */
+  loadSelectedMasterPreset() {
+    const name = this.getSelectedPreset(PresetManager.TYPES.MASTER);
+    if (!name) return false;
+    return this.loadPreset(PresetManager.TYPES.MASTER, name);
   }
 
   getPresetOptions(type) {
@@ -366,6 +382,30 @@ export class PresetManager {
   getSelectedPreset(type) {
     const handler = this.getHandler(type);
     return handler ? handler.getSelectedPreset() : null;
+  }
+
+  /**
+   * Push each dropdown's selectedPreset into the live UI after store load.
+   * Dropdowns are filled from handler.selectedPreset; without this, boot leaves
+   * panels on constructor defaults while the selects already show a name.
+   * Master runs last so a selected master snapshot wins over panel defaults.
+   */
+  applySelectedPresetsAtStartup() {
+    const types = [
+      PresetManager.TYPES.TURBULENCE,
+      PresetManager.TYPES.VORONOI,
+      PresetManager.TYPES.ORGANIC,
+      PresetManager.TYPES.PULSE,
+      PresetManager.TYPES.INPUT,
+      PresetManager.TYPES.RANDOMIZER,
+      PresetManager.TYPES.GRID,
+      PresetManager.TYPES.MASTER,
+    ];
+    for (const type of types) {
+      const name = this.getSelectedPreset(type);
+      if (!name) continue;
+      this.loadPreset(type, name);
+    }
   }
 
   getUIComponent(type) {

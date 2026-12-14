@@ -173,6 +173,9 @@ export class UiManager {
 
     // Finalize MasterPresetHandler initialization after all handlers are set
     this.presetManager.handlers[PresetManager.TYPES.MASTER].finalizeInitialization();
+    // Dropdowns already show selectedPreset; apply so UI (Noise/Spline folders,
+    // controllers, modulators) matches those names instead of init defaults.
+    this.presetManager.applySelectedPresetsAtStartup();
   }
 
   // Update method for UiManager
