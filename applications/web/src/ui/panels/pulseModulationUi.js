@@ -941,8 +941,9 @@ export class PulseModulationUi extends BaseUi {
 
           if (prop === "targetName" && modData[prop] !== undefined) {
             // Explicitly set the UI value for target dropdown
-            controller.setValue(modData[prop]);
-            if (this.db) console.log(`Set UI controller for ${prop} to ${modData[prop]}`);
+            const resolved = this.modulatorManager?.resolveTargetName?.(modData[prop]) ?? modData[prop];
+            controller.setValue(resolved);
+            if (this.db) console.log(`Set UI controller for ${prop} to ${resolved}`);
           } else if (prop === "beatDivision" && modData[prop] !== undefined) {
             // Set beat division if present in preset
             controller.setValue(modData[prop]);

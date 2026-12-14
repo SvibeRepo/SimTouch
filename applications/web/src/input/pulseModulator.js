@@ -98,13 +98,16 @@ export class PulseModulator {
       throw new Error("Target name is required for setTarget");
     }
 
-    const target = this.manager.targets[targetName];
+    const resolved = typeof this.manager.resolveTargetName === "function"
+      ? this.manager.resolveTargetName(targetName)
+      : targetName;
+    const target = this.manager.targets[resolved];
     if (!target) {
       throw new Error(`Target "${targetName}" not found in ModulatorManager`);
     }
 
     // Store target info
-    this.targetName = targetName;
+    this.targetName = resolved;
     this.target = target;
     this.targetController = target;
 

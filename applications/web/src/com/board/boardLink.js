@@ -703,7 +703,7 @@ class BoardLink {
 
   // Rows that must match the lab on connect before the drip finishes.
   // Class/Mode/theme were late in Object.entries; P-Count sat behind boundary/
-  // collision/gravity/gridSpecs after the priority sort. Size + T-Black/T-White
+  // collision/gravity/gridSpecs after the priority sort. Size + T-Size B/W
   // paint the disks — same early push so a late drip cannot leave boot radii.
   priorityPaths() {
     return [

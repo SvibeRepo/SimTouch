@@ -37,7 +37,10 @@ export class InputModulator {
   }
 
   setTarget(targetName) {
-    const target = this.manager.targets[targetName];
+    const resolved = typeof this.manager.resolveTargetName === "function"
+      ? this.manager.resolveTargetName(targetName)
+      : targetName;
+    const target = this.manager.targets[resolved];
     if (!target) {
       console.warn(`Target "${targetName}" not found`);
       return;
@@ -45,7 +48,7 @@ export class InputModulator {
 
     try {
       // Store target info
-      this.targetName = targetName;
+      this.targetName = resolved;
       this.target = target;
 
       // CRITICAL FIX: Set the targetController property which is used in update()
@@ -58,7 +61,7 @@ export class InputModulator {
       this.min = target.min;
       this.max = target.max;
 
-      if (this.db) console.log(`Set target ${targetName} with range: ${target.min} - ${target.max}`);
+      if (this.db) console.log(`Set target ${resolved} with range: ${target.min} - ${target.max}`);
     } catch (e) {
       console.warn("Could not store original value:", e);
       // Set default value as fallback

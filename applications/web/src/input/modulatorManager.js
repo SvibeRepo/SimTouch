@@ -84,15 +84,34 @@ export class ModulatorManager {
     this.targets[name].step = step;
   }
 
+  /** Map retired lil-gui labels onto the current control names. */
+  resolveTargetName(targetName) {
+    if (!targetName || targetName === "None") return targetName;
+    if (this.targets[targetName]) return targetName;
+    const aliases = {
+      "T-Pull Mode": "T-Pos B/W",
+      "T-Position": "T-Pos B/W",
+      "T-Field": "T-Field B/W",
+      "T-Min Size": "T-Size B",
+      "T-Black Size": "T-Size B",
+      "T-Max Size": "T-Size W",
+      "T-White Size": "T-Size W",
+    };
+    const mapped = aliases[targetName];
+    if (mapped && this.targets[mapped]) return mapped;
+    return targetName;
+  }
+
   getTargetInfo(targetName) {
-    const target = this.targets[targetName];
+    const resolved = this.resolveTargetName(targetName);
+    const target = this.targets[resolved];
     if (!target) {
       throw new Error(`Target "${targetName}" not found in ModulatorManager`);
     }
 
     // Return a properly structured target info object
     return {
-      name: targetName,
+      name: resolved,
       min: target.min,
       max: target.max,
       step: target.step,

@@ -254,7 +254,7 @@ export class RandomizerUi extends BaseUi {
       if (/^J-(X|Y|G-Strength|T-BiasStrength|Spring)$/i.test(targetName)) return "Joystick";
       if (/^C-(Repulse|Bounce|Damping|RestState|RestDens|GridRez)$/i.test(targetName)) return "Collision";
       if (/^B-(Repulse|Friction|Size|Bounce|Scale|Mode)$/i.test(targetName)) return "Boundary";
-      if (/^T-(AfPosition|AfPopulate|AfScaleF|AfScale|Position|Pos Sens|Field|Field Sens|Black Size|White Size|Strength|Scale|Speed|Octaves|Persist|Rot|RotSpd|Pull|PullMMode|Pull Mode|Decay|ScaleS|Min Size|Max Size|X|Y|DomWarp|DomWarpSp|PatternStyle|Freq|PhaseSp|Phase|Symmetry|Blur|BiasX|BiasY|BiasX Spd|BiasY Spd|Bias Amt|Quantize|Contrast|Symmetry|DirX|DirY|OffsetX|OffsetY|Bias Friction)$/i.test(targetName)) return "Turbulence";
+      if (/^T-(AfPosition|AfPopulate|AfScaleF|AfScale|Pos B\/W|Position|Pos Sens|Field B\/W|Field|Field Sens|Size B|Size W|Size Smooth|Black Size|White Size|Strength|Scale|Speed|Octaves|Persist|Rot|RotSpd|Pull|PullMMode|Pull Mode|Decay|ScaleS|Min Size|Max Size|X|Y|DomWarp|DomWarpSp|PatternStyle|Freq|PhaseSp|Phase|Symmetry|Blur|BiasX|BiasY|BiasX Spd|BiasY Spd|Bias Amt|Quantize|Contrast|Symmetry|DirX|DirY|OffsetX|OffsetY|Bias Friction)$/i.test(targetName)) return "Turbulence";
       if (/^V-(Strength|EdgeWidth|Attract|PullMode|Pull Mode|Cell(Count|Speed)|Decay|ForceBlend)$/i.test(targetName)) return "Voronoi";
       if (/^F-(Radius|SurfaceT|Visco|Damp)$/i.test(targetName)) return "Organic Fluid";
       if (/^S-(Radius|Cohesion|Align|Separation|MaxSpeed)$/i.test(targetName)) return "Organic Swarm";
@@ -615,11 +615,23 @@ export class RandomizerUi extends BaseUi {
       let appliedCount = 0;
       let missingCount = 0;
 
+      const aliases = {
+        "T-Pull Mode": "T-Pos B/W",
+        "T-Position": "T-Pos B/W",
+        "T-Field": "T-Field B/W",
+        "T-Min Size": "T-Size B",
+        "T-Black Size": "T-Size B",
+        "T-Max Size": "T-Size W",
+        "T-White Size": "T-Size W",
+        "T-Strength": "T-Pos Sens",
+      };
+
       // Apply the ones from the preset
       for (const key in data.controllers) {
-        if (this.controllers.hasOwnProperty(key)) {
-          this.controllers[key] = data.controllers[key];
-          if (this.db) console.log(`RandomizerUI: Applied preset value for "${key}": ${data.controllers[key]}`);
+        const mapped = aliases[key] || key;
+        if (this.controllers.hasOwnProperty(mapped)) {
+          this.controllers[mapped] = data.controllers[key];
+          if (this.db) console.log(`RandomizerUI: Applied preset value for "${mapped}" (from "${key}"): ${data.controllers[key]}`);
           appliedCount++;
         } else {
           // console.warn(`RandomizerUI: Preset contains controller "${key}" that doesn't exist in current setup`);

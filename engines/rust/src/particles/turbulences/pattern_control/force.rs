@@ -52,7 +52,7 @@ pub fn sample_force(
         }
     };
     let n1 = sample(x, y);
-    // Fill's picture is flat, so its slope is only the outline. T-Position
+    // Fill's picture is flat, so its slope is only the outline. T-Pos B/W
     // (signed pull) follows a wide version of that same raw value after phase.
     // Size and scale field keep the crisp sample in `n1`.
     let fill_pull = p.turb_pattern == pattern::SPLINE;
@@ -131,8 +131,8 @@ pub fn sample_force(
     (nvx, nvy, n1, on_white)
 }
 
-/// Black-end size is `min_scale` (T-Black Size), white-end is `max_scale`
-/// (T-White Size); white may be smaller than black. Noise is about `[-1, 1]`;
+/// Black-end size is `min_scale` (T-Size B), white-end is `max_scale`
+/// (T-Size W); white may be smaller than black. Noise is about `[-1, 1]`;
 /// tone is noise clamped to `0..1` so negatives stay on black. Size is
 /// `black + tone * (white - black)` with no reordering of the two sliders.
 pub fn radius_from_noise(noise: f32, min_scale: f32, max_scale: f32) -> f32 {

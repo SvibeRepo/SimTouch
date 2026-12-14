@@ -1016,7 +1016,7 @@ mod tests {
     #[test]
     fn swarm01_size_wave_keeps_negative_field_at_min_size() {
         // Size is `black + tone * (white - black)` with tone = noise clamped 0..1.
-        // Noise is [-1, 1], so the negative lobe is T-Black Size and only positive crests grow.
+        // Noise is [-1, 1], so the negative lobe is T-Size B and only positive crests grow.
         // `(noise + 1) / 2` made the average particle mid-size (Gate_02 looked
         // bulky; Swarm_01 could not pack small and then get pushed).
         let mut ps = swarm01_base(220);
@@ -1032,11 +1032,11 @@ mod tests {
         let min_frac = at_min as f32 / ps.count as f32;
         assert!(
             min_frac > 0.35,
-            "negative field samples should sit on T-Black Size, fraction={min_frac} peak={peak}"
+            "negative field samples should sit on T-Size B, fraction={min_frac} peak={peak}"
         );
         assert!(
             peak > 0.02,
-            "positive crests should grow toward T-White Size, peak={peak}"
+            "positive crests should grow toward T-Size W, peak={peak}"
         );
     }
 

@@ -35,7 +35,7 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         newVy += field.directionBias[1] * field.strength * dt;
       }
 
-      // pullReshape bends the sample inside applyContrast. T-Position (signed
+      // pullReshape bends the sample inside applyContrast. T-Pos B/W (signed
       // pullFactor) steers along the gradient. Classic Drop
       // normalizes every slope into a full shove, including the faint surface,
       // so the shove runs only where a ripple is present.
@@ -62,10 +62,10 @@ export function force(field, position, velocity, dt, particleIndex, system) {
         system._populateOnWhite[particleIndex] = onWhite ? 1 : 0;
       }
       if (runPopulate || runPosition) {
-        // Positive T-Position: toward white. Negative: away from white.
-        // Shove is |T-Position| * T-Pos Sens (strength). Zero applies no shove.
+        // Positive T-Pos B/W: toward white. Negative: away from white.
+        // Shove is |T-Pos B/W| * T-Pos Sens (strength). Zero applies no shove.
         // Fill is a flat disk, so its picture has no slope except the outline.
-        // T-Position follows the distance to the shape instead, the same reach a
+        // T-Pos B/W follows the distance to the shape instead, the same reach a
         // noise slope has across the field. The picture stays the crisp fill.
         const useFill = style === "spline" && field.splineMode === "fill"
           && typeof field.fillPullSample === "function";

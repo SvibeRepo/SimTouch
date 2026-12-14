@@ -233,7 +233,7 @@ export class TurbulenceUi extends BaseUi {
     this.scaleButton = scaleButton;
 
     // Bind lil-gui controls to simParams and emit events
-    this.turbulencePositionController = this.gui.add(turbulenceParams, "pullFactor", -1, 1, 1).name("T-Position")
+    this.turbulencePositionController = this.gui.add(turbulenceParams, "pullFactor", -1, 1, 1).name("T-Pos B/W")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.pullFactor', value }));
 
     this.turbulencePosSensController = this.gui.add(turbulenceParams, "strength", 0, 10).name("T-Pos Sens")
@@ -243,16 +243,16 @@ export class TurbulenceUi extends BaseUi {
     if (turbulenceParams.fieldStrength === undefined) {
       turbulenceParams.fieldStrength = turbulenceParams.strength ?? 4;
     }
-    this.turbulenceFieldSignController = this.gui.add(turbulenceParams, "fieldSign", -1, 1, 1).name("T-Field")
+    this.turbulenceFieldSignController = this.gui.add(turbulenceParams, "fieldSign", -1, 1, 1).name("T-Field B/W")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.fieldSign', value }));
 
     this.turbulenceFieldSensController = this.gui.add(turbulenceParams, "fieldStrength", 0, 10).name("T-Field Sens")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.fieldStrength', value }));
     this.turbulenceFieldSensController.domElement.classList.add("controller-section-gap");
 
-    this.turbulenceMinScaleController = this.gui.add(turbulenceParams, "minScale", 0.001, 0.03, 0.001).name("T-Black Size")
+    this.turbulenceMinScaleController = this.gui.add(turbulenceParams, "minScale", 0.001, 0.03, 0.001).name("T-Size B")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.minScale', value }));
-    this.turbulenceMaxScaleController = this.gui.add(turbulenceParams, "maxScale", 0.001, 0.03, 0.001).name("T-White Size")
+    this.turbulenceMaxScaleController = this.gui.add(turbulenceParams, "maxScale", 0.001, 0.03, 0.001).name("T-Size W")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.maxScale', value }));
     this.turbulenceSizeSmoothController = this.gui.add(turbulenceParams, "sizeSmooth", 0, 1, 0.01).name("T-Size Smooth")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.sizeSmooth', value }));
@@ -780,14 +780,14 @@ export class TurbulenceUi extends BaseUi {
       };
     }
 
-    if (this.turbulencePositionController) targets["T-Position"] = this.turbulencePositionController;
+    if (this.turbulencePositionController) targets["T-Pos B/W"] = this.turbulencePositionController;
     if (this.turbulencePosSensController) targets["T-Pos Sens"] = this.turbulencePosSensController;
-    if (this.turbulenceFieldSignController) targets["T-Field"] = this.turbulenceFieldSignController;
+    if (this.turbulenceFieldSignController) targets["T-Field B/W"] = this.turbulenceFieldSignController;
     if (this.turbulenceFieldSensController) targets["T-Field Sens"] = this.turbulenceFieldSensController;
     if (this.turbulenceScaleController) targets["T-Scale"] = this.turbulenceScaleController;
     if (this.turbulenceSpeedController) targets["T-Speed"] = this.turbulenceSpeedController;
-    if (this.turbulenceMinScaleController) targets["T-Black Size"] = this.turbulenceMinScaleController;
-    if (this.turbulenceMaxScaleController) targets["T-White Size"] = this.turbulenceMaxScaleController;
+    if (this.turbulenceMinScaleController) targets["T-Size B"] = this.turbulenceMinScaleController;
+    if (this.turbulenceMaxScaleController) targets["T-Size W"] = this.turbulenceMaxScaleController;
     if (this.turbulenceSizeSmoothController) targets["T-Size Smooth"] = this.turbulenceSizeSmoothController;
 
     if (this.turbulenceRotationController) targets["T-Rot"] = this.turbulenceRotationController;
@@ -1398,9 +1398,9 @@ export class TurbulenceUi extends BaseUi {
       const targets = this.getControlTargets();
 
       // Reset all numerical values
-      targets["T-Position"].setValue(0);
+      targets["T-Pos B/W"].setValue(0);
       targets["T-Pos Sens"].setValue(0);
-      targets["T-Field"].setValue(0);
+      targets["T-Field B/W"].setValue(0);
       targets["T-Field Sens"].setValue(0);
       targets["T-DirX"].setValue(0);
       targets["T-DirY"].setValue(0);
@@ -1429,7 +1429,7 @@ export class TurbulenceUi extends BaseUi {
       const targets = this.getControlTargets();
       const controllers = { ...data.controllers };
 
-      if (!("T-Pos Sens" in controllers)) {
+      if (!("T-Pos Sens" in controllers) && !("T-Pos B/W" in controllers)) {
         const oldPos = controllers["T-Position"];
         const oldStrength = controllers["T-Strength"];
         if (typeof oldPos === "number") {
@@ -1438,22 +1438,35 @@ export class TurbulenceUi extends BaseUi {
           controllers["T-Pos Sens"] = oldStrength;
         }
         if (typeof controllers["T-Pull Mode"] === "number") {
-          controllers["T-Position"] = controllers["T-Pull Mode"];
+          controllers["T-Pos B/W"] = controllers["T-Pull Mode"];
         } else {
-          controllers["T-Position"] = 1;
+          controllers["T-Pos B/W"] = 1;
         }
         delete controllers["T-Pull Mode"];
         delete controllers["T-Strength"];
       }
-      if (!("T-Field Sens" in controllers) && typeof controllers["T-Field"] === "number") {
+      if (!("T-Pos B/W" in controllers) && "T-Position" in controllers) {
+        controllers["T-Pos B/W"] = controllers["T-Position"];
+      }
+      if (!("T-Field Sens" in controllers) && typeof controllers["T-Field"] === "number" && !("T-Field B/W" in controllers)) {
         controllers["T-Field Sens"] = controllers["T-Field"];
-        controllers["T-Field"] = 1;
+        controllers["T-Field B/W"] = 1;
+      } else if (!("T-Field B/W" in controllers) && "T-Field" in controllers) {
+        controllers["T-Field B/W"] = controllers["T-Field"];
       }
-      if (!("T-Black Size" in controllers) && typeof controllers["T-Min Size"] === "number") {
-        controllers["T-Black Size"] = controllers["T-Min Size"];
+      if (!("T-Size B" in controllers)) {
+        if ("T-Black Size" in controllers) {
+          controllers["T-Size B"] = controllers["T-Black Size"];
+        } else if (typeof controllers["T-Min Size"] === "number") {
+          controllers["T-Size B"] = controllers["T-Min Size"];
+        }
       }
-      if (!("T-White Size" in controllers) && typeof controllers["T-Max Size"] === "number") {
-        controllers["T-White Size"] = controllers["T-Max Size"];
+      if (!("T-Size W" in controllers)) {
+        if ("T-White Size" in controllers) {
+          controllers["T-Size W"] = controllers["T-White Size"];
+        } else if (typeof controllers["T-Max Size"] === "number") {
+          controllers["T-Size W"] = controllers["T-Max Size"];
+        }
       }
 
       // Apply values from preset to controllers
