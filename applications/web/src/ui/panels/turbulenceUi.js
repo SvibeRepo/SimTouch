@@ -1537,8 +1537,11 @@ export class TurbulenceUi extends BaseUi {
       const style = String(this.main?.simParams?.turbulence?.patternStyle || "").toLowerCase();
       // Open the spline folder without clobbering preset T-Scale / DomWarp
       // (_openSplineClosePreviews forces scale=1, warp=0 for manual authoring).
+      // Non-spline presets must open Noise and stop the spline RAF — onChange
+      // skips that while `_applyingPreset` so an open Spline folder would keep
+      // driving the animated preview after a noise preset load.
       if (style === "spline") this._showSplineFolderForPreset();
-      else this._drawSplinePreview();
+      else this._openPreviewsCloseSpline();
 
       return true;
     } catch (error) {
