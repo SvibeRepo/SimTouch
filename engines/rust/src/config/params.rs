@@ -1,7 +1,7 @@
 //! Panel parameters copied in from JavaScript before `step`.
 //! Indices must match `PARAM` in `src/simulation/core/rustCore.js`.
 
-pub const PARAM_COUNT: usize = 111;
+pub const PARAM_COUNT: usize = 112;
 
 pub mod id {
     pub const GRAVITY_X: usize = 0;
@@ -121,6 +121,7 @@ pub mod id {
     pub const TURB_FIELD_SIGN: usize = 108;
     pub const TURB_AFFECT_POPULATE: usize = 109;
     pub const TURB_SIZE_SMOOTH: usize = 110;
+    pub const TURB_DECAY_SIGN: usize = 111;
 }
 
 pub mod pattern {
@@ -243,6 +244,7 @@ pub struct Params {
     pub turb_strength: f32,
     pub turb_field_strength: f32,
     pub turb_field_sign: f32,
+    pub turb_decay_sign: f32,
     pub turb_scale: f32,
     pub turb_speed: f32,
     pub turb_rot_speed: f32,
@@ -359,11 +361,12 @@ impl Default for Params {
             turb_strength: 0.0,
             turb_field_strength: 0.0,
             turb_field_sign: 1.0,
+            turb_decay_sign: 0.0,
             turb_scale: 3.0,
             turb_speed: 1.0,
             turb_rot_speed: 0.0,
             turb_pull: 1.0,
-            turb_decay: 1.0,
+            turb_decay: 0.0,
             turb_freq: 2.0,
             turb_pattern: pattern::CHECKERBOARD,
             turb_contrast: 0.5,
@@ -514,6 +517,7 @@ impl Params {
         self.turb_rot_speed = g(id::TURB_ROT_SPEED);
         self.turb_pull = g(id::TURB_PULL);
         self.turb_decay = g(id::TURB_DECAY);
+        self.turb_decay_sign = g(id::TURB_DECAY_SIGN);
         self.turb_freq = g(id::TURB_FREQ);
         self.turb_pattern = u8_clamped(g(id::TURB_PATTERN), (pattern::NAMES.len() - 1) as u8);
         self.turb_contrast = g(id::TURB_CONTRAST);

@@ -34,6 +34,7 @@
       "T-Size W": false,
       "T-Rot": false,
       "T-RotSpd": false,
+      "T-Decay B/W": false,
       "T-Decay": false,
       "T-DirX": false,
       "T-DirY": false,

@@ -492,6 +492,7 @@ impl ParticleSystem {
             id::TURB_ROT_SPEED => p.turb_rot_speed = value,
             id::TURB_PULL => p.turb_pull = value,
             id::TURB_DECAY => p.turb_decay = value,
+            id::TURB_DECAY_SIGN => p.turb_decay_sign = value,
             id::TURB_FREQ => p.turb_freq = value,
             id::TURB_PATTERN => {
                 let max = (crate::config::params::pattern::NAMES.len() - 1) as f32;
@@ -737,7 +738,10 @@ mod tests {
         ps.params.turb_affect_position = false;
         ps.params.turb_scale_field = false;
         ps.params.turb_strength = 4.76;
-        ps.params.turb_decay = 0.99;
+        // Tick half-life amount that yields mult 0.99 (N_min=2).
+        // a = log(0.99)/log(0.5) * N_min
+        ps.params.turb_decay = ((0.99f32).ln() / (0.5f32).ln()) * 2.0;
+        ps.params.turb_decay_sign = 0.0;
         ps.params.turb_blur = 0.89;
         ps.params.turb_pattern = crate::config::params::pattern::CIRCLES;
         ps.params.turb_scale = 1.52;
@@ -992,7 +996,8 @@ mod tests {
         ps.params.turb_speed = 1.0;
         ps.params.turb_rot_speed = 0.0;
         ps.params.turb_pull = 1.0;
-        ps.params.turb_decay = 0.99;
+        ps.params.turb_decay = ((0.99f32).ln() / (0.5f32).ln()) * 2.0;
+        ps.params.turb_decay_sign = 0.0;
         ps.params.turb_freq = 2.0;
         ps.params.turb_pattern = crate::config::params::pattern::WAVES;
         ps.params.turb_contrast = 0.5;
@@ -1112,7 +1117,8 @@ mod tests {
                 ps.params.turb_strength = 8.0;
                 ps.params.turb_pull = 1.0;
                 ps.params.turb_scale = 3.0;
-                ps.params.turb_decay = 1.0;
+                ps.params.turb_decay = 0.0;
+                ps.params.turb_decay_sign = 0.0;
                 ps.params.turb_blur = 0.0;
             }
             let start = rim_dist(&ps);

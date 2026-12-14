@@ -22,7 +22,7 @@
     {"index": 15, "name": "turbRotation", "group": "turbulence", "rustName": "ROTATION", "rust": 11, "cpp": 101, "cppLabel": "Turb Rotation", "js": "turbulence.rotation"},
     {"index": 16, "name": "turbRotationSpeed", "group": "turbulence", "rustName": "TURB_ROT_SPEED", "rust": 37, "cpp": 102, "cppLabel": "Turb Rotation Speed", "js": "turbulence.rotationSpeed"},
     {"index": 17, "name": "turbPull", "group": "turbulence", "rustName": "TURB_PULL", "rust": 38, "cpp": 103, "cppLabel": "Turb Pull Factor", "js": "turbulence.pullFactor"},
-    {"index": 18, "name": "turbDecay", "group": "turbulence", "rustName": "TURB_DECAY", "rust": 39, "cpp": 110, "cppLabel": "Turb Decay Rate", "js": "turbulence.decayRate"},
+    {"index": 18, "name": "turbDecay", "group": "turbulence", "note": "Amount 0=none 1=half in 2 steps. mult=0.5^(amount/2). No dt.", "rustName": "TURB_DECAY", "rust": 39, "cpp": 110, "cppLabel": "Turb Decay Rate", "js": "turbulence.decayRate"},
     {"index": 19, "name": "turbFrequency", "group": "turbulence", "rustName": "TURB_FREQ", "rust": 40, "cpp": 115, "cppLabel": "Turb Pattern Frequency", "js": "turbulence.patternFrequency"},
     {"index": 20, "name": "turbPattern", "group": "turbulence", "rustName": "TURB_PATTERN", "rust": 41, "cpp": 109, "cppLabel": "Turb Pattern Style", "js": "turbulence.patternStyle"},
     {"index": 21, "name": "turbContrast", "group": "turbulence", "rustName": "TURB_CONTRAST", "rust": 42, "cpp": 113, "cppLabel": "Turb Contrast", "js": "turbulence.contrast"},
@@ -41,6 +41,7 @@
     {"index": 34, "name": "turbFieldSign", "group": "turbulence", "rustName": "TURB_FIELD_SIGN", "rust": 108, "cpp": 108, "cppLabel": "Turb Field Sign", "js": "turbulence.fieldSign"},
     {"index": 35, "name": "turbMaxScale", "group": "turbulence", "rustName": "TURB_MAX_SCALE", "rust": 106, "cpp": 169, "cppLabel": "Turb Max Scale", "js": "turbulence.maxScale"},
     {"index": 36, "name": "turbAffectPopulate", "group": "turbulence", "rustName": "TURB_AFFECT_POPULATE", "rust": 109, "cpp": 229, "cppLabel": "Turb Affect Populate", "js": "turbulence.affectPopulate"},
-    {"index": 37, "name": "turbSizeSmooth", "group": "turbulence", "rustName": "TURB_SIZE_SMOOTH", "rust": 110, "cpp": 230, "cppLabel": "Turb Size Smooth", "js": "turbulence.sizeSmooth"}
+    {"index": 37, "name": "turbSizeSmooth", "group": "turbulence", "rustName": "TURB_SIZE_SMOOTH", "rust": 110, "cpp": 230, "cppLabel": "Turb Size Smooth", "js": "turbulence.sizeSmooth"},
+    {"index": 38, "name": "turbDecaySign", "group": "turbulence", "rustName": "TURB_DECAY_SIGN", "rust": 111, "cpp": 231, "cppLabel": "Turb Decay Sign", "js": "turbulence.decaySign"}
   ]
 }

@@ -33,6 +33,7 @@ export const cppByPath = {
   "turbulence.rotationSpeed": 102,
   "turbulence.pullFactor": 103,
   "turbulence.decayRate": 110,
+  "turbulence.decaySign": 231,
   "turbulence.patternFrequency": 115,
   "turbulence.patternStyle": 109,
   "turbulence.phase": 157,

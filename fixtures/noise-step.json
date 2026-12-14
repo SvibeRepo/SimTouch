@@ -30,7 +30,7 @@
     "turbRotation": 0,
     "turbRotationSpeed": 0,
     "turbPull": 0.5,
-    "turbDecay": 1,
+    "turbDecay": 0,
     "turbFrequency": 2,
     "turbPattern": 0,
     "turbContrast": 0,

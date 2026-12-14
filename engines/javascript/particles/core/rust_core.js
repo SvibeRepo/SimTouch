@@ -115,7 +115,8 @@ export const PARAM = {
   TURB_FIELD_SIGN: 108,
   TURB_AFFECT_POPULATE: 109,
   TURB_SIZE_SMOOTH: 110,
-  COUNT: 111,
+  TURB_DECAY_SIGN: 111,
+  COUNT: 112,
 };
 
 // Same stems and order as JS/Rust/C++ pattern_value (append-only after spline).
@@ -346,7 +347,8 @@ export class RustCore {
     p[PARAM.TURB_SPEED] = num(turb.speed, 1);
     p[PARAM.TURB_ROT_SPEED] = num(turb.rotationSpeed, 0);
     p[PARAM.TURB_PULL] = num(turb.pullFactor, 1);
-    p[PARAM.TURB_DECAY] = num(turb.decayRate, 1);
+    p[PARAM.TURB_DECAY] = num(turb.decayRate, 0);
+    p[PARAM.TURB_DECAY_SIGN] = num(turb.decaySign, 0);
     p[PARAM.TURB_FREQ] = num(turb.patternFrequency, 2);
     p[PARAM.TURB_PATTERN] = patternIndex;
     p[PARAM.TURB_CONTRAST] = num(turb.contrast, 0.5);

@@ -92,7 +92,7 @@
         "T-Size W": 0.03,
         "T-Rot": 0,
         "T-RotSpd": 0,
-        "T-Decay": 0.99,
+        "T-Decay": 0.02899913939023018,
         "T-DirX": 0.22081159072156736,
         "T-DirY": 0.2763214498988407,
         "T-DomWarp": 0,
@@ -110,7 +110,8 @@
         "T-BiasY Spd": -0.06701712685748594,
         "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
-        "T-Quantize": 0
+        "T-Quantize": 0,
+        "T-Decay B/W": 0
       }
     },
     "voronoiUi": {
@@ -228,7 +229,8 @@
         "J-X": false,
         "J-Y": false,
         "J-G-Strength": false,
-        "J-T-BiasStrength": false
+        "J-T-BiasStrength": false,
+        "T-Decay B/W": false
       }
     }
   }

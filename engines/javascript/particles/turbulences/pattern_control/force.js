@@ -6,13 +6,45 @@ export function smooth_radius(current, target, sizeSmooth) {
   return current + (target - current) * rate;
 }
 
+/** Min half-life in steps at T-Decay = 1. Same as Rust/C++. */
+export const DECAY_HALF_LIFE_TICKS_MIN = 2;
+
+/**
+ * T-Decay amount 0..1 → per-step velocity multiply (no dt / TimeStep).
+ * amount 0 = none; 1 = half speed in DECAY_HALF_LIFE_TICKS_MIN steps.
+ * Formula: mult = 0.5^(amount / N_min). Same as Rust/C++.
+ */
+export function decay_mult(amount) {
+  const a = Math.max(0, Math.min(1, Number(amount) || 0));
+  if (!(a > 0)) return 1;
+  const halfLifeTicks = DECAY_HALF_LIFE_TICKS_MIN / a;
+  return Math.pow(0.5, 1 / halfLifeTicks);
+}
+
 /** applyTurbulence moved unchanged from TurbulenceField. */
 export function force(field, position, velocity, dt, particleIndex, system) {
     const [x, y] = position;
     const [vx, vy] = velocity;
 
-    let newVx = vx * field.decayRate;
-    let newVy = vy * field.decayRate;
+    // T-Decay amount → tick half-life (no dt). T-Decay B/W hard-gates
+    // black/white; 0 applies everywhere.
+    const amount = Math.max(0, Math.min(1, Number(field.decayRate) || 0));
+    const mult = decay_mult(amount);
+    const decaySign = field.decaySign !== undefined ? field.decaySign : 0;
+    let newVx = vx;
+    let newVy = vy;
+    if (amount > 0 && mult < 1) {
+      let applyDecay = decaySign === 0;
+      if (!applyDecay) {
+        const nDecay = field.noise2D(x, y, field.time, true);
+        const onWhite = nDecay > 0;
+        applyDecay = decaySign > 0 ? onWhite : !onWhite;
+      }
+      if (applyDecay) {
+        newVx = vx * mult;
+        newVy = vy * mult;
+      }
+    }
 
     const fieldStrength =
       field.fieldStrength !== undefined ? field.fieldStrength : field.strength;

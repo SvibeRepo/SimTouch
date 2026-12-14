@@ -77,7 +77,7 @@
         "T-Size Smooth": 0.9900000095367432,
         "T-Rot": 6.10725611857856,
         "T-RotSpd": 0,
-        "T-Decay": 0.9585,
+        "T-Decay": 0.12229932598787283,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -96,7 +96,8 @@
         "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
-        "T-SplineFile": "blackhole_02.svg"
+        "T-SplineFile": "blackhole_02.svg",
+        "T-Decay B/W": 0
       },
       "splineFile": "blackhole_02.svg",
       "splineSvg": ""
@@ -230,7 +231,8 @@
         "J-X": false,
         "J-Y": false,
         "J-G-Strength": false,
-        "J-T-BiasStrength": false
+        "J-T-BiasStrength": false,
+        "T-Decay B/W": false
       }
     },
     "gridUi": {

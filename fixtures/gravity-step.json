@@ -25,7 +25,7 @@
     "boundaryRepulsion": 0,
     "turbStrength": 0.8,
     "turbPull": 0,
-    "turbDecay": 0.95,
+    "turbDecay": 0.07400058057865958,
     "turbDirX": 0.4,
     "turbDirY": -0.2,
     "turbBiasStrength": 0,

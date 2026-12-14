@@ -21,7 +21,7 @@
         "P-VeloMax": 1,
         "P-VeloDamp": 0.1679999977350235,
         "P-VeloHold": 0.0010000000474974513,
-        "P-PosHold": 0.00009999999747378752,
+        "P-PosHold": 9.999999747378752e-05,
         "P-Opacity": 1,
         "P-Color": "FFFFFF"
       }
@@ -90,7 +90,7 @@
         "T-Size W": 0.020999999716877937,
         "T-Rot": 0.7957501961732989,
         "T-RotSpd": 0,
-        "T-Decay": 1,
+        "T-Decay": 0.0,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -109,7 +109,8 @@
         "T-Bias Amt": 0.30000001192092896,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
-        "T-SplineFile": "yingyang.svg"
+        "T-SplineFile": "yingyang.svg",
+        "T-Decay B/W": 0
       },
       "splineFile": "yingyang.svg",
       "splineSvg": ""
@@ -240,7 +241,8 @@
         "J-X": false,
         "J-Y": false,
         "J-G-Strength": false,
-        "J-T-BiasStrength": false
+        "J-T-BiasStrength": false,
+        "T-Decay B/W": false
       }
     },
     "gridUi": {

@@ -233,7 +233,8 @@ mod tests {
         p.turb_separation = 0.0;
         p.turb_pull = 1.0;
         p.turb_strength = 4.0;
-        p.turb_decay = 1.0;
+        p.turb_decay = 0.0;
+        p.turb_decay_sign = 0.0;
         p.turb_affect_position = true;
         p.turb_affect_scale = false;
         p.turb_scale_field = false;
@@ -283,7 +284,8 @@ mod tests {
         p.turb_blur = 0.0;
         p.turb_pull = 1.0;
         p.turb_strength = 1.0;
-        p.turb_decay = 1.0;
+        p.turb_decay = 0.0;
+        p.turb_decay_sign = 0.0;
         p.turb_affect_position = true;
         p.turb_affect_scale = false;
         p.turb_scale_field = false;

@@ -5,6 +5,21 @@ use crate::particles::turbulences::turbulence_manager::{
     bilinear_sample, pattern_value, process_xy, sample_analytic, FIELD_N,
 };
 
+/// Min half-life in steps at T-Decay = 1. Same as JS/C++.
+pub const DECAY_HALF_LIFE_TICKS_MIN: f32 = 2.0;
+
+/// T-Decay amount 0..1 → per-step velocity multiply (no dt / TimeStep).
+/// amount 0 = none; 1 = half speed in `DECAY_HALF_LIFE_TICKS_MIN` steps.
+/// Formula: `mult = 0.5^(amount / N_min)`. Same as JS/C++.
+pub fn decay_mult(amount: f32) -> f32 {
+    let a = amount.clamp(0.0, 1.0);
+    if !(a > 0.0) {
+        return 1.0;
+    }
+    let half_life_ticks = DECAY_HALF_LIFE_TICKS_MIN / a;
+    0.5f32.powf(1.0 / half_life_ticks)
+}
+
 pub fn sample_force(
     field: &[f32],
     x: f32,
@@ -25,10 +40,38 @@ pub fn sample_force(
     if !active {
         return (vx, vy, 0.0, false);
     }
-    // T-Decay runs for every live turbulence path, including size-only.
-    // JavaScript and C++ both scale velocity here on that path.
-    let mut nvx = vx * p.turb_decay;
-    let mut nvy = vy * p.turb_decay;
+    // Contrast, pull, and separation live inside the blur ring. With blur at 0,
+    // JavaScript `noise2D` returns the phase sample and never those passes.
+    let analytic = p.turb_blur == 0.0;
+    let sample = |sx: f32, sy: f32| {
+        if analytic {
+            sample_analytic(p, sx, sy, time, rotation, bias_x, bias_y)
+        } else {
+            bilinear_sample(field, FIELD_N, sx, sy)
+        }
+    };
+    // T-Decay amount → tick half-life (0 = none, 1 = DECAY_HALF_LIFE_TICKS_MIN).
+    // T-Decay B/W hard-gates black/white; 0 applies everywhere.
+    let amount = p.turb_decay.clamp(0.0, 1.0);
+    let mult = decay_mult(amount);
+    let mut nvx = vx;
+    let mut nvy = vy;
+    if amount > 0.0 && mult < 1.0 {
+        let apply = if p.turb_decay_sign == 0.0 {
+            true
+        } else {
+            let on_white = sample(x, y) > 0.0;
+            if p.turb_decay_sign > 0.0 {
+                on_white
+            } else {
+                !on_white
+            }
+        };
+        if apply {
+            nvx = vx * mult;
+            nvy = vy * mult;
+        }
+    }
     if p.turb_strength.abs() < 0.001
         && p.turb_field_strength.abs() < 0.001
         && !p.turb_affect_scale
@@ -41,16 +84,6 @@ pub fn sample_force(
         nvx += p.turb_dir_x * p.turb_strength * dt;
         nvy += p.turb_dir_y * p.turb_strength * dt;
     }
-    // Contrast, pull, and separation live inside the blur ring. With blur at 0,
-    // JavaScript `noise2D` returns the phase sample and never those passes.
-    let analytic = p.turb_blur == 0.0;
-    let sample = |sx: f32, sy: f32| {
-        if analytic {
-            sample_analytic(p, sx, sy, time, rotation, bias_x, bias_y)
-        } else {
-            bilinear_sample(field, FIELD_N, sx, sy)
-        }
-    };
     let n1 = sample(x, y);
     // Fill's picture is flat, so its slope is only the outline. T-Pos B/W
     // (signed pull) follows a wide version of that same raw value after phase.

@@ -124,6 +124,9 @@ export class TurbulenceUi extends BaseUi {
     if (turbulenceParams.fieldSign === undefined) {
       turbulenceParams.fieldSign = 1;
     }
+    if (turbulenceParams.decaySign === undefined) {
+      turbulenceParams.decaySign = 0;
+    }
 
     // Create button group container
     const buttonContainer = document.createElement("div");
@@ -258,11 +261,15 @@ export class TurbulenceUi extends BaseUi {
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.sizeSmooth', value }));
     this.turbulenceSizeSmoothController.domElement.classList.add("controller-section-gap");
 
+    this.turbulenceDecaySignController = this.gui.add(turbulenceParams, "decaySign", -1, 1, 1).name("T-Decay B/W")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.decaySign', value }));
+
+    this.turbulenceDecayRateController = this.gui.add(turbulenceParams, "decayRate", 0, 1).name("T-Decay")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.decayRate', value }));
+    this.turbulenceDecayRateController.domElement.classList.add("controller-section-gap");
+
     this.turbulenceSpeedController = this.gui.add(turbulenceParams, "speed", 0, 3).name("T-Speed")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.speed', value }));
-
-    this.turbulenceDecayRateController = this.gui.add(turbulenceParams, "decayRate", 0.9, 1).name("T-Decay")
-      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.decayRate', value }));
 
     this.syncAffectVisibility();
 
@@ -792,6 +799,7 @@ export class TurbulenceUi extends BaseUi {
 
     if (this.turbulenceRotationController) targets["T-Rot"] = this.turbulenceRotationController;
     if (this.turbulenceRotationSpeedController) targets["T-RotSpd"] = this.turbulenceRotationSpeedController;
+    if (this.turbulenceDecaySignController) targets["T-Decay B/W"] = this.turbulenceDecaySignController;
     if (this.turbulenceDecayRateController) targets["T-Decay"] = this.turbulenceDecayRateController;
 
     if (this.turbulenceDirectionBiasXController) targets["T-DirX"] = this.turbulenceDirectionBiasXController;
@@ -1402,6 +1410,8 @@ export class TurbulenceUi extends BaseUi {
       targets["T-Pos Sens"].setValue(0);
       targets["T-Field B/W"].setValue(0);
       targets["T-Field Sens"].setValue(0);
+      targets["T-Decay B/W"].setValue(0);
+      targets["T-Decay"].setValue(0);
       targets["T-DirX"].setValue(0);
       targets["T-DirY"].setValue(0);
 
@@ -1466,6 +1476,19 @@ export class TurbulenceUi extends BaseUi {
           controllers["T-Size W"] = controllers["T-White Size"];
         } else if (typeof controllers["T-Max Size"] === "number") {
           controllers["T-Size W"] = controllers["T-Max Size"];
+        }
+      }
+      if (!("T-Decay B/W" in controllers)) {
+        controllers["T-Decay B/W"] = 0;
+        const oldDecay = controllers["T-Decay"];
+        // Old multiplier 0.9..1 → tick half-life amount (N_min=2).
+        if (typeof oldDecay === "number" && oldDecay >= 0.9 && oldDecay <= 1) {
+          if (oldDecay >= 1) {
+            controllers["T-Decay"] = 0;
+          } else {
+            const a = Math.log(oldDecay) / Math.log(0.5) * 2;
+            controllers["T-Decay"] = Math.max(0, Math.min(1, a));
+          }
         }
       }
 

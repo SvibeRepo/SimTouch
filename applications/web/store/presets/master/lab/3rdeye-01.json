@@ -77,7 +77,7 @@
         "T-Size Smooth": 0.98,
         "T-Rot": 0,
         "T-RotSpd": 0,
-        "T-Decay": 0.9717,
+        "T-Decay": 0.08283425206621317,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -96,7 +96,8 @@
         "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
-        "T-SplineFile": "eye.svg"
+        "T-SplineFile": "eye.svg",
+        "T-Decay B/W": 0
       },
       "splineFile": "eye.svg",
       "splineSvg": ""
@@ -230,7 +231,8 @@
         "J-X": false,
         "J-Y": false,
         "J-G-Strength": false,
-        "J-T-BiasStrength": false
+        "J-T-BiasStrength": false,
+        "T-Decay B/W": false
       }
     },
     "gridUi": {

@@ -97,9 +97,10 @@ export class TurbulenceField {
     rotationSpeed = 0.0,
     pullFactor = 1.0, // -1 to +1 range parameter
     fieldSign = 1.0,
+    decaySign = 0,
     boundary = null,
     directionBias = [0, 0],
-    decayRate = 0.99,
+    decayRate = 0,
     timeOffset = Math.random() * 1000,
     noiseSeed = Math.random() * 10000,
     domainWarp = 0,
@@ -150,6 +151,7 @@ export class TurbulenceField {
     this.strength = strength;
     this.fieldStrength = strength;
     this.fieldSign = fieldSign;
+    this.decaySign = decaySign;
     this.scale = scale;
     this.speed = speed;
     this.rotation = rotation;
@@ -377,6 +379,7 @@ export class TurbulenceField {
         turbulenceParams.fieldStrength ??
         (turbulenceParams.strength ?? this.fieldStrength);
       this.fieldSign = turbulenceParams.fieldSign ?? 1;
+      this.decaySign = turbulenceParams.decaySign ?? 0;
       this.scale = turbulenceParams.scale ?? this.scale;
       this.speed = turbulenceParams.speed ?? this.speed;
       this.rotationSpeed = turbulenceParams.rotationSpeed ?? this.rotationSpeed;
@@ -761,6 +764,7 @@ export class TurbulenceField {
     strength,
     fieldStrength,
     fieldSign,
+    decaySign,
     scale,
     speed,
     rotation,
@@ -803,6 +807,7 @@ export class TurbulenceField {
     if (strength !== undefined) this.strength = strength;
     if (fieldStrength !== undefined) this.fieldStrength = fieldStrength;
     if (fieldSign !== undefined) this.fieldSign = fieldSign;
+    if (decaySign !== undefined) this.decaySign = decaySign;
     if (scale !== undefined) this.scale = scale;
     if (speed !== undefined) this.speed = speed;
     if (rotation !== undefined) this.rotation = rotation;

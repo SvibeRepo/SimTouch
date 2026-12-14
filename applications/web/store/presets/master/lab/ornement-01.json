@@ -69,7 +69,7 @@
         "T-Size W": 0.013,
         "T-Rot": 0,
         "T-RotSpd": 0,
-        "T-Decay": 1,
+        "T-Decay": 0.0,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -89,7 +89,8 @@
         "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
-        "T-SplineFile": ""
+        "T-SplineFile": "",
+        "T-Decay B/W": 0
       },
       "splineFile": "",
       "splineSvg": ""
@@ -216,7 +217,8 @@
         "J-X": false,
         "J-Y": false,
         "J-G-Strength": false,
-        "J-T-BiasStrength": false
+        "J-T-BiasStrength": false,
+        "T-Decay B/W": false
       }
     },
     "gridUi": {
