@@ -3,6 +3,8 @@
 export const cppByPath = {
   "gravity.directionX": 80,
   "gravity.directionY": 81,
+  // 0=none 1=buoyancy 2=weights (encodeControl maps stem strings).
+  "gravity.mode": 82,
   "simulation.velocityDamping": 51,
   "simulation.timeStep": 54,
   "simulation.timeScale": 50,
@@ -21,6 +23,10 @@ export const cppByPath = {
   "collision.repulsion": 92,
   "collision.particleRestitution": 93,
   "collision.damping": 94,
+  // Lab settle toggles → suit registry (must stay in sync with sim_config.h).
+  "collision.contactDampEnabled": 95,
+  "collision.corrCapEnabled": 96,
+  "collision.gravitySinkEnabled": 97,
   "boundary.mode": 70,
   "boundary.shape": 71,
   "boundary.restitution": 74,
@@ -198,6 +204,13 @@ export function encodeControl(path, value) {
     if (value === "CIRCULAR" || value === "Circular") return 0;
     if (value === "RECTANGULAR" || value === "Rectangular") return 1;
   }
+  if (path === "gravity.mode") {
+    const key = String(value).toLowerCase();
+    if (key === "none" || key === "0") return 0;
+    if (key === "buoyancy" || key === "1") return 1;
+    if (key === "weights" || key === "2") return 2;
+    return 0;
+  }
   return undefined;
 }
 
@@ -224,5 +237,11 @@ export function decodeControl(path, value) {
   if (path === "rendering.outputClass") return value !== 0 ? "particle" : "cell";
   if (path === "boundary.mode") return value === 1 ? "WARP" : "BOUNCE";
   if (path === "boundary.shape") return value === 1 ? "RECTANGULAR" : "CIRCULAR";
+  if (path === "gravity.mode") {
+    const i = Math.round(Number(value));
+    if (i === 1) return "buoyancy";
+    if (i === 2) return "weights";
+    return "none";
+  }
   return value;
 }

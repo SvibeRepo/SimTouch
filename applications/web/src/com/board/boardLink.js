@@ -872,6 +872,16 @@ class BoardLink {
         turbUi.syncAffectVisibility?.();
       }
     }
+    if (
+      path === "collision.contactDampEnabled" ||
+      path === "collision.corrCapEnabled" ||
+      path === "collision.gravitySinkEnabled"
+    ) {
+      this.ui.collisionUi?.updateControllerDisplays?.();
+    }
+    if (path === "gravity.mode" && this.ui.main?.ps?.gravity) {
+      this.ui.main.ps.gravity.setMode?.(this.ui.main.simParams?.gravity?.mode);
+    }
     const objects = new Map();
     indexTree(this.ui.main?.simParams, "", objects);
     indexTree(this.ui.gridUi?.uiGridParams, "", objects);
