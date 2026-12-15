@@ -16,7 +16,7 @@
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 3348,
+        "P-Count": 3538,
         "P-Size": 0.009999999776482582,
         "P-VeloMax": 0.31,
         "P-VeloDamp": 0.122,
@@ -30,7 +30,8 @@
     "gravityUi": {
       "controllers": {
         "G-X": 0,
-        "G-Y": 0.3
+        "G-Y": 0.3,
+        "G-Mode": "none"
       }
     },
     "collisionUi": {
@@ -40,7 +41,10 @@
         "C-GridRez": 10,
         "C-Bounce": 0.8,
         "C-Damping": 0.98,
-        "C-RestDens": 0
+        "C-RestDens": 0,
+        "C-ContactDamp": true,
+        "C-CorrCap": true,
+        "C-GSink": true
       }
     },
     "boundaryUi": {
@@ -74,10 +78,11 @@
         "T-Speed": 0,
         "T-Size B": 0.002,
         "T-Size W": 0.007,
-        "T-Size Smooth": 0.9900000095367432,
+        "T-Size Smooth": 1,
         "T-Rot": 6.10725611857856,
         "T-RotSpd": 0,
-        "T-Decay": 0.12229932598787283,
+        "T-Decay B/W": 1,
+        "T-Decay": 0.143,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -96,8 +101,7 @@
         "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
-        "T-SplineFile": "blackhole_02.svg",
-        "T-Decay B/W": 0
+        "T-SplineFile": "blackhole_02.svg"
       },
       "splineFile": "blackhole_02.svg",
       "splineSvg": ""
@@ -140,8 +144,11 @@
         "Class": false,
         "Cell Mode": false,
         "Engine": false,
+        "G-Mode": false,
         "C-Enabled": false,
-        "T-Size Smooth": false,
+        "C-ContactDamp": false,
+        "C-CorrCap": false,
+        "C-GSink": false,
         "T-SplineLook": false,
         "Enable External": false,
         "Enable EMU": false,
@@ -183,8 +190,10 @@
         "T-Speed": false,
         "T-Size B": false,
         "T-Size W": false,
+        "T-Size Smooth": false,
         "T-Rot": false,
         "T-RotSpd": false,
+        "T-Decay B/W": false,
         "T-Decay": false,
         "T-DirX": false,
         "T-DirY": false,
@@ -231,18 +240,17 @@
         "J-X": false,
         "J-Y": false,
         "J-G-Strength": false,
-        "J-T-BiasStrength": false,
-        "T-Decay B/W": false
+        "J-T-BiasStrength": false
       }
     },
     "gridUi": {
       "screen": {
-        "width": 800,
-        "height": 800,
+        "width": 240,
+        "height": 240,
         "shape": "circular"
       },
       "gridSpecs": {
-        "targetCellCount": 341,
+        "targetCellCount": 338,
         "gap": 1,
         "aspectRatio": 1,
         "scale": 1,

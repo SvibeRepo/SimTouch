@@ -359,8 +359,21 @@ export class Main {
       });
       this.soundVisualizer.initialize();
 
-      this.ui = new UiManager(this);
-      this.setGridParams(this.gridParams);
+      // Hold the first frame until the selected master preset is applied so the
+      // compiled defaults never paint or step before the store load finishes.
+      const previousVisibility = document.body.style.visibility;
+      document.body.style.visibility = "hidden";
+      try {
+        this.ui = new UiManager(this);
+        try {
+          await this.ui.presetReady;
+        } catch (error) {
+          console.warn("[presets] startup apply failed; continuing with current UI", error);
+        }
+        this.setGridParams(this.gridParams);
+      } finally {
+        document.body.style.visibility = previousVisibility || "";
+      }
       this.animate();
 
       return true;

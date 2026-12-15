@@ -8,6 +8,13 @@ import { eventBus } from "../util/eventManager.js";
 import { presetFlags } from "./presetFlags.js";
 import { slugPresetName } from "./presetSlug.js";
 import { markLocalSplitDone } from "./presetBaseHandler.js";
+import {
+  addToBoardPlayOrder,
+  getBoardPlayOrder,
+  pruneBoardPlayOrder,
+  removeFromBoardPlayOrder,
+  setBoardPlayOrder,
+} from "./masterPlayOrder.js";
 
 export class PresetManager {
   static TYPES = {
@@ -328,6 +335,60 @@ export class PresetManager {
   }
 
   /**
+   * Re-read the active board's store files. Leaves localStorage presets.
+   * Stars then compare against the files just read.
+   */
+  async reloadActiveMasterBoard() {
+    const handler = this.getHandler(PresetManager.TYPES.MASTER);
+    if (!handler?.reloadActiveBoardFiles) {
+      return { ok: false };
+    }
+    const result = await handler.reloadActiveBoardFiles();
+    if (result.ok) {
+      this.pruneMasterPlayOrder();
+      this.emit("masterBoardFilesReloaded", handler.getActiveBoard());
+    }
+    return result;
+  }
+
+  getMasterPlayOrder() {
+    return getBoardPlayOrder(this.getMasterBoard());
+  }
+
+  setMasterPlayOrder(names) {
+    const board = this.getMasterBoard();
+    if (!board) return false;
+    const ok = setBoardPlayOrder(board, names);
+    if (ok) this.emit("masterPlayOrderChanged", board);
+    return ok;
+  }
+
+  addMasterPlayOrder(name) {
+    const board = this.getMasterBoard();
+    if (!board || !name) return this.getMasterPlayOrder();
+    const list = addToBoardPlayOrder(board, name);
+    this.emit("masterPlayOrderChanged", board);
+    return list;
+  }
+
+  removeMasterPlayOrder(name) {
+    const board = this.getMasterBoard();
+    if (!board || !name) return this.getMasterPlayOrder();
+    const list = removeFromBoardPlayOrder(board, name);
+    this.emit("masterPlayOrderChanged", board);
+    return list;
+  }
+
+  pruneMasterPlayOrder() {
+    const board = this.getMasterBoard();
+    if (!board) return [];
+    const options = this.getPresetOptions(PresetManager.TYPES.MASTER);
+    const list = pruneBoardPlayOrder(board, options);
+    this.emit("masterPlayOrderChanged", board);
+    return list;
+  }
+
+  /**
    * Manual board select. Emits masterBoardChanged when the board changes.
    * @param {string} board
    * @param {{ applySelected?: boolean }} [options]
@@ -558,21 +619,45 @@ export class PresetManager {
       console.warn(`No handler for preset type: ${type}`);
       return false;
     }
-    return handler.deletePreset(presetName);
+    const ok = handler.deletePreset(presetName);
+    if (ok && type === PresetManager.TYPES.MASTER) {
+      this.removeMasterPlayOrder(presetName);
+    }
+    return ok;
   }
 
+  /**
+   * Export body for the selected preset. Master uses the localStorage copy when
+   * present so an overwrite of the store file matches the star comparison.
+   */
   selectedPresetFile(type) {
     const handler = this.getHandler(type);
     if (!handler) return null;
     const name = handler.getSelectedPreset();
     if (!name || !Object.prototype.hasOwnProperty.call(handler.presets, name)) return null;
-    const ui = this.getUIComponent(type);
-    const live = type === PresetManager.TYPES.MASTER && typeof handler.captureData === "function"
-      ? handler.captureData()
-      : (ui && typeof ui.getData === "function" ? ui.getData() : null);
+
+    let data = handler.presets[name];
+    if (type === PresetManager.TYPES.MASTER) {
+      if (
+        handler.localPresets &&
+        Object.prototype.hasOwnProperty.call(handler.localPresets, name)
+      ) {
+        data = handler.localPresets[name];
+      } else if (
+        handler.filePresets &&
+        Object.prototype.hasOwnProperty.call(handler.filePresets, name)
+      ) {
+        data = handler.filePresets[name];
+      }
+    } else {
+      const ui = this.getUIComponent(type);
+      const live = ui && typeof ui.getData === "function" ? ui.getData() : null;
+      data = live || data;
+    }
+
     return {
       name,
-      data: live || handler.presets[name],
+      data,
       filename: `${slugPresetName(name)}.json`,
     };
   }

@@ -78,6 +78,10 @@ export class MasterPresetHandler extends PresetBaseHandler {
     return boardNames.filter(isBoardFolderName);
   }
 
+  /**
+   * @returns {Promise<object|null>} name→data map, or null when the board list
+   *   cannot be read (so callers can leave the previous cache alone).
+   */
   async _loadBoardFiles(board) {
     const origin = presetFlags.storeOrigin;
     const files = {};
@@ -85,12 +89,12 @@ export class MasterPresetHandler extends PresetBaseHandler {
       const listResponse = await fetch(`${origin}/presets/master/${board}/`);
       if (!listResponse.ok) {
         console.warn(`Skipped master board list ${board}: ${listResponse.status}`);
-        return files;
+        return null;
       }
       const filenames = await listResponse.json();
       if (!Array.isArray(filenames)) {
         console.warn(`Skipped master board list ${board}: not an array`);
-        return files;
+        return null;
       }
       for (const filename of filenames) {
         try {
@@ -113,10 +117,11 @@ export class MasterPresetHandler extends PresetBaseHandler {
           console.warn(`Skipped preset file master/${board}/${filename}`, error);
         }
       }
+      return files;
     } catch (error) {
       console.warn(`Skipped master board ${board}`, error);
+      return null;
     }
-    return files;
   }
 
   /**
@@ -131,7 +136,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
       this.boards = names;
       for (const board of this.boards) {
         if (!Object.prototype.hasOwnProperty.call(this.filePresetsByBoard, board)) {
-          this.filePresetsByBoard[board] = await this._loadBoardFiles(board);
+          this.filePresetsByBoard[board] = (await this._loadBoardFiles(board)) || {};
         }
         if (!this.localPresetsByBoard[board]) this.localPresetsByBoard[board] = {};
         if (!this.hiddenNamesByBoard[board]) this.hiddenNamesByBoard[board] = new Set();
@@ -153,6 +158,25 @@ export class MasterPresetHandler extends PresetBaseHandler {
     }
   }
 
+  /**
+   * Re-fetch *.json for the active board. Replaces filePresets; leaves localPresets.
+   * Star comparison then uses the files just read. Failed list leaves the cache alone.
+   */
+  async reloadActiveBoardFiles() {
+    const board = this.activeBoard;
+    if (!board) return { ok: false };
+    const files = await this._loadBoardFiles(board);
+    if (!files) {
+      if (this.db) console.warn(`Preset store reload failed for ${board}`);
+      return { ok: false };
+    }
+    this.storeReachable = true;
+    this.filePresetsByBoard[board] = files;
+    this._syncActiveSlices();
+    this._rebuildView();
+    return { ok: true };
+  }
+
   async loadFiles() {
     this.filePresetsByBoard = {};
     this.boards = [];
@@ -163,7 +187,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
       this.activeBoard = pickDefaultBoard(this.boards);
 
       for (const board of this.boards) {
-        this.filePresetsByBoard[board] = await this._loadBoardFiles(board);
+        this.filePresetsByBoard[board] = (await this._loadBoardFiles(board)) || {};
       }
     } catch (error) {
       this.storeReachable = false;

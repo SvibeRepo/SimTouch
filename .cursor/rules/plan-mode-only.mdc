@@ -1,0 +1,11 @@
+---
+description: Implementation plans go through plan mode only; do not write plan or spec markdown unless asked
+alwaysApply: true
+---
+
+# Plan mode only
+
+Implementation plans go through Cursor plan mode only.
+
+- Do not add or edit plan or spec markdown under `docs/`, `doc/`, or `.superpowers/` unless the user asks for a document.
+- When the user wants a plan, use plan mode. Do not write a design/spec/plan `.md` as a substitute.
