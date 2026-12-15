@@ -2,16 +2,17 @@
 //! Visual only: no cell data array.
 
 use super::{
-    p_collision, p_density, p_noise, p_overlap, p_pressure, p_proximity, p_proximity_b,
+    p_collision, p_density, p_noise, p_overlap, p_pressure, p_proximity, p_proximity_b, p_size_a,
     p_velocity, p_velocity_c, p_vorticity,
 };
 use crate::grid::{
     MODE_COLLISION, MODE_DENSITY, MODE_NOISE, MODE_OVERLAP, MODE_PRESSURE, MODE_PROXIMITY,
-    MODE_PROXIMITY_B, MODE_VELOCITY, MODE_VELOCITY_C, MODE_VORTICITY,
+    MODE_PROXIMITY_B, MODE_SIZE_A, MODE_VELOCITY, MODE_VELOCITY_C, MODE_VORTICITY,
 };
 
 /// Write one float level per particle into `out` (length >= count).
 /// Unsupported mode names leave `out[..count]` at 0.
+/// `min_scale` / `max_scale` are T-Size B/W (used by SizeA).
 pub fn eval(
     mode: u32,
     x: &[f32],
@@ -23,6 +24,8 @@ pub fn eval(
     fallback_radius: f32,
     max_density: f32,
     max_velocity: f32,
+    min_scale: f32,
+    max_scale: f32,
     field: &[f32],
     out: &mut [f32],
 ) {
@@ -31,7 +34,8 @@ pub fn eval(
         .min(x.len())
         .min(y.len())
         .min(vx.len())
-        .min(vy.len());
+        .min(vy.len())
+        .min(radii.len());
     for v in out.iter_mut().take(n) {
         *v = 0.0;
     }
@@ -91,6 +95,7 @@ pub fn eval(
             max_velocity,
             out,
         ),
+        MODE_SIZE_A => p_size_a::compute(radii, n, fallback_radius, min_scale, max_scale, out),
         _ => {}
     }
 }
@@ -121,6 +126,8 @@ mod tests {
             0.05,
             2.1,
             1.0,
+            0.008,
+            0.03,
             &field,
             &mut out,
         );
@@ -155,6 +162,8 @@ mod tests {
             0.05,
             10.0,
             1.0,
+            0.008,
+            0.03,
             &field,
             &mut out,
         );
@@ -185,6 +194,8 @@ mod tests {
             0.05,
             1.0,
             1.0,
+            0.008,
+            0.03,
             &field,
             &mut out,
         );
@@ -212,6 +223,8 @@ mod tests {
             0.05,
             1.0,
             1.0,
+            0.008,
+            0.03,
             &field,
             &mut out,
         );
@@ -239,6 +252,8 @@ mod tests {
             0.05,
             1.0,
             1.0,
+            0.008,
+            0.03,
             &field,
             &mut out,
         );
@@ -265,6 +280,8 @@ mod tests {
             0.05,
             1.0,
             1.0,
+            0.008,
+            0.03,
             &field,
             &mut out,
         );
@@ -291,6 +308,8 @@ mod tests {
             0.05,
             1.0,
             1.0,
+            0.008,
+            0.03,
             &field,
             &mut out,
         );
@@ -325,6 +344,8 @@ mod tests {
             0.05,
             100.0,
             1.0,
+            0.008,
+            0.03,
             &field,
             &mut out,
         );
@@ -334,4 +355,34 @@ mod tests {
         // They must stay above the lone close pair.
         assert!(out[40] > out[0], "stacked cloud is brighter than the close pair");
     }
+
+    #[test]
+    fn size_a_recovers_turb_tone() {
+        let x = [0.5, 0.5];
+        let y = [0.5, 0.5];
+        let vx = [0.0, 0.0];
+        let vy = [0.0, 0.0];
+        let r = [0.008, 0.03];
+        let mut out = [0.0; 2];
+        let field = [0.0f32; FIELD_N * FIELD_N];
+        eval(
+            MODE_SIZE_A,
+            &x,
+            &y,
+            &vx,
+            &vy,
+            &r,
+            2,
+            0.01,
+            1.0,
+            1.0,
+            0.008,
+            0.03,
+            &field,
+            &mut out,
+        );
+        assert!((out[0] - 0.0).abs() < 1e-5, "T-Size B → 0, got {}", out[0]);
+        assert!((out[1] - 1.0).abs() < 1e-5, "T-Size W → 1, got {}", out[1]);
+    }
+
 }

@@ -11,6 +11,8 @@ export const GridField = {
   OVERLAP: "Overlap",
   // Particle-class only for now (own-speed Velocity stays shared; this is neighbour-weighted).
   VELOCITY_C: "VelocityC",
+  // Particle-class only: radius on Turb Size B/W axis → theme.
+  SIZE_A: "SizeA",
 };
 
 /** Mode ids match `Object.values(GridField)` and `engines/rust/src/grid/render_modes/g_shared.rs`. */

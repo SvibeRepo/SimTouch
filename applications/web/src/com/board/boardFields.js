@@ -165,9 +165,11 @@ const cellMode = {
   Density: 6,
   Vorticity: 7,
   Overlap: 8,
-  // Lab-only neighbour-weighted velocity; board registry tops out at 8 (Overlap).
+  // Lab-only neighbour-weighted velocity; board registry tops out at Overlap for cells.
   // Map to shared Velocity so hello/encode does not drop the row.
   VelocityC: 2,
+  // Same id as lab GridField / Rust MODE_SIZE_A / C++ GRID_MODE_SIZE_A.
+  SizeA: 10,
 };
 
 function rgb01To565(rgb) {

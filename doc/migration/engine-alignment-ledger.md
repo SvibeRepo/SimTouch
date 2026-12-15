@@ -57,7 +57,8 @@ particles/
                       fractal, vortex, bubbles, spline
   render_modes/     particle_render_manager, p_shared,
                     p_noise, p_proximity, p_proximity_b, p_velocity, p_velocity_c,
-                    p_density, p_pressure, p_collision, p_overlap, p_vorticity
+                    p_density, p_pressure, p_collision, p_overlap, p_vorticity,
+                    p_size_a
 grid/
   render_modes/     grid_render_manager, g_shared,
                     g_noise, g_proximity, g_proximity_b, g_velocity,
@@ -91,7 +92,7 @@ particles/
   turbulences/      turbulence_manager
     pattern_control/  domain_warp, symmetry, contrast  # blur/force/phase still in manager
     patterns/         checkerboard…spline (+ spline_catalog.gen.h)
-  render_modes/     particle_render_manager, p_proximity, p_velocity, p_noise
+  render_modes/     particle_render_manager, p_proximity, p_velocity, p_noise, p_size_a
 grid/
   render_modes/     grid_render_manager, g_shared, g_noise, g_proximity, g_proximity_b,
                     g_velocity, g_density, g_pressure, g_collision, g_overlap, g_vorticity

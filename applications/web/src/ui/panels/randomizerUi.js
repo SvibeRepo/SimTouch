@@ -337,7 +337,8 @@ export class RandomizerUi extends BaseUi {
               "Pressure",
               "Vorticity",
               "Collision",
-              "Overlap"
+              "Overlap",
+              "SizeA",
             ];
 
             // Get the current value

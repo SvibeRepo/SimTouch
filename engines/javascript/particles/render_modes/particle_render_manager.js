@@ -10,6 +10,7 @@ import * as pressure from "./p_pressure.js";
 import * as overlap from "./p_overlap.js";
 import * as collision from "./p_collision.js";
 import * as vorticity from "./p_vorticity.js";
+import * as sizeA from "./p_size_a.js";
 
 /**
  * Per-particle theme levels for the lab particle output class.
@@ -65,7 +66,8 @@ export class ParticleRenderModes {
       mode === m.PRESSURE ||
       mode === m.OVERLAP ||
       mode === m.COLLISION ||
-      mode === m.VORTICITY
+      mode === m.VORTICITY ||
+      mode === m.SIZE_A
     );
   }
 
@@ -101,6 +103,9 @@ export class ParticleRenderModes {
         break;
       case m.VORTICITY:
         vorticity.compute(this, particleSystem, count);
+        break;
+      case m.SIZE_A:
+        sizeA.compute(this, particleSystem, count);
         break;
       default:
         this.targetValues.fill(0, 0, count);

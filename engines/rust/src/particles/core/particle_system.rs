@@ -659,6 +659,8 @@ impl ParticleSystem {
             self.params.particle_radius,
             max_density,
             max_velocity,
+            self.params.turb_min_scale,
+            self.params.turb_max_scale,
             &self.field,
             &mut self.particle_values,
         );
