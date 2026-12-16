@@ -2,7 +2,6 @@ import { eventBus } from '../../../util/eventManager.js';
 
 export class Collision {
   constructor({
-    enabled = true,
     gridSizeCollision = 10,
     repulsion = 0.5,
     damping = 0.3,
@@ -12,7 +11,6 @@ export class Collision {
     corrCapEnabled = true,
     gravitySinkEnabled = false,
   } = {}) {
-    this.enabled = enabled;
     this.gridSizeCollision = gridSizeCollision;
     this.cellSize = 1 / this.gridSizeCollision;
     this.repulsion = repulsion;
@@ -43,7 +41,6 @@ export class Collision {
     if (simParams?.collision) {
       const previousGridSize = this.gridSizeCollision;
 
-      this.enabled = simParams.collision.enabled ?? this.enabled;
       this.gridSizeCollision = simParams.collision.gridSizeCollision ?? this.gridSizeCollision;
       this.repulsion = simParams.collision.repulsion ?? this.repulsion;
       this.particleRestitution = simParams.collision.particleRestitution ?? this.particleRestitution;
@@ -62,7 +59,7 @@ export class Collision {
         this.initializeGrid(); // Assuming this method exists to handle grid resizing
       }
     }
-    // console.log(`Collision updated: enabled=${this.enabled}, gridSize=${this.gridSizeCollision}, repulsion=${this.repulsion}, restitution=${this.particleRestitution}`);
+    // console.log(`Collision updated: gridSize=${this.gridSizeCollision}, repulsion=${this.repulsion}, restitution=${this.particleRestitution}`);
   }
 
   // Add initializeGrid method if it doesn't exist (or update existing one)
@@ -78,7 +75,8 @@ export class Collision {
   }
 
   update(particles, velocitiesX, velocitiesY, sx = 1, sy = 1) {
-    if (!this.enabled) return;
+    // C-Repulse 0 turns the solver off.
+    if (!(this.repulsion > 0)) return;
 
     this.metricScaleX = sx > 1e-8 ? sx : 1;
     this.metricScaleY = sy > 1e-8 ? sy : 1;

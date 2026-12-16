@@ -13,7 +13,7 @@ export class InputModulationUi extends BaseUi {
     this.micControllers = [];
     this.audioInputEnabled = false;
     this.modulatorManager = null;
-    this.gui.title("Input Modulation");
+    this.gui.title("Mic Modulation");
     this.initInputControls();
     this.presetManager = null;
     this.presetSelect = null;

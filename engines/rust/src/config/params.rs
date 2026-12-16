@@ -21,7 +21,7 @@ pub mod id {
     pub const BIAS_VX: usize = 14;
     pub const BIAS_VY: usize = 15;
 
-    pub const COLLISION_ENABLED: usize = 16;
+    // 16 unused. Collisions run when COLLISION_REPULSION > 0.
     pub const COLLISION_GRID: usize = 17;
     pub const COLLISION_REPULSION: usize = 18;
     pub const COLLISION_RESTITUTION: usize = 19;
@@ -231,7 +231,6 @@ pub struct Params {
     pub particle_radius: f32,
     pub rest_density: f32,
 
-    pub collision_enabled: bool,
     pub collision_grid: usize,
     pub collision_repulsion: f32,
     pub collision_restitution: f32,
@@ -360,7 +359,6 @@ impl Default for Params {
             position_threshold: 0.0001,
             particle_radius: 0.01,
             rest_density: 2.0,
-            collision_enabled: false,
             collision_grid: 10,
             collision_repulsion: 0.5,
             collision_restitution: 0.8,
@@ -519,7 +517,6 @@ impl Params {
         self.position_threshold = g(id::POSITION_THRESHOLD);
         self.particle_radius = g(id::PARTICLE_RADIUS).max(0.0);
         self.rest_density = g(id::REST_DENSITY);
-        self.collision_enabled = flag(g(id::COLLISION_ENABLED));
         self.collision_grid = (g(id::COLLISION_GRID).round() as usize).clamp(1, 32);
         self.collision_repulsion = g(id::COLLISION_REPULSION);
         self.collision_restitution = g(id::COLLISION_RESTITUTION);

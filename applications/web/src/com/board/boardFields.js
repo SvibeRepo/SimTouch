@@ -18,7 +18,6 @@ export const cppByPath = {
   "smoothing.rateIn": 142,
   "smoothing.rateOut": 143,
   "boundary.damping": 73,
-  "collision.enabled": 90,
   "collision.gridSizeCollision": 91,
   "collision.repulsion": 92,
   "collision.particleRestitution": 93,

@@ -35,7 +35,6 @@ struct SimConfig
   float gravityX = 0.0f;
   float gravityY = 0.0f;
 
-  bool collisionEnabled = true;
   uint8_t collisionGridSize = 8;
   float collisionRepulsion = 0.5f;
   float particleRestitution = 0.8f;
@@ -132,7 +131,7 @@ static const ParamDef kParamRegistry[] = {
     {80, "Gravity X", "Gravity", PARAM_FLOAT, -2.0f, 2.0f, 0.01f, (uint16_t)offsetof(SimConfig, gravityX)},
     {81, "Gravity Y", "Gravity", PARAM_FLOAT, -2.0f, 2.0f, 0.01f, (uint16_t)offsetof(SimConfig, gravityY)},
 
-    {90, "Collision Enabled", "Collision", PARAM_BOOL, 0.0f, 1.0f, 1.0f, (uint16_t)offsetof(SimConfig, collisionEnabled)},
+    // Collisions run when Collision Repulsion > 0. Index 90 is unused.
     {91, "Collision Grid Size", "Collision", PARAM_UINT8, 4.0f, 16.0f, 1.0f, (uint16_t)offsetof(SimConfig, collisionGridSize)},
     {92, "Collision Repulsion", "Collision", PARAM_FLOAT, 0.0f, 2.0f, 0.01f, (uint16_t)offsetof(SimConfig, collisionRepulsion)},
     {93, "Particle Restitution", "Collision", PARAM_FLOAT, 0.0f, 1.0f, 0.05f, (uint16_t)offsetof(SimConfig, particleRestitution)},

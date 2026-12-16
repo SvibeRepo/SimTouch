@@ -4,27 +4,27 @@
     "paramUi": {
       "controllers": {
         "Class": "particle",
-        "Cell Mode": "Velocity",
-        "Mode": "Velocity",
-        "Sensitivity": 0.99,
+        "Cell Mode": "SizeA",
+        "Mode": "SizeA",
+        "Sensitivity": 1,
         "FadInSpd": 0.05,
         "FadOutSpd": 0.43,
-        "Time Step": 0.016666666666666666,
-        "SimSpeed": 0.3,
+        "Time Step": 0.006,
+        "SimSpeed": 0.7,
         "Engine": "rust"
       }
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 2364,
+        "P-Count": 2618,
         "P-Size": 0.01,
-        "P-VeloMax": 1,
-        "P-VeloDamp": 0,
+        "P-VeloMax": 0.16,
+        "P-VeloDamp": 0.174,
         "P-VeloHold": 0,
         "P-PosHold": 0,
         "P-Opacity": 1,
         "P-Color": "FFFFFF",
-        "PicFlipRatio": 0.45
+        "PicFlipRatio": 0.61
       }
     },
     "gravityUi": {
@@ -73,16 +73,16 @@
         "T-Pos B/W": 1,
         "T-Pos Sens": 10,
         "T-Field B/W": 1,
-        "T-Field Sens": 1.35,
+        "T-Field Sens": 4.69,
         "T-Scale": 1,
         "T-Speed": 0,
-        "T-Size B": 0.007,
-        "T-Size W": 0.002,
+        "T-Size B": 0.011,
+        "T-Size W": 0.003,
         "T-Size Smooth": 1,
         "T-Rot": 0,
         "T-RotSpd": 0,
-        "T-Decay B/W": 0,
-        "T-Decay": 0.16934064797398113,
+        "T-Decay B/W": -1,
+        "T-Decay": 1,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -250,7 +250,7 @@
         "shape": "circular"
       },
       "gridSpecs": {
-        "targetCellCount": 338,
+        "targetCellCount": 858,
         "gap": 1,
         "aspectRatio": 1,
         "scale": 1,

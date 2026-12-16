@@ -20,9 +20,6 @@ export class CollisionUi extends BaseUi {
     if (collision.corrCapEnabled === undefined) collision.corrCapEnabled = true;
     if (collision.gravitySinkEnabled === undefined) collision.gravitySinkEnabled = false;
 
-    this.collisionEnabledController = this.gui.add(collision, "enabled").name("C-Enabled")
-      .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'collision.enabled', value }); });
-
     this.collisionRepulsionController = this.gui.add(collision, "repulsion", 0, 5, 0.01).name("C-Repulse")
       .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'collision.repulsion', value }); });
 
@@ -77,7 +74,6 @@ export class CollisionUi extends BaseUi {
   getControlTargets() {
     const collision = this.main.simParams.collision;
     const targets = {};
-    targets["C-Enabled"] = this.collisionEnabledController;
     targets["C-Repulse"] = this.collisionRepulsionController;
     targets["C-GridRez"] = this.collisionGridSizeController;
     targets["C-Bounce"] = this.collisionBounceController;

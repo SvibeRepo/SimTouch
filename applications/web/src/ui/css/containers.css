@@ -1,21 +1,37 @@
-/* Main panel positions */
-.gui-container-left {
+/* Full-width dock: side clusters + centered Randomizer/Presets/Playlist */
+.ui-dock {
   position: absolute;
   top: 0;
   left: 0;
+  right: 0;
   display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  margin-bottom: 8px;
-  box-shadow: 0 0 30px 0 black;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  pointer-events: none;
   z-index: 10;
 }
 
+.ui-side-left,
+.ui-side-right,
+.ui-center-group {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  pointer-events: auto;
+}
+
+.ui-side-left,
+.ui-side-right {
+  gap: 8px;
+}
+
+.ui-center-group {
+  gap: 8px;
+}
+
+.gui-container-left,
 .gui-container-right {
-  position: absolute;
-  top: 0;
-  right: 0;
   display: flex;
   flex-direction: column;
   flex-wrap: wrap;
@@ -23,75 +39,26 @@
   box-shadow: 0 0 30px 0 black;
 }
 
-.gui-container-center {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
+.gui-container-left {
+  margin-bottom: 8px;
+  z-index: 10;
+}
+
+.gui-container-pulse,
+.gui-container-randomizer,
+.gui-container-presets,
+.gui-container-playlist,
+.gui-container-input {
   box-shadow: 0 0 30px 0 black;
 }
 
-/* New symmetrical positioning classes - accounting for side panels */
-.gui-container-left-middle {
-  position: absolute;
-  top: 0;
-  left: 22%;
-  box-shadow: 0 0 30px 0 black;
-}
-
-.gui-container-left-center {
-  position: absolute;
-  top: 0;
-  left: 35%;
-  box-shadow: 0 0 30px 0 black;
-}
-
-.gui-container-right-center {
-  position: absolute;
-  top: 0;
-  right: 35%;
-  box-shadow: 0 0 30px 0 black;
-}
-
-.gui-container-right-middle {
-  position: absolute;
-  top: 0;
-  right: 22%;
-  box-shadow: 0 0 30px 0 black;
-}
-
-.gui-container-center {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  box-shadow: 0 0 30px 0 black;
-}
-
-.gui-container-left-bottom {
-  position: absolute;
-  top: 400px;
-  left: 0;
-}
-
-.gui-container-middle {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  box-shadow: 0 0 30px 0 black;
-}
-
-.gui-container-middle-bottom {
-  position: absolute;
-  top: 100px;
-  left: 50%;
-  box-shadow: 0 0 30px 0 black;
-}
-
-/* Stats container */
+/* Stats container — above the dock so FPS/MS/HD stay clickable */
 .stats-container {
   position: absolute;
   top: 0;
   right: 0;
+  z-index: 20;
+  pointer-events: auto;
 }
 
 .simulation-container {

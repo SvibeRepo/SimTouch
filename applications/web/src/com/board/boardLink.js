@@ -380,7 +380,7 @@ class BoardLink {
     this.pushMicSlots(mods || []);
   }
 
-  // Spectrum overlay on the panel. Lab Input Modulation owns the toggle.
+  // Spectrum overlay on the panel. Lab Mic Modulation owns the toggle.
   sendSpectrum(on) {
     this.spectrumOn = !!on;
     this.pushSpectrum();

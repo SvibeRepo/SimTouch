@@ -85,7 +85,6 @@ export class Main {
         mode: "none",
       },
       collision: {
-        enabled: true,
         gridSizeCollision: 10,
         repulsion: 0.5,
         particleRestitution: 0.8,

@@ -87,7 +87,8 @@ pub fn resolve(
     p: &Params,
     affect_scale: bool,
 ) {
-    if !p.collision_enabled {
+    // C-Repulse 0 turns the solver off.
+    if p.collision_repulsion <= 0.0 {
         return;
     }
     let grid = grid.clamp(1, MAX_GRID);
@@ -290,7 +291,6 @@ mod tests {
         // Heavy vs light (P-Size 0.01).
         let radii = [0.02f32, 0.005];
         let mut p = Params::default();
-        p.collision_enabled = true;
         p.collision_grid = 8;
         p.collision_repulsion = 2.0;
         p.collision_restitution = 0.0;
@@ -367,7 +367,6 @@ mod tests {
     #[test]
     fn square_render_separates_to_soft_contact() {
         let mut p = Params::default();
-        p.collision_enabled = true;
         p.collision_grid = 10;
         p.particle_radius = 0.01;
         p.rest_density = 2.0;
@@ -389,7 +388,6 @@ mod tests {
     #[test]
     fn tall_render_doubles_horizontal_gap() {
         let mut square = Params::default();
-        square.collision_enabled = true;
         square.collision_grid = 10;
         square.particle_radius = 0.01;
         square.rest_density = 2.0;
@@ -414,7 +412,6 @@ mod tests {
         // Bounce with e>=0 clears closing vn before damp; the toggle still must
         // match the amount=0 path when the damp block is skipped entirely.
         let mut base = Params::default();
-        base.collision_enabled = true;
         base.collision_grid = 8;
         base.particle_radius = 0.02;
         base.rest_density = 0.0;
@@ -460,11 +457,11 @@ mod tests {
     #[test]
     fn corr_cap_off_allows_larger_separation() {
         let mut base = Params::default();
-        base.collision_enabled = true;
         base.collision_grid = 8;
         base.particle_radius = 0.05;
         base.rest_density = 0.0;
-        base.collision_repulsion = 0.0;
+        // Non-zero so the solver stays on; the push is negligible next to correction.
+        base.collision_repulsion = 1e-6;
         base.collision_restitution = 0.0;
         base.collision_damping = 0.0;
         base.contact_damp_enabled = false;
@@ -511,11 +508,11 @@ mod tests {
     #[test]
     fn gravity_sink_softens_bounce_under_g() {
         let mut base = Params::default();
-        base.collision_enabled = true;
         base.collision_grid = 8;
         base.particle_radius = 0.02;
         base.rest_density = 0.0;
-        base.collision_repulsion = 0.0;
+        // Non-zero so the solver stays on; the push is negligible next to bounce.
+        base.collision_repulsion = 1e-6;
         base.collision_restitution = 1.0;
         base.collision_damping = 0.0;
         base.contact_damp_enabled = false;

@@ -6,9 +6,9 @@
         "Class": "cell",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.8655400276184082,
-        "FadInSpd": 0.04546,
-        "FadOutSpd": 0.09597,
+        "Sensitivity": 0.83,
+        "FadInSpd": 0.02,
+        "FadOutSpd": 0.16,
         "Time Step": 0.032,
         "SimSpeed": 1,
         "Engine": "rust"
@@ -22,7 +22,7 @@
         "P-VeloDamp": 0,
         "P-VeloHold": 0,
         "P-PosHold": 0,
-        "P-Opacity": 0.6499999761581421,
+        "P-Opacity": 1,
         "P-Color": "FFFFFF",
         "PicFlipRatio": 0
       }
@@ -30,7 +30,8 @@
     "gravityUi": {
       "controllers": {
         "G-X": 0,
-        "G-Y": -1
+        "G-Y": -1,
+        "G-Mode": "none"
       }
     },
     "collisionUi": {
@@ -40,7 +41,10 @@
         "C-GridRez": 16,
         "C-Bounce": 1,
         "C-Damping": 0.98,
-        "C-RestDens": 3.6
+        "C-RestDens": 3.6,
+        "C-ContactDamp": true,
+        "C-CorrCap": true,
+        "C-GSink": true
       }
     },
     "boundaryUi": {
@@ -66,18 +70,19 @@
         "T-AfPopulate": false,
         "T-AfScaleF": false,
         "T-AfScale": false,
-        "T-Position": 1,
+        "T-Pos B/W": 1,
         "T-Pos Sens": 4,
-        "T-Field": 1,
+        "T-Field B/W": 1,
         "T-Field Sens": 6.24,
         "T-Scale": 3,
         "T-Speed": 1,
-        "T-Black Size": 0.00800000037997961,
-        "T-White Size": 0.029999999329447746,
+        "T-Size B": 0.00800000037997961,
+        "T-Size W": 0.029999999329447746,
         "T-Size Smooth": 0.9900000095367432,
         "T-Rot": 0,
         "T-RotSpd": 0,
-        "T-Decay": 0.99,
+        "T-Decay B/W": 0,
+        "T-Decay": 0.02899913939023018,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -86,7 +91,7 @@
         "T-SplineLook": "fill",
         "T-Freq": 2,
         "T-PhaseSp": -1,
-        "T-Phase": 0,
+        "T-Phase": 0.26,
         "T-Symmetry": 0,
         "T-Blur": 0.8,
         "T-OffsetX": 0.5,
@@ -139,8 +144,11 @@
         "Class": false,
         "Cell Mode": false,
         "Engine": false,
+        "G-Mode": false,
         "C-Enabled": false,
-        "T-Size Smooth": false,
+        "C-ContactDamp": false,
+        "C-CorrCap": false,
+        "C-GSink": false,
         "T-SplineLook": false,
         "Enable External": false,
         "Enable EMU": false,
@@ -174,16 +182,18 @@
         "T-AfPopulate": false,
         "T-AfScaleF": false,
         "T-AfScale": false,
-        "T-Position": false,
+        "T-Pos B/W": false,
         "T-Pos Sens": false,
-        "T-Field": false,
+        "T-Field B/W": false,
         "T-Field Sens": false,
         "T-Scale": false,
         "T-Speed": false,
-        "T-Black Size": false,
-        "T-White Size": false,
+        "T-Size B": false,
+        "T-Size W": false,
+        "T-Size Smooth": false,
         "T-Rot": false,
         "T-RotSpd": false,
+        "T-Decay B/W": false,
         "T-Decay": false,
         "T-DirX": false,
         "T-DirY": false,
@@ -235,12 +245,12 @@
     },
     "gridUi": {
       "screen": {
-        "width": 800,
-        "height": 800,
+        "width": 240,
+        "height": 240,
         "shape": "circular"
       },
       "gridSpecs": {
-        "targetCellCount": 341,
+        "targetCellCount": 338,
         "gap": 1,
         "aspectRatio": 1,
         "scale": 1,

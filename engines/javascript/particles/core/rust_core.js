@@ -20,7 +20,7 @@ export const PARAM = {
   BIAS_Y: 13,
   BIAS_VX: 14,
   BIAS_VY: 15,
-  COLLISION_ENABLED: 16,
+  // 16 unused. Collisions run when COLLISION_REPULSION > 0.
   COLLISION_GRID: 17,
   COLLISION_REPULSION: 18,
   COLLISION_RESTITUTION: 19,
@@ -331,7 +331,6 @@ export class RustCore {
     p[PARAM.BIAS_VX] = num(field?._biasVelocityX, 0);
     p[PARAM.BIAS_VY] = num(field?._biasVelocityY, 0);
 
-    p[PARAM.COLLISION_ENABLED] = flag(col.enabled !== false);
     p[PARAM.COLLISION_GRID] = num(col.gridSizeCollision, 10);
     p[PARAM.COLLISION_REPULSION] = num(col.repulsion, 0.5);
     p[PARAM.COLLISION_RESTITUTION] = num(col.particleRestitution, 0.8);

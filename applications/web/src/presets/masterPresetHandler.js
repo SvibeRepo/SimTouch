@@ -213,26 +213,31 @@ export class MasterPresetHandler extends PresetBaseHandler {
     }
     const parsed = this._readLocalRaw();
     const boardsMap = this._normalizeLocalBoards(parsed);
+    const hiddenMap = this._normalizeLocalHidden(parsed);
     const splitDone =
       typeof localStorage !== "undefined" && localStorage.getItem(SPLIT_FLAG) === "1";
 
-    for (const [board, map] of Object.entries(boardsMap)) {
-      if (!isBoardFolderName(board) || !map || typeof map !== "object" || Array.isArray(map)) {
-        continue;
-      }
+    const boardNames = new Set([...Object.keys(boardsMap), ...Object.keys(hiddenMap)]);
+    for (const board of boardNames) {
+      if (!isBoardFolderName(board)) continue;
+      const map = boardsMap[board];
+      const mapOk = map && typeof map === "object" && !Array.isArray(map);
+      if (map != null && !mapOk) continue;
       const files = this.filePresetsByBoard[board] || {};
       const local = {};
-      if (this.storeReachable && !splitDone) {
-        for (const name of Object.keys(map)) {
-          if (!Object.prototype.hasOwnProperty.call(files, name)) {
-            local[name] = map[name];
+      if (mapOk) {
+        if (this.storeReachable && !splitDone) {
+          for (const name of Object.keys(map)) {
+            if (!Object.prototype.hasOwnProperty.call(files, name)) {
+              local[name] = map[name];
+            }
           }
+        } else {
+          Object.assign(local, map);
         }
-      } else {
-        Object.assign(local, map);
       }
       this.localPresetsByBoard[board] = local;
-      this.hiddenNamesByBoard[board] = new Set();
+      this.hiddenNamesByBoard[board] = new Set(this._hiddenList(hiddenMap[board]));
     }
 
     if (this.storeReachable && !splitDone) {
@@ -249,16 +254,36 @@ export class MasterPresetHandler extends PresetBaseHandler {
     return { [DEFAULT_BOARD]: parsed };
   }
 
+  _normalizeLocalHidden(parsed) {
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    if (parsed.v !== LOCAL_VERSION || !parsed.hidden || typeof parsed.hidden !== "object" || Array.isArray(parsed.hidden)) {
+      return {};
+    }
+    return parsed.hidden;
+  }
+
+  _hiddenList(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter((name) => typeof name === "string");
+  }
+
   _writeLocal() {
     if (!presetFlags.useLocalStorage || typeof localStorage === "undefined") return false;
     // Keep the nested map in sync if a base method reassigned this.localPresets.
     if (this.activeBoard) {
       this.localPresetsByBoard[this.activeBoard] = this.localPresets;
+      if (this.hiddenNames) this.hiddenNamesByBoard[this.activeBoard] = this.hiddenNames;
+    }
+    const hidden = {};
+    for (const [board, names] of Object.entries(this.hiddenNamesByBoard)) {
+      if (!(names instanceof Set) || names.size === 0) continue;
+      const list = [...names].filter((name) => typeof name === "string").sort();
+      if (list.length > 0) hidden[board] = list;
     }
     try {
       localStorage.setItem(
         this.storageKey,
-        JSON.stringify({ v: LOCAL_VERSION, boards: this.localPresetsByBoard })
+        JSON.stringify({ v: LOCAL_VERSION, boards: this.localPresetsByBoard, hidden })
       );
       return true;
     } catch (error) {
@@ -271,12 +296,15 @@ export class MasterPresetHandler extends PresetBaseHandler {
   replaceLocal(map) {
     if (!presetFlags.useLocalStorage) return false;
     const previous = { ...this.localPresets };
+    const previousHidden = new Set(this.hiddenNames);
     this.localPresets = {};
     this.localPresetsByBoard[this.activeBoard] = this.localPresets;
     this.hiddenNames.clear();
     if (!this._writeLocal()) {
       this.localPresets = previous;
       this.localPresetsByBoard[this.activeBoard] = this.localPresets;
+      this.hiddenNames.clear();
+      for (const name of previousHidden) this.hiddenNames.add(name);
       return false;
     }
     this._rebuildView();

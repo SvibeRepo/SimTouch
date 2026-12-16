@@ -5,6 +5,7 @@ import { PulseModulationUi } from "./panels/pulseModulationUi.js";
 import { ComUi } from "./panels/comUi.js";
 import { InputModulationUi } from "./panels/inputModulationUi.js";
 import { PresetUi } from "./panels/presetUi.js";
+import { PlaylistUi } from "./panels/playlistUi.js";
 import { PresetManager } from "../presets/presetManager.js";
 import { InputsUi } from "./panels/inputsUi.js";
 import { DebugUi } from "./panels/debugUi.js";
@@ -29,12 +30,7 @@ export class UiManager {
 
     this.main = main;
 
-    // Create GUI containers
-    this.leftContainer = this.createContainer("left");
-    this.rightContainer = this.createContainer("right");
-    this.pulseModContainer = this.createContainer("left-middle");
-    this.presetContainer = this.createContainer("center");
-    this.inputModContainer = this.createContainer("right-middle");
+    this._buildDock();
 
     this.initializeUIComponents();
 
@@ -81,26 +77,63 @@ export class UiManager {
     this.comUi = new ComUi(this.main, this.leftContainer);
     this.debugUi = new DebugUi(this.main, this.leftContainer);
 
-    // Right UI
+    // Center + side modulators (construction order preserved for preset startup)
     this.pulseModUi = new PulseModulationUi(this.main, this.pulseModContainer);
     this.inputModUi = new InputModulationUi(this.main, this.inputModContainer);
     this.presetUi = new PresetUi(this.main, this.presetContainer);
+    this.playlistUi = new PlaylistUi(this.main, this.playlistContainer);
 
     this.turbulenceUi = new TurbulenceUi(this.main, this.rightContainer);
     this.voronoiUi = new VoronoiUi(this.main, this.rightContainer);
     this.organicUi = new OrganicUi(this.main, this.rightContainer);
     this.gridUi = new GridUi(this.main, this.rightContainer);
 
-
-    this.randomizerUi = new RandomizerUi(this.main, this.presetContainer);
+    this.randomizerUi = new RandomizerUi(this.main, this.randomizerContainer);
     boardLink.bind(this);
   }
 
+  _buildDock() {
+    const dock = document.createElement("div");
+    dock.className = "ui-dock";
 
-  createContainer(position) {
+    const sideLeft = document.createElement("div");
+    sideLeft.className = "ui-side-left";
+
+    const centerGroup = document.createElement("div");
+    centerGroup.className = "ui-center-group";
+
+    const sideRight = document.createElement("div");
+    sideRight.className = "ui-side-right";
+
+    this.leftContainer = this._makeContainer("left");
+    this.pulseModContainer = this._makeContainer("pulse");
+    this.randomizerContainer = this._makeContainer("randomizer");
+    this.presetContainer = this._makeContainer("presets");
+    this.playlistContainer = this._makeContainer("playlist");
+    this.inputModContainer = this._makeContainer("input");
+    this.rightContainer = this._makeContainer("right");
+
+    sideLeft.appendChild(this.leftContainer);
+    sideLeft.appendChild(this.pulseModContainer);
+
+    centerGroup.appendChild(this.randomizerContainer);
+    centerGroup.appendChild(this.presetContainer);
+    centerGroup.appendChild(this.playlistContainer);
+
+    sideRight.appendChild(this.inputModContainer);
+    sideRight.appendChild(this.rightContainer);
+
+    dock.appendChild(sideLeft);
+    dock.appendChild(centerGroup);
+    dock.appendChild(sideRight);
+    document.body.appendChild(dock);
+
+    this.dock = dock;
+  }
+
+  _makeContainer(name) {
     const container = document.createElement("div");
-    container.className = `gui-container-${position}`;
-    document.body.appendChild(container);
+    container.className = `gui-container gui-container-${name}`;
     return container;
   }
 
@@ -168,6 +201,7 @@ export class UiManager {
     this.pulseModUi.initWithPresetManager(this.presetManager);
     this.inputModUi.initWithPresetManager(this.presetManager);
     this.presetUi.initWithPresetManager(this.presetManager);
+    this.playlistUi.initWithPresetManager(this.presetManager);
     this.randomizerUi.initWithPresetManager(this.presetManager);
     this.gridUi.initWithPresetManager(this.presetManager);
 
@@ -201,6 +235,7 @@ export class UiManager {
     this.inputModUi.dispose();
     this.comUi.dispose();
     this.presetUi.dispose();
+    this.playlistUi.dispose();
     this.randomizerUi.dispose();
     this.gridUi.dispose();
 

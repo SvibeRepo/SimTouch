@@ -454,7 +454,8 @@ impl ParticleSystem {
     fn resolve_collision(&mut self) {
         let count = self.count;
         let p = self.params.clone();
-        if !p.collision_enabled {
+        // C-Repulse 0 turns the solver off.
+        if p.collision_repulsion <= 0.0 {
             return;
         }
         let (sx, sy) =
@@ -515,7 +516,6 @@ impl ParticleSystem {
                 };
             }
             id::VELOCITY_DAMPING => p.velocity_damping = value,
-            id::COLLISION_ENABLED => p.collision_enabled = flag,
             id::COLLISION_GRID => {
                 p.collision_grid = (value.round() as usize).clamp(1, 32);
             }
@@ -705,7 +705,7 @@ mod tests {
         ps.params.velocity_damping = 1.0;
         ps.params.velocity_threshold = 0.0;
         ps.params.position_threshold = 0.0;
-        ps.params.collision_enabled = false;
+        ps.params.collision_repulsion = 0.0;
         ps.params.boundary_repulsion = 0.0;
         ps.params.turb_strength = 0.0;
         ps.params.turb_affect_position = false;
@@ -840,7 +840,6 @@ mod tests {
         ps.params.flip_grid = 32;
         ps.params.rest_density = 3.6;
         ps.params.particle_radius = 0.05;
-        ps.params.collision_enabled = true;
         ps.params.collision_repulsion = 5.0;
         ps.params.collision_restitution = 1.0;
         ps.params.collision_grid = 16;
@@ -880,7 +879,6 @@ mod tests {
         ps.params.flip_grid = 32;
         ps.params.rest_density = 3.6;
         ps.params.particle_radius = 0.05;
-        ps.params.collision_enabled = true;
         ps.params.collision_repulsion = 5.0;
         ps.params.max_velocity = 1.0;
         ps.params.gravity_y = 0.0;
@@ -978,7 +976,6 @@ mod tests {
         ps.params.position_threshold = 0.0;
         ps.params.max_velocity = 1.0;
         ps.params.particle_radius = 0.008;
-        ps.params.collision_enabled = true;
         ps.params.collision_grid = 10;
         ps.params.collision_repulsion = 0.5;
         ps.params.collision_restitution = 0.8;
@@ -1021,7 +1018,6 @@ mod tests {
         ps.params.position_threshold = 0.0;
         ps.params.max_velocity = 1.0;
         ps.params.particle_radius = 0.008;
-        ps.params.collision_enabled = true;
         ps.params.collision_grid = 10;
         ps.params.collision_repulsion = 0.5;
         ps.params.collision_restitution = 0.8;
@@ -1206,7 +1202,6 @@ mod tests {
         ps.params.velocity_damping = 0.98;
         ps.params.velocity_threshold = 0.001;
         ps.params.position_threshold = 0.0001;
-        ps.params.collision_enabled = true;
         ps.params.collision_repulsion = 0.5;
         ps.params.collision_restitution = 0.8;
         ps.params.collision_grid = 10;
@@ -1346,7 +1341,7 @@ mod tests {
         ps.params.turb_affect_scale = true;
         ps.params.turb_min_scale = 0.008;
         ps.params.turb_max_scale = 0.03;
-        ps.params.collision_enabled = false;
+        ps.params.collision_repulsion = 0.0;
         for i in 0..500 {
             ps.x[i] = (i % 25) as f32 / 25.0;
             ps.y[i] = (i / 25) as f32 / 20.0;

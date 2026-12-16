@@ -28,7 +28,6 @@ function applyFields(ps, boundary, turbulence, fields) {
     velocityDamping(v) { ps.velocityDamping = 1 - v; },
     // Shared field is amount (0 = none); JS boundary keeps retain.
     boundaryDamping(v) { boundary.damping = 1 - v; ps.boundaryDamping = 1 - v; },
-    collisionEnabled(v) { ps.collisionSystem.enabled = v !== 0; },
     collisionGrid(v) { ps.collisionSystem.gridSizeCollision = v; ps.collisionSystem.initializeGrid(); },
     collisionRepulsion(v) { ps.collisionSystem.repulsion = v; },
     collisionRestitution(v) { ps.collisionSystem.particleRestitution = v; },

@@ -6,30 +6,32 @@
         "Class": "cell",
         "Cell Mode": "--- NOISE ---",
         "Mode": "--- NOISE ---",
-        "Sensitivity": 0.8399999737739563,
-        "FadInSpd": 0,
-        "FadOutSpd": 0.5,
+        "Sensitivity": 0.88,
+        "FadInSpd": 0.11,
+        "FadOutSpd": 0.03,
         "Time Step": 0.01666666753590107,
         "SimSpeed": 1,
-        "PicFlipRatio": 1
+        "Engine": "rust"
       }
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 2,
+        "P-Count": 0,
         "P-Size": 0.009999999776482582,
         "P-VeloMax": 1,
         "P-VeloDamp": 0.1679999977350235,
         "P-VeloHold": 0.0010000000474974513,
-        "P-PosHold": 9.999999747378752e-05,
+        "P-PosHold": 0.00009999999747378752,
         "P-Opacity": 1,
-        "P-Color": "FFFFFF"
+        "P-Color": "FFFFFF",
+        "PicFlipRatio": 0
       }
     },
     "gravityUi": {
       "controllers": {
         "G-X": 0,
-        "G-Y": 0
+        "G-Y": 0,
+        "G-Mode": "none"
       }
     },
     "collisionUi": {
@@ -39,7 +41,10 @@
         "C-GridRez": 10,
         "C-Bounce": 0.800000011920929,
         "C-Damping": 0.9800000190734863,
-        "C-RestDens": 28
+        "C-RestDens": 0,
+        "C-ContactDamp": true,
+        "C-CorrCap": true,
+        "C-GSink": true
       }
     },
     "boundaryUi": {
@@ -54,43 +59,61 @@
     "pulseModUi": {
       "modulators": [
         {
-          "type": "sine",
+          "type": "triangle",
           "enabled": true,
           "frequency": 1,
           "amplitude": 1,
           "phase": 0,
           "waveform": "sine",
-          "timing": "expo",
+          "timing": "ease-in-out",
           "min": 0,
-          "max": 6.283185307179586,
+          "max": 3.17929176543287,
           "targetName": "T-Rot",
           "beatDivision": "8",
-          "frequencyBpm": 60,
+          "frequencyBpm": 27,
+          "sync": true
+        },
+        {
+          "type": "square",
+          "enabled": false,
+          "frequency": 1,
+          "amplitude": 1,
+          "phase": 0,
+          "waveform": "sine",
+          "timing": "linear",
+          "min": 0.25,
+          "max": 0.75,
+          "targetName": "T-Phase",
+          "beatDivision": "2",
+          "frequencyBpm": 27,
           "sync": true
         }
       ]
     },
     "inputModUi": {
-      "enabled": true,
+      "enabled": false,
       "sensitivity": 5,
       "modulators": []
     },
     "turbulenceUi": {
       "controllers": {
         "T-AfPosition": false,
-        "T-AfScaleF": true,
-        "T-AfScale": true,
+        "T-AfPopulate": false,
+        "T-AfScaleF": false,
+        "T-AfScale": false,
         "T-Pos B/W": 1,
-        "T-Pos Sens": 0,
+        "T-Pos Sens": 10,
         "T-Field B/W": 0.5299999713897705,
         "T-Field Sens": 2.2799999713897705,
-        "T-Scale": 1.059999942779541,
+        "T-Scale": 1.06,
         "T-Speed": 0,
         "T-Size B": 0.00800000037997961,
         "T-Size W": 0.020999999716877937,
-        "T-Rot": 0.7957501961732989,
-        "T-RotSpd": 0,
-        "T-Decay": 0.0,
+        "T-Size Smooth": 0.9900000095367432,
+        "T-Rot": 3.123195199801907,
+        "T-RotSpd": 0.639,
+        "T-Decay B/W": -1,
+        "T-Decay": 0,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -99,18 +122,17 @@
         "T-SplineLook": "fill",
         "T-Freq": 1.590000033378601,
         "T-PhaseSp": -1,
-        "T-Phase": 0.3100000023841858,
+        "T-Phase": 0.74,
         "T-Symmetry": 0,
-        "T-Blur": 0,
+        "T-Blur": 0.33,
         "T-OffsetX": 0,
         "T-OffsetY": 0,
         "T-BiasX Spd": 0,
         "T-BiasY Spd": 0,
         "T-Bias Amt": 0.30000001192092896,
-        "T-Contrast": 0.5,
+        "T-Contrast": 0,
         "T-Quantize": 0,
-        "T-SplineFile": "yingyang.svg",
-        "T-Decay B/W": 0
+        "T-SplineFile": "yingyang.svg"
       },
       "splineFile": "yingyang.svg",
       "splineSvg": ""
@@ -152,13 +174,12 @@
       "controllers": {
         "Class": false,
         "Cell Mode": false,
+        "Engine": false,
+        "G-Mode": false,
         "C-Enabled": false,
-        "T-Pos B/W": false,
-        "T-Pos Sens": false,
-        "T-Field B/W": false,
-        "T-Field Sens": false,
-        "T-Size B": false,
-        "T-Size W": false,
+        "C-ContactDamp": false,
+        "C-CorrCap": false,
+        "C-GSink": false,
         "T-SplineLook": false,
         "Enable External": false,
         "Enable EMU": false,
@@ -189,12 +210,21 @@
         "B-Friction": false,
         "B-Bounce": false,
         "T-AfPosition": false,
+        "T-AfPopulate": false,
         "T-AfScaleF": false,
         "T-AfScale": false,
+        "T-Pos B/W": false,
+        "T-Pos Sens": false,
+        "T-Field B/W": false,
+        "T-Field Sens": false,
         "T-Scale": false,
         "T-Speed": false,
+        "T-Size B": false,
+        "T-Size W": false,
+        "T-Size Smooth": false,
         "T-Rot": false,
         "T-RotSpd": false,
+        "T-Decay B/W": false,
         "T-Decay": false,
         "T-DirX": false,
         "T-DirY": false,
@@ -241,8 +271,7 @@
         "J-X": false,
         "J-Y": false,
         "J-G-Strength": false,
-        "J-T-BiasStrength": false,
-        "T-Decay B/W": false
+        "J-T-BiasStrength": false
       }
     },
     "gridUi": {
@@ -252,7 +281,7 @@
         "shape": "circular"
       },
       "gridSpecs": {
-        "targetCellCount": 1276,
+        "targetCellCount": 858,
         "gap": 1,
         "aspectRatio": 1,
         "scale": 1,
@@ -272,7 +301,7 @@
         "showBoundary": false
       },
       "colors": {
-        "gradientPreset": "c0",
+        "gradientPreset": "c10",
         "gradientInvert": false,
         "gridBackgroundColor": [
           0,

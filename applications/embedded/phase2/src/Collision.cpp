@@ -4,7 +4,8 @@
 
 void Collision::resolve(float *x, float *y, float *vx, float *vy, const float *particleRadii, uint16_t count, float particleRadius) const
 {
-  if (!config_->collisionEnabled || count < 2)
+  // C-Repulse 0 turns the solver off.
+  if (config_->collisionRepulsion <= 0.0f || count < 2)
   {
     return;
   }

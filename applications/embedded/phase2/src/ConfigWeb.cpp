@@ -35,7 +35,6 @@ static String BuildConfigJson()
   s += "\"maxDensity\":" + String(gConfig->maxDensity, 3) + ",";
   s += "\"smoothRateIn\":" + String(gConfig->smoothRateIn, 3) + ",";
   s += "\"smoothRateOut\":" + String(gConfig->smoothRateOut, 3) + ",";
-  s += "\"collisionEnabled\":" + String(gConfig->collisionEnabled ? 1 : 0) + ",";
   s += "\"collisionGridSize\":" + String(gConfig->collisionGridSize) + ",";
   s += "\"collisionRepulsion\":" + String(gConfig->collisionRepulsion, 3) + ",";
   s += "\"particleRestitution\":" + String(gConfig->particleRestitution, 3) + ",";
@@ -173,11 +172,6 @@ static bool SetParam(const String &key, float value)
   if (key == "collisionRepulsion")
   {
     gConfig->collisionRepulsion = constrain(value, 0.0f, 2.0f);
-    return true;
-  }
-  if (key == "collisionEnabled")
-  {
-    gConfig->collisionEnabled = value >= 0.5f;
     return true;
   }
   if (key == "collisionGridSize")
@@ -581,7 +575,6 @@ static const char kIndexHtml[] PROGMEM = R"HTML(
         ["boundaryFriction",0,1,0.01]
       ]],
       ["Collision", [
-        ["collisionEnabled",0,1,1],
         ["collisionGridSize",4,16,1],
         ["collisionRepulsion",0,2,0.01],
         ["particleRestitution",0,1,0.05],

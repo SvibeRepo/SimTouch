@@ -131,9 +131,29 @@ export class PresetBaseHandler {
     }
   }
 
+  _hiddenStorageKey() {
+    return `${this.storageKey}Hidden`;
+  }
+
+  _readHiddenNames() {
+    if (!presetFlags.useLocalStorage || typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(this._hiddenStorageKey());
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter((name) => typeof name === 'string');
+    } catch (error) {
+      console.error(`Error parsing hidden presets for ${this.storageKey}:`, error);
+      return [];
+    }
+  }
+
   _loadLocal() {
     this.localPresets = {};
+    this.hiddenNames = new Set();
     if (!presetFlags.useLocalStorage) return;
+    this.hiddenNames = new Set(this._readHiddenNames());
     const parsed = this._readLocalRaw();
     const splitDone = typeof localStorage !== 'undefined' && localStorage.getItem(SPLIT_FLAG) === '1';
     // The previous lab wrote every factory preset into localStorage on load.
@@ -157,6 +177,10 @@ export class PresetBaseHandler {
     if (!presetFlags.useLocalStorage || typeof localStorage === 'undefined') return false;
     try {
       localStorage.setItem(this.storageKey, JSON.stringify(this.localPresets));
+      const hidden = [...this.hiddenNames].filter((name) => typeof name === 'string').sort();
+      const hiddenKey = this._hiddenStorageKey();
+      if (hidden.length === 0) localStorage.removeItem(hiddenKey);
+      else localStorage.setItem(hiddenKey, JSON.stringify(hidden));
       return true;
     } catch (error) {
       console.error(`Failed to save presets for ${this.storageKey}:`, error);
@@ -192,11 +216,13 @@ export class PresetBaseHandler {
     if (!presetFlags.useLocalStorage) return false;
     const had = Object.prototype.hasOwnProperty.call(this.localPresets, presetName);
     const previous = this.localPresets[presetName];
+    const wasHidden = this.hiddenNames.has(presetName);
     this.localPresets[presetName] = data;
     this.hiddenNames.delete(presetName);
     if (!this._writeLocal()) {
       if (had) this.localPresets[presetName] = previous;
       else delete this.localPresets[presetName];
+      if (wasHidden) this.hiddenNames.add(presetName);
       return false;
     }
     this.presets[presetName] = data;
@@ -216,16 +242,20 @@ export class PresetBaseHandler {
 
     const had = Object.prototype.hasOwnProperty.call(this.localPresets, presetName);
     const previous = this.localPresets[presetName];
+    const wasHidden = this.hiddenNames.has(presetName);
     if (had) delete this.localPresets[presetName];
-    if (had && !this._writeLocal()) {
-      this.localPresets[presetName] = previous;
+    // Store files stay on disk. Remember the name so the next boot does not merge them back.
+    const hidesFile = Object.prototype.hasOwnProperty.call(this.filePresets, presetName);
+    if (hidesFile) this.hiddenNames.add(presetName);
+
+    const needsWrite = (had || hidesFile) && presetFlags.useLocalStorage;
+    if (needsWrite && !this._writeLocal()) {
+      if (had) this.localPresets[presetName] = previous;
+      if (hidesFile && !wasHidden) this.hiddenNames.delete(presetName);
       return false;
     }
 
     delete this.presets[presetName];
-    if (Object.prototype.hasOwnProperty.call(this.filePresets, presetName)) {
-      this.hiddenNames.add(presetName);
-    }
     if (this.selectedPreset === presetName) {
       this.selectedPreset = this.protectedPresets.find((name) => this.presets[name])
         || Object.keys(this.presets)[0]
@@ -238,10 +268,13 @@ export class PresetBaseHandler {
   replaceLocal(map) {
     if (!presetFlags.useLocalStorage) return false;
     const previous = this.localPresets;
+    const previousHidden = new Set(this.hiddenNames);
     this.localPresets = {};
     this.hiddenNames.clear();
     if (!this._writeLocal()) {
       this.localPresets = previous;
+      this.hiddenNames.clear();
+      for (const name of previousHidden) this.hiddenNames.add(name);
       return false;
     }
     this._rebuildView();

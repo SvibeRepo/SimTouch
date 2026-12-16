@@ -780,7 +780,6 @@ mod tests {
 
         fn lab(kind: u8, blur: f32) -> Params {
             let mut p = Params::default();
-            p.collision_enabled = true;
             p.collision_grid = 10;
             p.collision_repulsion = 0.5;
             p.collision_restitution = 0.8;
@@ -812,7 +811,9 @@ mod tests {
             ps.set_count(n);
             ps.set_grid_mode(mode);
             ps.params = lab(kind, blur);
-            ps.params.collision_enabled = collision;
+            if !collision {
+                ps.params.collision_repulsion = 0.0;
+            }
             ps.params.flip_ratio = flip;
             spread(&mut ps, n);
             for _ in 0..5 {
