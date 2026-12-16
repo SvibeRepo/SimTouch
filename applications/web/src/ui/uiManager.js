@@ -63,6 +63,7 @@ export class UiManager {
     logoLink.appendChild(logoImg); // Place the image inside the link
     document.body.appendChild(logoLink); // Append the link (containing the image)
 
+    this._bindDockLayout();
   }
 
   initializeUIComponents() {
@@ -99,8 +100,8 @@ export class UiManager {
     const sideLeft = document.createElement("div");
     sideLeft.className = "ui-side-left";
 
-    const centerGroup = document.createElement("div");
-    centerGroup.className = "ui-center-group";
+    this.centerGroup = document.createElement("div");
+    this.centerGroup.className = "ui-center-group";
 
     const sideRight = document.createElement("div");
     sideRight.className = "ui-side-right";
@@ -113,18 +114,26 @@ export class UiManager {
     this.inputModContainer = this._makeContainer("input");
     this.rightContainer = this._makeContainer("right");
 
+    this.pulseStack = document.createElement("div");
+    this.pulseStack.className = "ui-pulse-stack";
+    this.pulseStack.appendChild(this.pulseModContainer);
+
+    this.inputStack = document.createElement("div");
+    this.inputStack.className = "ui-input-stack";
+    this.inputStack.appendChild(this.inputModContainer);
+
     sideLeft.appendChild(this.leftContainer);
-    sideLeft.appendChild(this.pulseModContainer);
+    sideLeft.appendChild(this.pulseStack);
 
-    centerGroup.appendChild(this.randomizerContainer);
-    centerGroup.appendChild(this.presetContainer);
-    centerGroup.appendChild(this.playlistContainer);
+    this.centerGroup.appendChild(this.randomizerContainer);
+    this.centerGroup.appendChild(this.presetContainer);
+    this.centerGroup.appendChild(this.playlistContainer);
 
-    sideRight.appendChild(this.inputModContainer);
+    sideRight.appendChild(this.inputStack);
     sideRight.appendChild(this.rightContainer);
 
     dock.appendChild(sideLeft);
-    dock.appendChild(centerGroup);
+    dock.appendChild(this.centerGroup);
     dock.appendChild(sideRight);
     document.body.appendChild(dock);
 
@@ -135,6 +144,52 @@ export class UiManager {
     const container = document.createElement("div");
     container.className = `gui-container gui-container-${name}`;
     return container;
+  }
+
+  _bindDockLayout() {
+    this._dockNarrow = null;
+    this._onDockResize = () => this._applyDockLayout();
+    window.addEventListener("resize", this._onDockResize);
+    this._dockResizeObserver = new ResizeObserver(this._onDockResize);
+    this._dockResizeObserver.observe(document.documentElement);
+    this._applyDockLayout();
+  }
+
+  // Wide row is every panel side by side, plus the 8px gap between each pair.
+  _wideRowWidth() {
+    const panels = [
+      this.leftContainer,
+      this.pulseModContainer,
+      this.randomizerContainer,
+      this.presetContainer,
+      this.playlistContainer,
+      this.inputModContainer,
+      this.rightContainer,
+    ];
+    const gap = 8;
+    let total = gap * (panels.length - 1);
+    for (const panel of panels) {
+      total += panel.offsetWidth;
+    }
+    return total;
+  }
+
+  _applyDockLayout() {
+    const needed = this._wideRowWidth();
+    if (needed <= 0) return;
+
+    const narrow = document.documentElement.clientWidth < needed;
+    if (narrow === this._dockNarrow) return;
+
+    if (narrow) {
+      this.pulseStack.appendChild(this.randomizerContainer);
+      this.inputStack.appendChild(this.playlistContainer);
+    } else {
+      this.centerGroup.insertBefore(this.randomizerContainer, this.presetContainer);
+      this.centerGroup.appendChild(this.playlistContainer);
+    }
+
+    this._dockNarrow = narrow;
   }
 
   initStats() {
@@ -220,6 +275,9 @@ export class UiManager {
   }
 
   dispose() {
+    window.removeEventListener("resize", this._onDockResize);
+    this._dockResizeObserver?.disconnect();
+
     // Dispose all UI components
     this.paramUi.dispose();
     this.particleUi.dispose();
