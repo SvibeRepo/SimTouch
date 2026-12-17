@@ -164,7 +164,7 @@
         "Shadow Threshold": false,
         "Blur Amount": false,
         "Enable External": false,
-        "Enable EMU": false,
+        "Enable IMU": false,
         "Mode": false,
         "Sensitivity": false,
         "FadInSpd": false,

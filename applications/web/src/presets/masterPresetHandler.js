@@ -475,6 +475,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
       "turbulenceUi",
       "voronoiUi",
       "organicUi",
+      "inputsUi",
     ].forEach((key) => {
       const uiComponent = this.uiComponents[key];
       if (uiComponent && preset[key] && typeof uiComponent.setData === "function") {

@@ -1,4 +1,6 @@
 import { BaseUi } from "../baseUi.js";
+import { debugManager } from "../../util/debugManager.js";
+import { boardLink } from "../../com/board/boardLink.js";
 
 export class InputsUi extends BaseUi {
   constructor(main, container) {
@@ -33,25 +35,25 @@ export class InputsUi extends BaseUi {
     buttonContainer.appendChild(externalButton);
     this.externalInputButton = externalButton;
 
-    // EMU Input Button (Conditional)
-    if (this.main.externalInput && this.main.externalInput.emuForces) {
-      const emuButton = document.createElement("button");
-      emuButton.textContent = "EMU Input";
-      emuButton.className = "toggle-button";
-      const isEmuEnabled = this.main.externalInput.emuForces.enabled;
-      if (isEmuEnabled) emuButton.classList.add("active");
-      emuButton.addEventListener("click", () => {
-        const isActive = emuButton.classList.contains("active");
+    // IMU Input Button (Conditional)
+    if (this.main.externalInput && this.main.externalInput.imuForces) {
+      const imuButton = document.createElement("button");
+      imuButton.textContent = "IMU Input";
+      imuButton.className = "toggle-button";
+      const isImuEnabled = this.main.externalInput.imuForces.enabled;
+      if (isImuEnabled) imuButton.classList.add("active");
+      imuButton.addEventListener("click", () => {
+        const isActive = imuButton.classList.contains("active");
         const newState = !isActive;
-        emuButton.classList.toggle("active", newState);
+        imuButton.classList.toggle("active", newState);
         if (newState) {
-          this.main.externalInput.enableEmu();
+          this.main.externalInput.enableImu();
         } else {
-          this.main.externalInput.disableEmu();
+          this.main.externalInput.disableImu();
         }
       });
-      buttonContainer.appendChild(emuButton);
-      this.emuInputButton = emuButton;
+      buttonContainer.appendChild(imuButton);
+      this.imuInputButton = imuButton;
     }
 
     // Insert buttons before folders
@@ -67,7 +69,7 @@ export class InputsUi extends BaseUi {
 
     this.mouseInputFolder = this.gui.addFolder("Mouse Input");
     this.joystickInputFolder = this.gui.addFolder("Joystick Controls");
-    this.emuInputFolder = this.gui.addFolder("EMU Input");
+    this.imuInputFolder = this.gui.addFolder("IMU Input");
     this.externalInputFolder = this.gui.addFolder("Touch Input");
 
     // Set reference in joystickRenderer
@@ -78,12 +80,12 @@ export class InputsUi extends BaseUi {
     // Initialize input controls
     this.initMouseControls();
     this.initJoystickControls();
-    this.initEmuInputControls();
+    this.initImuInputControls();
     this.initExternalInputControls();
 
     // Set default open states
     this.mouseInputFolder.open(false);
-    this.emuInputFolder.open(false);
+    this.imuInputFolder.open(false);
     this.externalInputFolder.open(false);
     this.joystickInputFolder.open(false);
     this.gui.close();
@@ -297,50 +299,52 @@ export class InputsUi extends BaseUi {
     }, 100);
   }
 
-  initEmuInputControls() {
-    // Make sure EMU forces exist before adding controls
-    if (!this.main.externalInput || !this.main.externalInput.emuForces) {
-      console.warn("EMU forces not available for InputsUi");
+  initImuInputControls() {
+    // Make sure IMU forces exist before adding controls
+    if (!this.main.externalInput || !this.main.externalInput.imuForces) {
+      console.warn("IMU forces not available for InputsUi");
       return;
     }
 
     const externalInput = this.main.externalInput;
-    const emuForces = externalInput.emuForces;
+    const imuForces = externalInput.imuForces;
 
     // Accel sensitivity
-    this.emuInputFolder
-      .add({ sensitivity: 1.0 }, "sensitivity", 0.1, 5.0, 0.1)
+    this.accelSensitivity = 1.0;
+    this.imuInputFolder
+      .add(this, "accelSensitivity", 0.1, 5.0, 0.1)
       .name("Accel Sensitivity")
       .onChange((value) => {
         externalInput.setAccelSensitivity(value);
+        boardLink.syncImu();
       });
 
     // Calibration button
     const calibrateButton = {
       calibrate: () => {
-        externalInput.calibrateEmu();
-        if (this.db) console.log("EMU sensors calibrated");
+        externalInput.calibrateImu();
+        if (this.db) console.log("IMU sensors calibrated");
       },
     };
 
-    this.emuInputFolder
+    this.imuInputFolder
       .add(calibrateButton, "calibrate")
       .name("Calibrate Sensors");
 
-    // EMU data display (read-only)
+    // IMU data display (read-only)
     const dataDisplay = {
       accel: "X: 0.00, Y: 0.00, Z: 0.00",
     };
 
-    const accelController = this.emuInputFolder
+    const accelController = this.imuInputFolder
       .add(dataDisplay, "accel")
       .name("Accelerometer")
       .disable();
 
     // Update sensor displays periodically
     setInterval(() => {
-      if (emuForces?.enabled) {
-        const data = emuForces.emuData;
+      if (imuForces?.enabled) {
+        const data = imuForces.imuData;
         dataDisplay.accel = `X: ${data.accelX.toFixed(
           2
         )}, Y: ${data.accelY.toFixed(2)}, Z: ${data.accelZ.toFixed(2)}`;
@@ -350,9 +354,9 @@ export class InputsUi extends BaseUi {
   }
 
   initJoystickControls() {
-    // Make sure EMU renderer exists before adding joystick controls
+    // Make sure the joystick renderer exists before adding joystick controls
     if (!this.main.joystickRenderer) {
-      console.warn("EMU renderer not available for joystick controls");
+      console.warn("Joystick renderer not available for joystick controls");
       return;
     }
 
@@ -566,18 +570,46 @@ export class InputsUi extends BaseUi {
       }
     };
 
-    if (this.main.externalInput?.emuForces) {
-      targets["Enable EMU"] = {
-        getValue: () => this.main.externalInput.emuForces.enabled,
-        setValue: (value) => {
-          if (this.emuInputButton) this.emuInputButton.classList.toggle("active", value);
-          if (value) this.main.externalInput.enableEmu();
-          else this.main.externalInput.disableEmu();
-        }
+    if (this.main.externalInput?.imuForces) {
+      const applyImu = (value) => {
+        if (this.imuInputButton) this.imuInputButton.classList.toggle("active", !!value);
+        if (value) this.main.externalInput.enableImu();
+        else this.main.externalInput.disableImu();
+      };
+      targets["Enable IMU"] = {
+        getValue: () => this.main.externalInput.imuForces.enabled,
+        setValue: applyImu,
       };
     }
 
     return targets;
+  }
+
+  getData() {
+    const controllers = {};
+    const targets = this.getControlTargets();
+    for (const [key, controller] of Object.entries(targets)) {
+      if (controller && typeof controller.getValue === "function") {
+        controllers[key] = controller.getValue();
+      }
+    }
+    return { controllers };
+  }
+
+  setData(data) {
+    if (!data || !data.controllers) return true;
+    const targets = this.getControlTargets();
+    const controllers = { ...data.controllers };
+    if (controllers["Enable IMU"] === undefined && controllers["Enable EMU"] !== undefined) {
+      controllers["Enable IMU"] = controllers["Enable EMU"];
+    }
+    for (const [key, value] of Object.entries(controllers)) {
+      if (key === "Enable EMU") continue;
+      if (targets[key] && typeof targets[key].setValue === "function") {
+        targets[key].setValue(value);
+      }
+    }
+    return true;
   }
 
   destroy() {

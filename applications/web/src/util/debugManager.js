@@ -44,7 +44,7 @@ class DebugManager {
             pulseMod: false,
             inputMod: false,
             inputs: false,
-            emu: false,
+            imu: false,
 
             randomizer: false,
             server: false,

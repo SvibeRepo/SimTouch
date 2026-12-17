@@ -1,13 +1,14 @@
 import { socketManager } from "../com/udp/socketManager.js";
 import { debugManager } from "../util/debugManager.js";
+import { boardLink } from "../com/board/boardLink.js";
 
 export class ExternalInputConnector {
-  constructor(mouseForces, emuForces = null, micForces = null) {
+  constructor(mouseForces, imuForces = null, micForces = null) {
     this.mouseForces = mouseForces;
-    this.emuForces = emuForces;
+    this.imuForces = imuForces;
     this.micForces = micForces;
     this.enabled = false;
-    this.emuEnabled = false;
+    this.imuEnabled = false;
     this.micEnabled = false;
     this.autoEnableOnConnection = false;
 
@@ -15,7 +16,7 @@ export class ExternalInputConnector {
     // Bind methods to maintain correct 'this' context
     this.handleConnectionChange = this.handleConnectionChange.bind(this);
     this.handleMouseData = this.handleMouseData.bind(this);
-    this.handleEmuData = this.handleEmuData.bind(this);
+    this.handleImuData = this.handleImuData.bind(this);
   }
 
   get db() {
@@ -53,8 +54,8 @@ export class ExternalInputConnector {
 
       socketManager.addMouseHandler(this.handleMouseData);
 
-      if (this.emuForces && this.emuEnabled) {
-        socketManager.addEmuHandler(this.handleEmuData);
+      if (this.imuForces && this.imuEnabled) {
+        socketManager.addImuHandler(this.handleImuData);
       }
       if (this.db) console.log("External input connector enabled");
     }
@@ -67,8 +68,8 @@ export class ExternalInputConnector {
       this.mouseForces.disableExternalInput();
       socketManager.removeMouseHandler(this.handleMouseData);
 
-      if (this.emuForces) {
-        socketManager.removeEmuHandler(this.handleEmuData);
+      if (this.imuForces) {
+        socketManager.removeImuHandler(this.handleImuData);
       }
 
       if (this.db) console.log("External input connector disabled");
@@ -76,27 +77,29 @@ export class ExternalInputConnector {
     return this;
   }
 
-  enableEmu() {
-    if (this.emuForces && !this.emuEnabled) {
-      this.emuEnabled = true;
-      this.emuForces.enable();
+  enableImu() {
+    if (this.imuForces && !this.imuEnabled) {
+      this.imuEnabled = true;
+      this.imuForces.enable();
 
       // Register handler only if the main connector is enabled
       if (this.enabled) {
-        socketManager.addEmuHandler(this.handleEmuData);
+        socketManager.addImuHandler(this.handleImuData);
       }
 
-      if (this.db) console.log("EMU input enabled");
+      if (this.db) console.log("IMU input enabled");
+      boardLink.syncImu();
     }
     return this;
   }
 
-  disableEmu() {
-    if (this.emuForces && this.emuEnabled) {
-      this.emuEnabled = false;
-      this.emuForces.disable();
-      socketManager.removeEmuHandler(this.handleEmuData);
-      if (this.db) console.log("EMU input disabled");
+  disableImu() {
+    if (this.imuForces && this.imuEnabled) {
+      this.imuEnabled = false;
+      this.imuForces.disable();
+      socketManager.removeImuHandler(this.handleImuData);
+      if (this.db) console.log("IMU input disabled");
+      boardLink.syncImu();
     }
     return this;
   }
@@ -163,12 +166,12 @@ export class ExternalInputConnector {
     this.mouseForces.handleExternalMouseData(x, y);
   }
 
-  handleEmuData(data) {
-    if (!this.enabled || !this.emuEnabled || !this.emuForces) return;
+  handleImuData(data) {
+    if (!this.enabled || !this.imuEnabled || !this.imuForces || this.imuForces.boardDrive) return;
 
     // Handle different data formats
     if (typeof data === "string") {
-      this.emuForces.handleStringData(data);
+      this.imuForces.handleStringData(data);
     } else if (data instanceof ArrayBuffer) {
       // Handle the 13-byte format (3 floats, 4 bytes each + 1 ghost byte)
       const view = new DataView(data);
@@ -178,10 +181,10 @@ export class ExternalInputConnector {
       const accelY = view.getFloat32(4, true);
       const accelZ = view.getFloat32(8, true);
 
-      this.emuForces.handleEmuData(accelX, accelY, accelZ);
+      this.imuForces.handleImuData(accelX, accelY, accelZ);
     } else if (typeof data === "object") {
       const { accelX, accelY, accelZ } = data;
-      this.emuForces.handleEmuData(accelX, accelY, accelZ);
+      this.imuForces.handleImuData(accelX, accelY, accelZ);
     }
   }
 
@@ -196,16 +199,17 @@ export class ExternalInputConnector {
   }
 
   setAccelSensitivity(value) {
-    if (this.emuForces) {
-      this.emuForces.setAccelSensitivity(value);
+    if (this.imuForces) {
+      this.imuForces.setAccelSensitivity(value);
     }
     return this;
   }
 
-  calibrateEmu() {
-    if (this.emuForces) {
-      this.emuForces.calibrate();
+  calibrateImu() {
+    if (this.imuForces) {
+      this.imuForces.calibrate();
     }
+    boardLink.calibrateImu();
     return this;
   }
 
@@ -239,8 +243,8 @@ export class ExternalInputConnector {
     socketManager.removeMouseHandler(this.handleMouseData);
     socketManager.removeMessageHandler(this.handleConnectionChange);
 
-    if (this.emuForces) {
-      socketManager.removeEmuHandler(this.handleEmuData);
+    if (this.imuForces) {
+      socketManager.removeImuHandler(this.handleImuData);
     }
 
     if (this.micForces && this.micEnabled) {

@@ -38,7 +38,7 @@ class SocketManager {
     this.retryCount = 0;
     this.maxRetries = 3;
     this.retryTimeout = null;
-    this.emuHandlers = [];
+    this.imuHandlers = [];
     this.expectingBinaryData = false;
     this.expectedBinaryLength = 0;
     this.explicitDisconnect = false;
@@ -195,29 +195,29 @@ class SocketManager {
     return this;
   }
 
-  addEmuHandler(callback) {
+  addImuHandler(callback) {
     if (typeof callback !== 'function') {
-      throw new Error("EMU handler must be a function");
+      throw new Error("IMU handler must be a function");
     }
-    this.emuHandlers.push(callback);
+    this.imuHandlers.push(callback);
     return this;
   }
 
-  removeEmuHandler(callback) {
-    this.emuHandlers = this.emuHandlers.filter((h) => h !== callback);
+  removeImuHandler(callback) {
+    this.imuHandlers = this.imuHandlers.filter((h) => h !== callback);
     return this;
   }
 
-  handleEmuData(data) {
+  handleImuData(data) {
     if (!data) {
       return;
     }
 
-    if (this.emuHandlers.length === 0) {
+    if (this.imuHandlers.length === 0) {
       return;
     }
 
-    this.emuHandlers.forEach((handler) => handler(data));
+    this.imuHandlers.forEach((handler) => handler(data));
   }
 
   reconnect() {
@@ -263,9 +263,9 @@ class SocketManager {
         if (this.db?.comSR) console.log(`Received mouse data: x=${x}, y=${y}`);
         this.mouseCallbacks.forEach((callback) => callback(x, y));
       } else if (byteLength === 13) {
-        if (this.db?.comSR) console.log(`Received EMU data: ${byteLength} bytes`);
+        if (this.db?.comSR) console.log(`Received IMU data: ${byteLength} bytes`);
 
-        this.emuHandlers.forEach((handler) => handler(data));
+        this.imuHandlers.forEach((handler) => handler(data));
       } else if (byteLength === 12) {
       } else if (byteLength === 16) {
       }

@@ -20,6 +20,7 @@ export const FEAT_MIC = 2;
 export const FEAT_ORGANIC = 4;
 export const FEAT_VORONOI = 8;
 export const FEAT_SPLINE = 16;
+export const FEAT_IMU = 32;
 export const SHAPE_CIRCULAR = 1;
 export const STEM_BYTES = 16;
 export const SPLINE_ACK_OK = 0;

@@ -28,6 +28,6 @@ test("js tick advances noise only inside step, on the playback dt", () => {
   const branch = jsEngineBranch(readFileSync(mainPath, "utf8"));
   assert.equal(branch.includes("turbulenceField.update"), false);
   assert.equal(branch.includes("voronoiField.update"), false);
-  assert.match(branch, /emuForces\.apply\(\s*timeStep\s*\*\s*timeScale\s*\)/);
+  assert.match(branch, /imuForces\.apply\(\s*timeStep\s*\*\s*timeScale\s*\)/);
   assert.match(branch, /this\.ps\.step\(\)/);
 });

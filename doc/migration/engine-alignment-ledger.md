@@ -73,7 +73,7 @@ Mode math stays in the mode file (`p_<mode>`, `g_<mode>`). `particle_render_mana
 |------|------|-----|
 | JavaScript | `particles/core/rust_core.js` | Wasm adapter. Stays next to `ParticleSystem` |
 | JavaScript | `particles/forces/mic.js` | Browser microphone |
-| JavaScript | `particles/forces/emu.js` | Browser joystick |
+| JavaScript | `particles/forces/imu.js` | Browser joystick |
 | JavaScript | `grid/lattice/` | Page canvas size, wall shapes, cell rectangles (`boundary_manager`, `dimension_manager`, `grid_geometry`, `boundary/*_boundary_shape`) |
 | JavaScript | `g_shared.js` fade and density-gain helpers | Lab slider remap. Rust `g_shared.rs` is the mode ids |
 | Rust | `config/params.rs` | Param pack |

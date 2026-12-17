@@ -8,6 +8,7 @@ import { presetFlags } from "../../presets/presetFlags.js";
 import { helloNameToBoard } from "../../presets/boardPresetMap.js";
 import { loadSplineContoursLowres, splineStem } from "../../splines/spline_loader.js";
 import {
+  FEAT_IMU,
   FEAT_MIC,
   FEAT_ORGANIC,
   FEAT_PULSE,
@@ -109,6 +110,8 @@ class BoardLink {
     this.splineEnsureAfterSnapshot = false;
     this.splineFailTries = 0;
     this.spectrumOn = false;
+    this.authoredGravity = null;
+    this.imuDriving = false;
     this.state = { port: "", status: "Idle", load: "", connect: () => this.onConnect() };
     this.listening = false;
   }
@@ -150,6 +153,16 @@ class BoardLink {
         // (empty spline + Size ON → every particle stuck at black size).
         this.pushSnapshot();
         this.queueSplineEnsure();
+        this.syncImu();
+        if (this.imuDriving) {
+          const g = this.ui?.main?.simParams?.gravity;
+          this.authoredGravity = {
+            x: Number(g?.directionX) || 0,
+            y: Number(g?.directionY) || 0,
+          };
+          this.sendIndex(80, this.authoredGravity.x);
+          this.sendIndex(81, this.authoredGravity.y);
+        }
       }
     });
     eventBus.on("presetApplyFailed", () => {
@@ -320,6 +333,7 @@ class BoardLink {
       this.splineEnsureAfterSnapshot = true;
       this.pushMicFromUi();
       this.pushSpectrum();
+      this.syncImu();
     } else if (frame.opcode === OP_SPLINE_CATALOG) {
       // Board may send several catalog frames (79 hashes each). Merge them.
       const hashes = readSplineCatalog(frame.payload) || [];
@@ -474,6 +488,13 @@ class BoardLink {
       } else {
         this.queueSplineEnsure();
       }
+    }
+    // Live IMU gravity is streamed back. Do not SET 80/81 over the board reading.
+    if (
+      this.imuDriving &&
+      (paramPath === "gravity.directionX" || paramPath === "gravity.directionY")
+    ) {
+      return;
     }
     const index = cppByPath[paramPath];
     if (index === undefined || !maskHas(this.mask, index)) return;
@@ -752,6 +773,7 @@ class BoardLink {
     );
     const paths = Object.entries(cppByPath)
       .filter(([path, index]) => maskHas(this.mask, index) && !path.startsWith("boardPerf."))
+      .filter(([path]) => !(this.imuDriving && (path === "gravity.directionX" || path === "gravity.directionY")))
       // Same values as pushPriorityParams — send those rows first in the drip too.
       .sort(([pathA, indexA], [pathB, indexB]) => {
         const a = priorityIndex.has(indexA) ? 0 : 1;
@@ -824,6 +846,11 @@ class BoardLink {
         // Board-perf rows are mirrored via applyBoardPerfAck, not simParams.
         if (!path || path.startsWith("boardPerf.")) continue;
         this.writeBack(path, entry.value);
+      }
+      if (entries.some((entry) => entry.index === 80 || entry.index === 81)) {
+        const simParams = this.ui.main?.simParams;
+        if (simParams) eventBus.emit("simParamsUpdated", { simParams });
+        if (this.imuDriving) this.showBoardAccel();
       }
     } finally {
       this.suppress = false;
@@ -957,6 +984,72 @@ class BoardLink {
     this.locked = [];
   }
 
+  boardImuLinked() {
+    return this.linked && (this.features & FEAT_IMU) !== 0;
+  }
+
+  calibrateImu() {
+    if (!this.boardImuLinked()) return;
+    // Board averages the current pose and treats that X/Y as flat zero.
+    this.sendIndex(133, 1);
+  }
+
+  syncImu() {
+    const imu = this.ui?.main?.imuForces;
+    const want = this.boardImuLinked() && !!imu?.enabled;
+    if (want && !this.imuDriving) {
+      const g = this.ui?.main?.simParams?.gravity;
+      this.authoredGravity = {
+        x: Number(g?.directionX) || 0,
+        y: Number(g?.directionY) || 0,
+      };
+    }
+    this.imuDriving = want;
+    if (imu) imu.boardDrive = want;
+    if (!this.boardImuLinked()) {
+      if (!want) this.restoreAuthoredGravity();
+      return;
+    }
+    const sens = Number(this.ui?.inputsUi?.accelSensitivity);
+    this.sendIndex(130, Number.isFinite(sens) ? sens : 1);
+    this.sendIndex(132, want ? 1 : 0);
+    if (!want) {
+      // Preset apply already wrote authored gravity. Restoring the pre-IMU
+      // values here would overwrite GravityTest's G-Y.
+      if (this.bulkSilent) this.authoredGravity = null;
+      else this.restoreAuthoredGravity();
+    }
+  }
+
+  restoreAuthoredGravity() {
+    if (!this.authoredGravity) return;
+    const g = this.ui?.main?.simParams?.gravity;
+    if (g) {
+      g.directionX = this.authoredGravity.x;
+      g.directionY = this.authoredGravity.y;
+    }
+    const gravityUi = this.ui?.gravityUi;
+    gravityUi?.gravityXController?.setValue?.(this.authoredGravity.x);
+    gravityUi?.gravityYController?.setValue?.(this.authoredGravity.y);
+    if (this.ui?.main?.simParams) {
+      eventBus.emit("simParamsUpdated", { simParams: this.ui.main.simParams });
+    }
+    if (this.linked && this.mask) {
+      if (maskHas(this.mask, 80)) this.sendIndex(80, this.authoredGravity.x);
+      if (maskHas(this.mask, 81)) this.sendIndex(81, this.authoredGravity.y);
+    }
+    this.authoredGravity = null;
+  }
+
+  showBoardAccel() {
+    const imu = this.ui?.main?.imuForces?.imuData;
+    const g = this.ui?.main?.simParams?.gravity;
+    if (!imu || !g) return;
+    const sens = Number(this.ui?.inputsUi?.accelSensitivity) || 1;
+    imu.accelX = (Number(g.directionX) || 0) / sens;
+    imu.accelY = (Number(g.directionY) || 0) / sens;
+  }
+
   disconnect() {
     if (this.snapshotTimer) {
       clearTimeout(this.snapshotTimer);
@@ -975,6 +1068,11 @@ class BoardLink {
     this.mask = null;
     this.splineHashes = new Set();
     this.cancelSplineSync();
+    if (this.imuDriving) {
+      this.imuDriving = false;
+      if (this.ui?.main?.imuForces) this.ui.main.imuForces.boardDrive = false;
+      this.restoreAuthoredGravity();
+    }
     this.restore();
     this.connectCtrl?.name("Connect");
     this.setLoad("");

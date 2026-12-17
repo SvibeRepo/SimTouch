@@ -1,8 +1,8 @@
 import { debugManager } from "../util/debugManager.js";
 
 export class JoystickRenderer {
-  constructor(container, emuForces, main) {
-    this.emuForces = emuForces;
+  constructor(container, imuForces, main) {
+    this.imuForces = imuForces;
     this.main = main;
 
     this.visible = false;
@@ -21,7 +21,7 @@ export class JoystickRenderer {
 
     // Create overlay canvas
     this.canvas = document.createElement("canvas");
-    this.canvas.className = "emu-visualization";
+    this.canvas.className = "imu-visualization";
     this.canvas.width = 150;
     this.canvas.height = 150;
     this.ctx = this.canvas.getContext("2d");
@@ -93,7 +93,7 @@ export class JoystickRenderer {
   }
 
   handleMouseDown(e) {
-    // Remove the dependency on emuForces.enabled
+    // Remove the dependency on imuForces.enabled
     if (!this.visible) return;
 
     // Get canvas-relative coordinates
@@ -151,7 +151,7 @@ export class JoystickRenderer {
     this.joystickX = clampedX;
     this.joystickY = clampedY;
 
-    // Always update the UI regardless of EMU being enabled
+    // Always update the UI regardless of IMU being enabled
     this.updateGravityUI();
     this.updateTurbulenceBiasUI();
 
@@ -160,13 +160,13 @@ export class JoystickRenderer {
   }
 
   updateGravityUI() {
-    // Try to find gravity through main or emuForces
+    // Try to find gravity through main or imuForces
     let gravity = null;
-    // console.log("gravity ", this.main?.ps?.gravity, this.emuForces?.gravity); // Debug log
+    // console.log("gravity ", this.main?.ps?.gravity, this.imuForces?.gravity); // Debug log
     if (this.main?.ps?.gravity) {
       gravity = this.main.ps.gravity;
-    } else if (this.emuForces?.gravity) {
-      gravity = this.emuForces.gravity;
+    } else if (this.imuForces?.gravity) {
+      gravity = this.imuForces.gravity;
     }
 
     if (!gravity) return;
@@ -228,22 +228,22 @@ export class JoystickRenderer {
     }
 
     // If still not found, check other paths
-    if (!turbulenceField && this.emuForces) {
-      if (this.emuForces.simulation && this.emuForces.simulation.turbulenceField) {
-        turbulenceField = this.emuForces.simulation.turbulenceField;
+    if (!turbulenceField && this.imuForces) {
+      if (this.imuForces.simulation && this.imuForces.simulation.turbulenceField) {
+        turbulenceField = this.imuForces.simulation.turbulenceField;
       }
 
-      if (!turbulenceField && this.emuForces.gravity &&
-        this.emuForces.gravity.particleSystem &&
-        this.emuForces.gravity.particleSystem.main) {
-        main = this.emuForces.gravity.particleSystem.main;
+      if (!turbulenceField && this.imuForces.gravity &&
+        this.imuForces.gravity.particleSystem &&
+        this.imuForces.gravity.particleSystem.main) {
+        main = this.imuForces.gravity.particleSystem.main;
         turbulenceField = main.turbulenceField;
       }
 
       // Try simulation.main if it exists
-      if (!turbulenceField && this.emuForces.simulation &&
-        this.emuForces.simulation.main) {
-        main = this.emuForces.simulation.main;
+      if (!turbulenceField && this.imuForces.simulation &&
+        this.imuForces.simulation.main) {
+        main = this.imuForces.simulation.main;
         turbulenceField = main.turbulenceField;
       }
     }
@@ -312,24 +312,24 @@ export class JoystickRenderer {
     this.joystickY = 0;
     this.joystickActive = false;
 
-    // Reset actual gravity if EMU is not enabled
+    // Reset actual gravity if IMU is not enabled
     let gravity = null;
     if (this.main && this.main.ps && this.main.ps.gravity) {
       gravity = this.main.ps.gravity;
-    } else if (this.emuForces && this.emuForces.gravity) {
-      gravity = this.emuForces.gravity;
+    } else if (this.imuForces && this.imuForces.gravity) {
+      gravity = this.imuForces.gravity;
     }
 
     if (gravity) {
       gravity.setRawDirection(0, 0, gravity.directionZ || -1);
     }
 
-    // Reset turbulence bias if EMU is not enabled
+    // Reset turbulence bias if IMU is not enabled
     let turbulenceField = null;
     if (this.main && this.main.turbulenceField) {
       turbulenceField = this.main.turbulenceField;
-    } else if (this.emuForces && this.emuForces.turbulenceField) {
-      turbulenceField = this.emuForces.turbulenceField;
+    } else if (this.imuForces && this.imuForces.turbulenceField) {
+      turbulenceField = this.imuForces.turbulenceField;
     }
 
     if (turbulenceField) {
@@ -478,8 +478,8 @@ export class JoystickRenderer {
 
   applySpringForce() {
     // Spring only applies if enabled, user isn't dragging, joystick is active,
-    // AND EMU input is NOT enabled.
-    if (this.springEnabled && !this.isDragging && this.joystickActive && !this.emuForces?.enabled) {
+    // AND IMU input is NOT enabled.
+    if (this.springEnabled && !this.isDragging && this.joystickActive && !this.imuForces?.enabled) {
       const distX = 0 - this.joystickX;
       const distY = 0 - this.joystickY;
 
@@ -495,26 +495,26 @@ export class JoystickRenderer {
         this.joystickActive = false;
 
         // --- Explicitly reset physics when snapping to zero ---
-        // Reset actual gravity if EMU is not enabled
+        // Reset actual gravity if IMU is not enabled
         let gravity = null;
         if (this.main?.ps?.gravity) {
           gravity = this.main.ps.gravity;
-        } else if (this.emuForces?.gravity) {
-          gravity = this.emuForces.gravity;
+        } else if (this.imuForces?.gravity) {
+          gravity = this.imuForces.gravity;
         }
-        if (gravity && (!this.emuForces || !this.emuForces.enabled)) {
+        if (gravity && (!this.imuForces || !this.imuForces.enabled)) {
           gravity.setRawDirection(0, 0, gravity.directionZ || -1);
         }
 
-        // Reset turbulence bias if EMU is not enabled
+        // Reset turbulence bias if IMU is not enabled
         let turbulenceField = null;
         if (this.main && this.main.turbulenceField) {
           turbulenceField = this.main.turbulenceField;
-        } else if (this.emuForces && this.emuForces.turbulenceField) {
-          // Note: This path might not be valid if emuForces doesn't have turbulenceField directly
-          turbulenceField = this.emuForces.turbulenceField;
+        } else if (this.imuForces && this.imuForces.turbulenceField) {
+          // Note: This path might not be valid if imuForces doesn't have turbulenceField directly
+          turbulenceField = this.imuForces.turbulenceField;
         }
-        if (turbulenceField && (!this.emuForces || !this.emuForces.enabled)) {
+        if (turbulenceField && (!this.imuForces || !this.imuForces.enabled)) {
           try {
             turbulenceField.resetBias();
           } catch (e) {

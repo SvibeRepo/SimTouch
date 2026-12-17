@@ -1,4 +1,4 @@
-export class EmuData {
+export class ImuData {
   constructor() {
     // Accelerometer data (linear acceleration in g)
     this.accelX = 0;
@@ -14,7 +14,7 @@ export class EmuData {
     this.accelOffsetZ = 0;
   }
 
-  // Update EMU data from raw values
+  // Update IMU data from raw values
   update(accelX, accelY, accelZ) {
     this.accelX = (accelX - this.accelOffsetX) * this.accelSensitivity;
     this.accelY = (accelY - this.accelOffsetY) * this.accelSensitivity;

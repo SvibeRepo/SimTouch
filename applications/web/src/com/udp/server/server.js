@@ -23,7 +23,7 @@ export const startServer = () => {
     udpServer.close();
   });
 
-  // Enhanced message handler that processes mouse and EMU data packets
+  // Enhanced message handler that processes mouse and IMU data packets
   udpServer.on("message", (msg, rinfo) => {
     try {
       // Process packets based on length
@@ -40,7 +40,7 @@ export const startServer = () => {
           }
         });
       }
-      // EMU data - 24 bytes
+      // IMU data - 13 bytes
       else if (msg.length === 13) {
         // Forward binary data directly to WebSocket clients
         wss.clients.forEach((client) => {

@@ -135,7 +135,7 @@
 }
 
 /* Specific styles for visualization canvases within the container */
-.vizu-container > .emu-visualization,
+.vizu-container > .imu-visualization,
 .vizu-container > .sound-visualization,
 .vizu-container > .data-visualization {
   max-height: 100%; 

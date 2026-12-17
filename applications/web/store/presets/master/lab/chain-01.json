@@ -204,7 +204,7 @@
         "J-G-Strength": false,
         "J-T-BiasStrength": false,
         "Enable External": false,
-        "Enable EMU": false,
+        "Enable IMU": false,
         "T-Decay B/W": false
       }
     },

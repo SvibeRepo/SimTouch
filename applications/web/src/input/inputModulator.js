@@ -84,7 +84,7 @@ export class InputModulator {
   }
 
   setInputSource(source) {
-    if (["mic", "emu", "external"].includes(source)) {
+    if (["mic", "imu", "external"].includes(source)) {
       this.inputSource = source;
     }
   }

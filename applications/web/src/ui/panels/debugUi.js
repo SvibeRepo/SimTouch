@@ -51,7 +51,7 @@ export class DebugUi extends BaseUi {
       { text: "PulseM", flag: "pulseMod" },
       { text: "InputM", flag: "inputMod" },
       { text: "Inputs", flag: "inputs" },
-      { text: "Emu", flag: "emu" },
+      { text: "Imu", flag: "imu" },
 
       { text: "Rand", flag: "randomizer" },
       { text: "Server", flag: "server" },

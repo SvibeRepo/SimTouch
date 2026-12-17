@@ -158,7 +158,7 @@
         "T-Size W": false,
         "T-SplineLook": false,
         "Enable External": false,
-        "Enable EMU": false,
+        "Enable IMU": false,
         "Mode": false,
         "Sensitivity": false,
         "FadInSpd": false,

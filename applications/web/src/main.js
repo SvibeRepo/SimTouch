@@ -12,7 +12,7 @@ import { UiManager } from "./ui/uiManager.js";
 // Input
 import { MouseForces } from "./simulation/particles/forces/touch.js";
 import { ExternalInputConnector } from "./input/externalInputConnector.js";
-import { EmuForces } from "./simulation/particles/forces/emu.js";
+import { ImuForces } from "./simulation/particles/forces/imu.js";
 import { JoystickRenderer } from "./renderer/joystickRenderer.js";
 import { MicInputForces } from "./simulation/particles/forces/mic.js";
 import { DataVisualization } from "./renderer/dataVisualization.js";
@@ -326,14 +326,14 @@ export class Main {
       await this.dataVisualization.init(); // Initialize DataVisualization asynchronously
       comManager.setDataVisualization(this.dataVisualization);
 
-      // Create EmuForces instance with correct reference to gravity
-      this.emuForces = new EmuForces({
+      // Create ImuForces instance with correct reference to gravity
+      this.imuForces = new ImuForces({
         gravity: this.ps.gravity
       });
 
       this.externalInput = new ExternalInputConnector(
         this.mouseForces,
-        this.emuForces,
+        this.imuForces,
         this.micForces
       )
         .enable()
@@ -341,8 +341,8 @@ export class Main {
 
 
 
-      this.joystickRenderer = new JoystickRenderer(this.vizuContainer, this.externalInput.emuForces, this);
-      this.emuForces.setJoystickRenderer(this.joystickRenderer);
+      this.joystickRenderer = new JoystickRenderer(this.vizuContainer, this.externalInput.imuForces, this);
+      this.imuForces.setJoystickRenderer(this.joystickRenderer);
 
 
       this.audioAnalyzer = this.micForces.analyzer;
@@ -478,7 +478,7 @@ export class Main {
       const timeScale = sim.timeScale ?? this.ps.timeScale ?? 1;
       this.ps.timeStep = timeStep;
       this.ps.timeScale = timeScale;
-      this.emuForces.apply(timeStep * timeScale);
+      this.imuForces.apply(timeStep * timeScale);
       this.ps.step();
       this.gridGenRenderer.draw();
       this.drawParticles();
@@ -500,7 +500,7 @@ export class Main {
       if (mouse.isInNoiseMode?.() && mouse.isActive) {
         mouse.update(this.ps);
       }
-      this.emuForces.apply(timeStep * timeScale);
+      this.imuForces.apply(timeStep * timeScale);
 
       if (this.rustCore?.ready) {
         const pos = mouse.mouseState?.position ||

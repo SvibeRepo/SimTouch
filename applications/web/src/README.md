@@ -13,7 +13,7 @@ The `Main` class is the entry point and coordinates all simulation components. I
 1. Initializes the WebGL context
 2. Creates simulation components (ParticleSystem, TurbulenceField, etc.)
 3. Sets up renderers (ParticleRenderer, GridRenderer, etc.)
-4. Manages input systems (MouseForces, EmuForces, etc.)
+4. Manages input systems (MouseForces, ImuForces, etc.)
 5. Coordinates the rendering and simulation loop
 
 ### Simulation Core
@@ -32,7 +32,7 @@ The `Main` class is the entry point and coordinates all simulation components. I
 
   - Requires: Direct reference to `Main` and `ParticleSystem`
 
-- **EmuForces**: Applies external EMU device forces
+- **ImuForces**: Applies external IMU device forces
   - Requires: `ParticleSystem.gravity`
 
 ### Rendering
@@ -81,7 +81,7 @@ Main
 │ ├── ParticleRenderer
 │ ├── GridRenderer
 │ ├── DebugRenderer
-│ └── EmuRenderer
+│ └── JoystickRenderer
 ├── Input
 │ ├── ExternalInputConnector
 │ ├── ModulatorManager
