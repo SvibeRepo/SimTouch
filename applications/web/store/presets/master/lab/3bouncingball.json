@@ -6,7 +6,7 @@
         "Class": "cell",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.83,
+        "Sensitivity": 0.72,
         "FadInSpd": 0.02,
         "FadOutSpd": 0.16,
         "Time Step": 0.032,
@@ -36,7 +36,6 @@
     },
     "collisionUi": {
       "controllers": {
-        "C-Enabled": true,
         "C-Repulse": 5,
         "C-GridRez": 16,
         "C-Bounce": 1,
@@ -145,7 +144,6 @@
         "Cell Mode": false,
         "Engine": false,
         "G-Mode": false,
-        "C-Enabled": false,
         "C-ContactDamp": false,
         "C-CorrCap": false,
         "C-GSink": false,

@@ -512,7 +512,7 @@ export class PulseModulationUi extends BaseUi {
 
     // Add special selector loop type controller (hidden by default)
     const loopTypeController = folder
-      .add(modulator, "type", ["forward", "backward", "loop"])
+      .add(modulator, "type", ["forward", "backward", "loop", "random"])
       .name("Loop Type")
       .onChange((value) => {
         // Reset direction for loop mode
@@ -698,7 +698,7 @@ export class PulseModulationUi extends BaseUi {
       loopTypeController.domElement.style.display = "";
 
       // Set appropriate type if needed
-      if (!["forward", "backward", "loop"].includes(modulator.type)) {
+      if (!["forward", "backward", "loop", "random"].includes(modulator.type)) {
         // First set the type directly on the modulator
         modulator.type = "forward"; // Default for selectors
 
@@ -783,8 +783,9 @@ export class PulseModulationUi extends BaseUi {
     return { modulators };
   }
 
-  clearAllModulators() {
+  clearAllModulators(options = {}) {
     if (this.db) console.log("PulseModulationUI: Clearing all modulators");
+    const restore = options.restore !== false;
 
     try {
       // First, disable all existing modulators
@@ -796,7 +797,7 @@ export class PulseModulationUi extends BaseUi {
           .filter((m) => m.type === "pulse")
           .forEach((modulator) => {
             if (modulator && typeof modulator.disable === "function") {
-              modulator.disable();
+              modulator.disable({ restore });
             }
           });
       }
@@ -806,7 +807,7 @@ export class PulseModulationUi extends BaseUi {
         this.modulatorManager &&
         typeof this.modulatorManager.removeModulatorsByType === "function"
       ) {
-        this.modulatorManager.removeModulatorsByType("pulse");
+        this.modulatorManager.removeModulatorsByType("pulse", { restore });
       }
 
       // Clean up UI folders
@@ -870,7 +871,7 @@ export class PulseModulationUi extends BaseUi {
   }
 
   // Fix setData method to ensure modulators appear in UI
-  setData(data) {
+  setData(data, options = {}) {
     // Validate data
     if (!data) {
       console.error(
@@ -899,7 +900,7 @@ export class PulseModulationUi extends BaseUi {
       }
       if (this.db) console.log(`Loading ${data.modulators.length} modulators from preset`);
 
-      this.clearAllModulators();
+      this.clearAllModulators(options);
 
       // MANUALLY CREATE MODULATORS INSTEAD OF USING loadModulatorsState
       let success = true;

@@ -36,7 +36,6 @@
     },
     "collisionUi": {
       "controllers": {
-        "C-Enabled": true,
         "C-Repulse": 0.5,
         "C-GridRez": 10,
         "C-Bounce": 0.8,
@@ -145,11 +144,25 @@
         "Cell Mode": false,
         "Engine": false,
         "G-Mode": false,
-        "C-Enabled": false,
         "C-ContactDamp": false,
         "C-CorrCap": false,
         "C-GSink": false,
         "T-SplineLook": false,
+        "Theme": false,
+        "inv.": false,
+        "Background": false,
+        "Screen Width": false,
+        "Screen Height": false,
+        "Center X Offset": false,
+        "Center Y Offset": false,
+        "Target Cells": false,
+        "Grid Gap": false,
+        "Cell Ratio": false,
+        "Grid Scale": false,
+        "Allow Cut": false,
+        "Shadow Intensity": false,
+        "Shadow Threshold": false,
+        "Blur Amount": false,
         "Enable External": false,
         "Enable EMU": false,
         "Mode": false,
@@ -270,7 +283,7 @@
         "showBoundary": false
       },
       "colors": {
-        "gradientPreset": "c0",
+        "gradientPreset": "c8",
         "gradientInvert": false,
         "gridBackgroundColor": [
           0,

@@ -2,6 +2,14 @@ import { PulseModulator } from "./pulseModulator.js";
 import { InputModulator } from "./inputModulator.js";
 import { debugManager } from "../util/debugManager.js";
 import { isKnownTiming } from "./timing.js";
+
+// lil-gui option lists. Theme stores preset ids (c0–c10); the visible names are labels only.
+function lilGuiOptionValues(controller) {
+  if (!controller || !controller.$select || !Array.isArray(controller._values)) return null;
+  if (controller._values.length < 2) return null;
+  return controller._values.slice();
+}
+
 export class ModulatorManager {
   constructor() {
     this.modulators = [];
@@ -63,15 +71,22 @@ export class ModulatorManager {
         return controller.value;
       },
       setValue: (value) => {
+        const options = this.targets[name]?.options;
+        let next = value;
+        // Sliders write an index. The option controller wants the stored id (c0, not 0).
+        if (Array.isArray(options) && typeof value === "number" && Number.isFinite(value)) {
+          const index = Math.max(0, Math.min(options.length - 1, Math.round(value)));
+          next = options[index];
+        }
         if (hasSetValue) {
-          controller.setValue(value);
+          controller.setValue(next);
           try {
             controller.updateDisplay();
           } catch (e) {
             // updateDisplay is optional, silently ignore if it doesn't exist
           }
         } else {
-          controller.value = value;
+          controller.value = next;
         }
       },
     };
@@ -248,12 +263,13 @@ export class ModulatorManager {
     });
   }
 
-  removeModulatorsByType(type) {
+  removeModulatorsByType(type, options = {}) {
     const initialCount = this.modulators.length;
+    const restore = options.restore !== false;
     const toRemove = this.getModulatorsByType(type);
     toRemove.forEach((mod) => {
       if (typeof mod.disable === "function") {
-        mod.disable();
+        mod.disable({ restore });
       } else {
         mod.enabled = false;
       }
@@ -518,6 +534,13 @@ export class ModulatorManager {
     Object.keys(targetsObject).forEach((name) => {
       const controller = targetsObject[name];
       const targetInfo = this.getControllerInfo(controller, name);
+      // Theme is a palette list. Pulse steps it; input modulation writes an index into it.
+      const options = name === "Theme" ? lilGuiOptionValues(controller) : null;
+      if (options) {
+        targetInfo.min = 0;
+        targetInfo.max = options.length - 1;
+        targetInfo.step = 1;
+      }
       if (targetInfo && targetInfo.controller) {
         this.addTargetWithRangeFull(
           name,
@@ -526,6 +549,7 @@ export class ModulatorManager {
           targetInfo.max,
           targetInfo.step
         );
+        if (options) this.targets[name].options = options;
       }
     });
   }

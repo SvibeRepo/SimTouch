@@ -219,6 +219,7 @@ export class UiManager {
       turbulenceUi: this.turbulenceUi,
       voronoiUi: this.voronoiUi,
       organicUi: this.organicUi,
+      gridUi: this.gridUi,
       randomizerUi: this.randomizerUi,
       inputsUi: this.inputsUi,
     };

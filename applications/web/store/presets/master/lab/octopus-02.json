@@ -7,8 +7,8 @@
         "Cell Mode": "SizeA",
         "Mode": "SizeA",
         "Sensitivity": 1,
-        "FadInSpd": 0.05,
-        "FadOutSpd": 0.43,
+        "FadInSpd": 0.01,
+        "FadOutSpd": 0,
         "Time Step": 0.006,
         "SimSpeed": 0.7,
         "Engine": "rust"
@@ -36,7 +36,6 @@
     },
     "collisionUi": {
       "controllers": {
-        "C-Enabled": true,
         "C-Repulse": 0.5,
         "C-GridRez": 10,
         "C-Bounce": 0.8,
@@ -77,7 +76,7 @@
         "T-Scale": 1,
         "T-Speed": 0,
         "T-Size B": 0.011,
-        "T-Size W": 0.003,
+        "T-Size W": 0.002,
         "T-Size Smooth": 1,
         "T-Rot": 0,
         "T-RotSpd": 0,
@@ -145,7 +144,6 @@
         "Cell Mode": false,
         "Engine": false,
         "G-Mode": false,
-        "C-Enabled": false,
         "C-ContactDamp": false,
         "C-CorrCap": false,
         "C-GSink": false,
@@ -250,7 +248,7 @@
         "shape": "circular"
       },
       "gridSpecs": {
-        "targetCellCount": 858,
+        "targetCellCount": 338,
         "gap": 1,
         "aspectRatio": 1,
         "scale": 1,

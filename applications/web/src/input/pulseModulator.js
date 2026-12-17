@@ -33,7 +33,7 @@ export class PulseModulator {
     this.previousWaveType = null;
 
     this.continuousWaveTypes = ["sine", "square", "triangle", "sawtooth", "pulse", "random", "increment"];
-    this.selectorWaveTypes = ["forward", "backward", "loop"];
+    this.selectorWaveTypes = ["forward", "backward", "loop", "random"];
 
     // For special wave types
     this._lastBeatTime = 0;
@@ -73,6 +73,17 @@ export class PulseModulator {
     return !isNaN(value) ? 1.0 / value : 1.0;
   }
 
+  /** Next index in [low, high]. Skips the current one when more than one choice exists. */
+  _randomIndex(lowIndex, highIndex, currentIndex) {
+    const span = highIndex - lowIndex + 1;
+    if (span <= 1) return lowIndex;
+    let pick = lowIndex + Math.floor(Math.random() * span);
+    if (pick === currentIndex) {
+      pick = lowIndex + ((pick - lowIndex + 1) % span);
+    }
+    return pick;
+  }
+
   // Add a method to reinitialize state when enabled
   reinitialize() {
     // Reset phase and timing related variables
@@ -81,7 +92,7 @@ export class PulseModulator {
     this._lastBeatTime = 0;
 
     // Reset state for special wave types
-    if (this.type === "random") {
+    if (this.type === "random" && !this.isSelector) {
       this._randomValue = Math.random(); // Generate new random value
     } else if (this.type === "increment") {
       this._incrementValue = 0; // Reset to starting value
@@ -323,7 +334,9 @@ export class PulseModulator {
       const isBeatBoundary = oscillationPhase < 0.05 &&
         (currentTime - this._lastBeatTime) >= (0.9 / effectiveFrequency);
 
-      if (isBeatBoundary) {
+      // Selector loop types keep their own tick. Sharing this clock resets it
+      // every cycle and the index never moves.
+      if (isBeatBoundary && !this.isSelector) {
         this._lastBeatTime = currentTime;
 
         // For random wave type, generate a new random value on each beat
@@ -399,6 +412,9 @@ export class PulseModulator {
                 this.currentIndex = lowIndex + 1; // Go forward one step
                 this.direction = 1; // Reverse direction
               }
+            }
+            else if (waveType === "random") {
+              this.currentIndex = this._randomIndex(lowIndex, highIndex, this.currentIndex);
             }
             else {
               // Default behavior (same as forward)
@@ -550,9 +566,11 @@ export class PulseModulator {
   }
 
 
-  disable() {
+  disable(options = {}) {
     this.enabled = false;
-    this.resetToOriginal(); // Reset to original value when disabled
+    // Preset replace already wrote the new slider value. Restoring the value
+    // captured when this modulator attached would overwrite it.
+    if (options.restore !== false) this.resetToOriginal();
   }
 
   resetOnBeat() {

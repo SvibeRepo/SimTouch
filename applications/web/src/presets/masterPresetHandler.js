@@ -392,7 +392,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
       });
 
       try {
-        this.uiComponents.pulseModUi.clearAllModulators();
+        this.uiComponents.pulseModUi.clearAllModulators({ restore: false });
       } catch (error) {
         console.error("Error clearing pulse modulators:", error);
         success = false;
@@ -497,7 +497,9 @@ export class MasterPresetHandler extends PresetBaseHandler {
       const pulsePresetData = preset.pulseModUi;
       if (this.db) console.log("Applying pulse modulation preset");
       if (this.uiComponents.pulseModUi && typeof this.uiComponents.pulseModUi.setData === 'function') {
-        this.uiComponents.pulseModUi.setData(pulsePresetData);
+        // Panel values are already applied. Restoring a modulator's captured
+        // slider (Heart T-Phase) would overwrite the preset just loaded.
+        this.uiComponents.pulseModUi.setData(pulsePresetData, { restore: false });
       }
     }
 

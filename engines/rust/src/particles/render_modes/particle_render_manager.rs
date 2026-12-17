@@ -95,7 +95,9 @@ pub fn eval(
             max_velocity,
             out,
         ),
-        MODE_SIZE_A => p_size_a::compute(radii, n, fallback_radius, min_scale, max_scale, out),
+        MODE_SIZE_A => {
+            p_size_a::compute(radii, n, fallback_radius, min_scale, max_scale, max_density, out)
+        }
         _ => {}
     }
 }
@@ -358,6 +360,38 @@ mod tests {
 
     #[test]
     fn size_a_recovers_turb_tone() {
+        // Divisor 6.05 is Sensitivity 0.5: straight B → 0, mid → 0.5, W → 1.
+        let x = [0.5, 0.5, 0.5];
+        let y = [0.5, 0.5, 0.5];
+        let vx = [0.0, 0.0, 0.0];
+        let vy = [0.0, 0.0, 0.0];
+        let r = [0.008, 0.019, 0.03];
+        let mut out = [0.0; 3];
+        let field = [0.0f32; FIELD_N * FIELD_N];
+        eval(
+            MODE_SIZE_A,
+            &x,
+            &y,
+            &vx,
+            &vy,
+            &r,
+            3,
+            0.01,
+            6.05,
+            1.0,
+            0.008,
+            0.03,
+            &field,
+            &mut out,
+        );
+        assert!((out[0] - 0.0).abs() < 1e-5, "T-Size B → 0, got {}", out[0]);
+        assert!((out[1] - 0.5).abs() < 1e-5, "mid → 0.5, got {}", out[1]);
+        assert!((out[2] - 1.0).abs() < 1e-5, "T-Size W → 1, got {}", out[2]);
+    }
+
+    /// Slider 0 → divisor 12. Every radius sits at mid gray.
+    #[test]
+    fn size_a_sensitivity_zero_is_mid_gray() {
         let x = [0.5, 0.5];
         let y = [0.5, 0.5];
         let vx = [0.0, 0.0];
@@ -374,15 +408,46 @@ mod tests {
             &r,
             2,
             0.01,
-            1.0,
+            12.0,
             1.0,
             0.008,
             0.03,
             &field,
             &mut out,
         );
-        assert!((out[0] - 0.0).abs() < 1e-5, "T-Size B → 0, got {}", out[0]);
-        assert!((out[1] - 1.0).abs() < 1e-5, "T-Size W → 1, got {}", out[1]);
+        assert!((out[0] - 0.5).abs() < 1e-5, "B at gain 0 → 0.5, got {}", out[0]);
+        assert!((out[1] - 0.5).abs() < 1e-5, "W at gain 0 → 0.5, got {}", out[1]);
+    }
+
+    /// Slider 1 → divisor 0.1. Outer quarters of the B–W span clip; the midpoint stays 0.5.
+    #[test]
+    fn size_a_sensitivity_one_clips_outer_quarters() {
+        let x = [0.5, 0.5, 0.5];
+        let y = [0.5, 0.5, 0.5];
+        let vx = [0.0, 0.0, 0.0];
+        let vy = [0.0, 0.0, 0.0];
+        let r = [0.0135, 0.019, 0.0245];
+        let mut out = [0.0; 3];
+        let field = [0.0f32; FIELD_N * FIELD_N];
+        eval(
+            MODE_SIZE_A,
+            &x,
+            &y,
+            &vx,
+            &vy,
+            &r,
+            3,
+            0.01,
+            0.1,
+            1.0,
+            0.008,
+            0.03,
+            &field,
+            &mut out,
+        );
+        assert!((out[0] - 0.0).abs() < 1e-4, "quarter → 0, got {}", out[0]);
+        assert!((out[1] - 0.5).abs() < 1e-4, "mid stays 0.5, got {}", out[1]);
+        assert!((out[2] - 1.0).abs() < 1e-4, "three-quarter → 1, got {}", out[2]);
     }
 
 }
