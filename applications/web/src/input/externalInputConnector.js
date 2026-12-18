@@ -96,12 +96,32 @@ export class ExternalInputConnector {
   disableImu() {
     if (this.imuForces && this.imuEnabled) {
       this.imuEnabled = false;
-      this.imuForces.disable();
+      // Preset apply writes gravity before Inputs. Clearing here would wipe
+      // GravityTest G-Y when that preset also turns IMU off.
+      const clearGravity = !boardLink.bulkSilent;
+      this.imuForces.disable({ clearGravity });
       socketManager.removeImuHandler(this.handleImuData);
       if (this.db) console.log("IMU input disabled");
+      if (clearGravity) this.zeroLabGravity();
       boardLink.syncImu();
     }
     return this;
+  }
+
+  zeroLabGravity() {
+    const main = this.imuForces?.joystickRenderer?.main;
+    const simGravity = main?.simParams?.gravity;
+    if (simGravity) {
+      simGravity.directionX = 0;
+      simGravity.directionY = 0;
+    }
+    const gravityUi = main?.ui?.gravityUi;
+    gravityUi?.gravityXController?.setValue?.(0);
+    gravityUi?.gravityYController?.setValue?.(0);
+    if (main?.simParams) {
+      main.simParams.gravity.directionX = 0;
+      main.simParams.gravity.directionY = 0;
+    }
   }
 
   enableMic() {

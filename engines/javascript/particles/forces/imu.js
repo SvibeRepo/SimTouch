@@ -34,11 +34,23 @@ export class ImuForces {
     return this;
   }
 
-  disable() {
+  disable({ clearGravity = true } = {}) {
     this.enabled = false;
-    if (this.joystickRenderer && !this.joystickRenderer.springEnabled) {
-      // this.joystickRenderer.resetJoystick(); // This might be too abrupt
+    if (clearGravity) this.clearGravity();
+    return this;
+  }
+
+  clearGravity() {
+    const gravity = this.gravity;
+    if (gravity) {
+      if (typeof gravity.setRawDirection === "function") {
+        gravity.setRawDirection(0, 0, gravity.directionZ || 0);
+      } else {
+        gravity.directionX = 0;
+        gravity.directionY = 0;
+      }
     }
+    this.joystickRenderer?.resetJoystick?.();
     return this;
   }
 

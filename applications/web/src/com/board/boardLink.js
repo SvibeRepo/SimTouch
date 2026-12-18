@@ -111,7 +111,6 @@ class BoardLink {
     this.splineFailTries = 0;
     this.spectrumOn = false;
     this.spectrumHudOn = false;
-    this.authoredGravity = null;
     this.imuDriving = false;
     this.state = { port: "", status: "Idle", load: "", connect: () => this.onConnect() };
     this.listening = false;
@@ -157,12 +156,8 @@ class BoardLink {
         this.syncImu();
         if (this.imuDriving) {
           const g = this.ui?.main?.simParams?.gravity;
-          this.authoredGravity = {
-            x: Number(g?.directionX) || 0,
-            y: Number(g?.directionY) || 0,
-          };
-          this.sendIndex(80, this.authoredGravity.x);
-          this.sendIndex(81, this.authoredGravity.y);
+          this.sendIndex(80, Number(g?.directionX) || 0);
+          this.sendIndex(81, Number(g?.directionY) || 0);
         }
       }
     });
@@ -1014,48 +1009,35 @@ class BoardLink {
   syncImu() {
     const imu = this.ui?.main?.imuForces;
     const want = this.boardImuLinked() && !!imu?.enabled;
-    if (want && !this.imuDriving) {
-      const g = this.ui?.main?.simParams?.gravity;
-      this.authoredGravity = {
-        x: Number(g?.directionX) || 0,
-        y: Number(g?.directionY) || 0,
-      };
-    }
+    const wasDriving = this.imuDriving;
     this.imuDriving = want;
     if (imu) imu.boardDrive = want;
     if (!this.boardImuLinked()) {
-      if (!want) this.restoreAuthoredGravity();
       return;
     }
     const sens = Number(this.ui?.inputsUi?.accelSensitivity);
     this.sendIndex(130, Number.isFinite(sens) ? sens : 1);
     this.sendIndex(132, want ? 1 : 0);
-    if (!want) {
-      // Preset apply already wrote authored gravity. Restoring the pre-IMU
-      // values here would overwrite GravityTest's G-Y.
-      if (this.bulkSilent) this.authoredGravity = null;
-      else this.restoreAuthoredGravity();
-    }
+    // User IMU-off zeros gravity. Preset apply already wrote the preset G-X/G-Y.
+    if (!want && wasDriving && !this.bulkSilent) this.zeroImuGravity();
   }
 
-  restoreAuthoredGravity() {
-    if (!this.authoredGravity) return;
+  zeroImuGravity() {
     const g = this.ui?.main?.simParams?.gravity;
     if (g) {
-      g.directionX = this.authoredGravity.x;
-      g.directionY = this.authoredGravity.y;
+      g.directionX = 0;
+      g.directionY = 0;
     }
     const gravityUi = this.ui?.gravityUi;
-    gravityUi?.gravityXController?.setValue?.(this.authoredGravity.x);
-    gravityUi?.gravityYController?.setValue?.(this.authoredGravity.y);
+    gravityUi?.gravityXController?.setValue?.(0);
+    gravityUi?.gravityYController?.setValue?.(0);
     if (this.ui?.main?.simParams) {
       eventBus.emit("simParamsUpdated", { simParams: this.ui.main.simParams });
     }
     if (this.linked && this.mask) {
-      if (maskHas(this.mask, 80)) this.sendIndex(80, this.authoredGravity.x);
-      if (maskHas(this.mask, 81)) this.sendIndex(81, this.authoredGravity.y);
+      if (maskHas(this.mask, 80)) this.sendIndex(80, 0);
+      if (maskHas(this.mask, 81)) this.sendIndex(81, 0);
     }
-    this.authoredGravity = null;
   }
 
   showBoardAccel() {
@@ -1088,7 +1070,7 @@ class BoardLink {
     if (this.imuDriving) {
       this.imuDriving = false;
       if (this.ui?.main?.imuForces) this.ui.main.imuForces.boardDrive = false;
-      this.restoreAuthoredGravity();
+      this.zeroImuGravity();
     }
     this.restore();
     this.connectCtrl?.name("Connect");
