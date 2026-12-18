@@ -109,6 +109,7 @@ export class InputModulationUi extends BaseUi {
         if (externalInput && externalInput.micForces) {
           externalInput.setMicSmoothing(value);
         }
+        this.syncMicToModulators();
       });
     this.micControllers.push(this.micSmoothingController);
 

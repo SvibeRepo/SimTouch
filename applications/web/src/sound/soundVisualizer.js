@@ -361,7 +361,8 @@ export class SoundVisualizer {
       // This ensures we sample the full range of the frequency data
       const dataIndex = Math.floor((i / numBars) * frequencyData.length);
 
-      // Get the value for this bar
+      // Get the value for this bar. Analyser output is already post IM-Sensitivity
+      // (GainNode) and IM-Smooth (smoothingTimeConstant).
       const value = frequencyData[dataIndex] / 255; // Normalize to 0-1
 
       // Calculate bar height

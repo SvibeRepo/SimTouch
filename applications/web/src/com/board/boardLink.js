@@ -424,8 +424,8 @@ class BoardLink {
   }
 
   // Lab IM-Sensitivity (0.1–10) times the modulator's own 0–5 slider.
-  // The board slot stores that product; capture gain (kMicInputGain) is applied
-  // once upstream so spectrum bars and micApply share the same gained bands.
+  // The board slot stores that product so micApply and capture gain share
+  // bands. Spectrum paint uses IM-Sensitivity only, not this product.
   micSlotSensitivity(mod) {
     const master = Number(this.ui?.main?.externalInput?.micForces?.sensitivity);
     const masterGain = master > 0 ? master : 1;
@@ -477,6 +477,12 @@ class BoardLink {
       if (on && maskHas(this.mask, fallIndex))
         entries.push({ index: fallIndex, value: Number(mod.fallThreshold) || 0 });
     }
+    const imSens = Number(this.ui?.main?.externalInput?.micForces?.sensitivity);
+    const imSmooth = Number(this.ui?.main?.externalInput?.micForces?.smoothing);
+    if (maskHas(this.mask, 238))
+      entries.push({ index: 238, value: imSens > 0 ? imSens : 1 });
+    if (maskHas(this.mask, 239))
+      entries.push({ index: 239, value: Number.isFinite(imSmooth) ? imSmooth : 0.8 });
     const frame = entries.length ? encodeEntries(0x01, entries) : null;
     if (frame) this.ws.send(frame);
   }
