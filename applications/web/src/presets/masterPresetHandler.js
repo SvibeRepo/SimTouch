@@ -428,6 +428,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
 
         try {
           Object.entries(defaultState).forEach(([key, data]) => {
+            if (key === "inputsUi") return;
             try {
               const component = this.uiComponents[key];
               const componentSuccess = component.setData(data);
@@ -445,6 +446,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
           success = false;
         }
 
+        if (!this.applyInputsPreset(defaultState)) success = false;
         this.applyStoredGridTheme(defaultState);
 
         if (success) {
@@ -475,7 +477,6 @@ export class MasterPresetHandler extends PresetBaseHandler {
       "turbulenceUi",
       "voronoiUi",
       "organicUi",
-      "inputsUi",
     ].forEach((key) => {
       const uiComponent = this.uiComponents[key];
       if (uiComponent && preset[key] && typeof uiComponent.setData === "function") {
@@ -492,6 +493,8 @@ export class MasterPresetHandler extends PresetBaseHandler {
         }
       }
     });
+
+    if (!this.applyInputsPreset(preset)) allSuccess = false;
 
     // Special handling for modulator types using dedicated presets
     if (this.uiComponents.pulseModUi && preset.pulseModUi) {
@@ -520,6 +523,26 @@ export class MasterPresetHandler extends PresetBaseHandler {
     }
 
     return allSuccess;
+  }
+
+  applyInputsPreset(preset) {
+    const inputsUi = this.uiComponents?.inputsUi;
+    if (!inputsUi || typeof inputsUi.setData !== "function") return true;
+    const raw = preset?.inputsUi && typeof preset.inputsUi === "object" ? preset.inputsUi : {};
+    const controllers =
+      raw.controllers && typeof raw.controllers === "object" ? { ...raw.controllers } : {};
+    if (controllers["Enable IMU"] === undefined && controllers["Enable EMU"] !== undefined) {
+      controllers["Enable IMU"] = controllers["Enable EMU"];
+    }
+    // Store files and older saves omit Inputs. IMU stays off unless the preset says on.
+    if (controllers["Enable IMU"] === undefined) controllers["Enable IMU"] = false;
+    try {
+      if (this.db) console.log("Applying preset to inputsUi");
+      return inputsUi.setData({ ...raw, controllers }) !== false;
+    } catch (error) {
+      console.error("Error applying preset to inputsUi:", error);
+      return false;
+    }
   }
 
   applyStoredGridTheme(preset) {

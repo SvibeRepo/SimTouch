@@ -148,12 +148,15 @@ class BoardLink {
     eventBus.on("presetLoaded", () => {
       this.bulkSilent = false;
       if (this.linked) {
+        // IMU first: a missing preset IMU turns drive off, then the snapshot
+        // can send that preset's G-X/G-Y. Snapshot-before-sync skipped gravity
+        // while the previous look was still driving.
+        this.syncImu({ keepGravity: true });
         // Snapshot SET drip and SPLINE_SELECT/PUT share one UART. Queue the
         // stem until the drip finishes so SELECT ACKs are not lost mid-flood
         // (empty spline + Size ON → every particle stuck at black size).
         this.pushSnapshot();
         this.queueSplineEnsure();
-        this.syncImu();
         if (this.imuDriving) {
           const g = this.ui?.main?.simParams?.gravity;
           this.sendIndex(80, Number(g?.directionX) || 0);
@@ -1012,7 +1015,7 @@ class BoardLink {
     this.sendIndex(133, 1);
   }
 
-  syncImu() {
+  syncImu({ keepGravity = false } = {}) {
     const imu = this.ui?.main?.imuForces;
     const want = this.boardImuLinked() && !!imu?.enabled;
     const wasDriving = this.imuDriving;
@@ -1025,7 +1028,7 @@ class BoardLink {
     this.sendIndex(130, Number.isFinite(sens) ? sens : 1);
     this.sendIndex(132, want ? 1 : 0);
     // User IMU-off zeros gravity. Preset apply already wrote the preset G-X/G-Y.
-    if (!want && wasDriving && !this.bulkSilent) this.zeroImuGravity();
+    if (!want && wasDriving && !keepGravity && !this.bulkSilent) this.zeroImuGravity();
   }
 
   zeroImuGravity() {

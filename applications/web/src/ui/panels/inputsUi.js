@@ -574,7 +574,7 @@ export class InputsUi extends BaseUi {
       const applyImu = (value) => {
         if (this.imuInputButton) this.imuInputButton.classList.toggle("active", !!value);
         if (value) this.main.externalInput.enableImu();
-        else this.main.externalInput.disableImu();
+        else this.main.externalInput.disableImu({ keepGravity: true });
       };
       targets["Enable IMU"] = {
         getValue: () => this.main.externalInput.imuForces.enabled,
@@ -597,12 +597,14 @@ export class InputsUi extends BaseUi {
   }
 
   setData(data) {
-    if (!data || !data.controllers) return true;
+    if (!data) return true;
     const targets = this.getControlTargets();
-    const controllers = { ...data.controllers };
+    const controllers = { ...(data.controllers || {}) };
     if (controllers["Enable IMU"] === undefined && controllers["Enable EMU"] !== undefined) {
       controllers["Enable IMU"] = controllers["Enable EMU"];
     }
+    // Older presets omit Enable IMU. Treat that as off so a leftover ON cannot stick.
+    if (controllers["Enable IMU"] === undefined) controllers["Enable IMU"] = false;
     for (const [key, value] of Object.entries(controllers)) {
       if (key === "Enable EMU") continue;
       if (targets[key] && typeof targets[key].setValue === "function") {

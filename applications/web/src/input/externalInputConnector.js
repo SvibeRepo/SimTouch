@@ -93,17 +93,19 @@ export class ExternalInputConnector {
     return this;
   }
 
-  disableImu() {
+  disableImu({ keepGravity = false } = {}) {
     if (this.imuForces && this.imuEnabled) {
       this.imuEnabled = false;
       // Preset apply writes gravity before Inputs. Clearing here would wipe
       // GravityTest G-Y when that preset also turns IMU off.
-      const clearGravity = !boardLink.bulkSilent;
+      // presetSelected is async on the event bus, so bulkSilent is still false
+      // while setData runs. Callers that restore a preset pass keepGravity.
+      const clearGravity = !keepGravity && !boardLink.bulkSilent;
       this.imuForces.disable({ clearGravity });
       socketManager.removeImuHandler(this.handleImuData);
       if (this.db) console.log("IMU input disabled");
       if (clearGravity) this.zeroLabGravity();
-      boardLink.syncImu();
+      boardLink.syncImu({ keepGravity: !clearGravity });
     }
     return this;
   }

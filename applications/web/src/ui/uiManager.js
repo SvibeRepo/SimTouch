@@ -244,6 +244,8 @@ export class UiManager {
       organicUi: this.organicUi,
       randomizerUi: this.randomizerUi,
       gridUi: this.gridUi,
+      // Master save/load includes Enable IMU. Apply treats a missing field as off.
+      inputsUi: this.inputsUi,
     };
 
     // Create the preset manager with all components

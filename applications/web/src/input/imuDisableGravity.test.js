@@ -25,3 +25,13 @@ test("turning IMU off sets gravity back to 0", () => {
   assert.equal(gravity.directionX, 0);
   assert.equal(gravity.directionY, 0);
 });
+
+test("preset IMU off can leave gravity where the preset wrote it", () => {
+  const gravity = makeGravity(0, -0.6);
+  const imu = new ImuForces({ gravity });
+  imu.enable();
+  imu.disable({ clearGravity: false });
+  assert.equal(imu.enabled, false);
+  assert.equal(gravity.directionX, 0);
+  assert.equal(gravity.directionY, -0.6);
+});
