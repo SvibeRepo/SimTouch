@@ -200,7 +200,8 @@ impl ParticleSystem {
         let turb_on = self.params.turb_affect_position
             || self.params.turb_affect_populate
             || self.params.turb_affect_scale
-            || self.params.turb_scale_field;
+            || self.params.turb_scale_field
+            || self.params.turb_affect_swurl;
         // The 128² raster is the blur ring. Blur 0 is a direct sample, and
         // painting Classic Drop across the grid costs the whole frame
         // (~6 ms) while the lab only needs the live particles or cells.
@@ -305,7 +306,8 @@ impl ParticleSystem {
         let turb_on = p.turb_affect_position
             || p.turb_affect_populate
             || p.turb_affect_scale
-            || p.turb_scale_field;
+            || p.turb_scale_field
+            || (p.turb_affect_swurl && p.turb_swurl > 0.0);
         if !turb_on {
             return;
         }
@@ -565,6 +567,10 @@ impl ParticleSystem {
             id::TURB_AFFECT_POPULATE => p.turb_affect_populate = flag,
             id::TURB_AFFECT_SCALE => p.turb_affect_scale = flag,
             id::TURB_SCALE_FIELD => p.turb_scale_field = flag,
+            id::TURB_SWURL => p.turb_swurl = value.max(0.0),
+            id::TURB_SWURL_SIZE => p.turb_swurl_size = value.max(1e-4),
+            id::TURB_AFFECT_SWURL => p.turb_affect_swurl = flag,
+            id::TURB_SWURL_SIGN => p.turb_swurl_sign = value,
             _ => return false,
         }
         true

@@ -1,3 +1,5 @@
+import { swurl, swurl_applies } from "./swurl.js";
+
 /** Temporal Size smooth. `sizeSmooth` 0 snaps; 1 uses rate 0.02. Same as Rust/C++. */
 export function smooth_radius(current, target, sizeSmooth) {
   if (!(sizeSmooth > 0)) return target;
@@ -50,11 +52,13 @@ export function force(field, position, velocity, dt, particleIndex, system) {
       field.fieldStrength !== undefined ? field.fieldStrength : field.strength;
     const populateOn = !!field.affectPopulate;
     const positionOn = !!field.affectPosition;
-    // Even if strength is low, still process scale field or particle size
+    const swurlOn = !!field.affectSwurl && (Number(field.swurl) || 0) > 0;
+    // Even if strength is low, still process scale field, particle size, or swurl
     if (
       Math.abs(field.strength) < 0.001 &&
       Math.abs(fieldStrength) < 0.001 &&
-      !field.affectScale
+      !field.affectScale &&
+      !swurlOn
     ) {
       return [newVx, newVy];
     }
@@ -127,6 +131,19 @@ export function force(field, position, velocity, dt, particleIndex, system) {
             newVy += (sign * gradY / gradMag) * pullStrength * dt;
           }
         }
+      }
+
+      if (swurlOn && swurl_applies(n1 > 0, field.swurlSign)) {
+        [newVx, newVy] = swurl(
+          newVx,
+          newVy,
+          x,
+          y,
+          field.time,
+          dt,
+          field.swurl,
+          field.swurlSize
+        );
       }
 
       // Apply velocity scaling if enabled - works the same in either mode

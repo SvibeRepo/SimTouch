@@ -36,7 +36,8 @@ pub fn sample_force(
     let active = p.turb_affect_position
         || p.turb_affect_populate
         || p.turb_scale_field
-        || p.turb_affect_scale;
+        || p.turb_affect_scale
+        || (p.turb_affect_swurl && p.turb_swurl > 0.0);
     if !active {
         return (vx, vy, 0.0, false);
     }
@@ -75,6 +76,7 @@ pub fn sample_force(
     if p.turb_strength.abs() < 0.001
         && p.turb_field_strength.abs() < 0.001
         && !p.turb_affect_scale
+        && !(p.turb_affect_swurl && p.turb_swurl > 0.0)
     {
         return (nvx, nvy, 0.0, false);
     }
@@ -154,6 +156,23 @@ pub fn sample_force(
                 nvy += ny * strength * dt;
             }
         }
+    }
+    if p.turb_affect_swurl
+        && p.turb_swurl > 0.0
+        && super::swurl::swurl_applies(n1 > 0.0, p.turb_swurl_sign)
+    {
+        let (sx, sy) = super::swurl::swurl(
+            nvx,
+            nvy,
+            x,
+            y,
+            time,
+            dt,
+            p.turb_swurl,
+            p.turb_swurl_size,
+        );
+        nvx = sx;
+        nvy = sy;
     }
     if p.turb_scale_field {
         // T-Field B/W 0 lifts both extremes. Any other value is the signed

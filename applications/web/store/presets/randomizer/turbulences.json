@@ -26,6 +26,7 @@
       "B-Bounce": false,
       "T-AfPosition": true,
       "T-AfScaleF": false,
+      "T-AfSwurl": false,
       "T-AfScale": true,
       "T-Strength": true,
       "T-Scale": false,

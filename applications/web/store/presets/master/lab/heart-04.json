@@ -90,6 +90,7 @@
       "controllers": {
         "T-AfPosition": true,
         "T-AfScaleF": false,
+        "T-AfSwurl": false,
         "T-AfScale": true,
         "T-Pos B/W": 1,
         "T-Pos Sens": 1.35,
@@ -199,6 +200,7 @@
         "B-Bounce": false,
         "T-AfPosition": false,
         "T-AfScaleF": false,
+        "T-AfSwurl": false,
         "T-AfScale": false,
         "T-Scale": false,
         "T-Speed": false,

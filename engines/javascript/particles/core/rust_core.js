@@ -121,7 +121,11 @@ export const PARAM = {
   CONTACT_DAMP_ENABLED: 114,
   CORR_CAP_ENABLED: 115,
   GRAVITY_SINK_ENABLED: 116,
-  COUNT: 117,
+  TURB_SWURL: 117,
+  TURB_SWURL_SIZE: 118,
+  TURB_AFFECT_SWURL: 119,
+  TURB_SWURL_SIGN: 120,
+  COUNT: 121,
 };
 
 // Same stems and order as JS/Rust/C++ pattern_value (append-only after spline).
@@ -396,6 +400,10 @@ export class RustCore {
     p[PARAM.TURB_AFFECT_POPULATE] = flag(turb.affectPopulate);
     p[PARAM.TURB_AFFECT_SCALE] = flag(turb.affectScale);
     p[PARAM.TURB_SCALE_FIELD] = flag(turb.scaleField);
+    p[PARAM.TURB_SWURL] = num(turb.swurl, 0);
+    p[PARAM.TURB_SWURL_SIZE] = num(turb.swurlSize, 0.2);
+    p[PARAM.TURB_AFFECT_SWURL] = flag(turb.affectSwurl);
+    p[PARAM.TURB_SWURL_SIGN] = num(turb.swurlSign, 0);
     p[PARAM.TURB_AMPLITUDE_ENABLED] = flag(field?.amplitudeEnabled);
     p[PARAM.TURB_CONTRAST_SHADOW] = num(field?.contrastShadowPoint, 0.1);
     p[PARAM.TURB_CONTRAST_MID] = num(field?.contrastMidPoint, 0.35);

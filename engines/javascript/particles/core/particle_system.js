@@ -330,7 +330,8 @@ export class ParticleSystem {
         this.turbulence.affectScale ||
         this.turbulence.affectPosition ||
         this.turbulence.affectPopulate ||
-        this.turbulence.scaleField
+        this.turbulence.scaleField ||
+        (!!this.turbulence.affectSwurl && (Number(this.turbulence.swurl) || 0) > 0)
       )
     ) {
       return;

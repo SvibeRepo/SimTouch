@@ -71,6 +71,7 @@
       "controllers": {
         "T-AfPosition": true,
         "T-AfScaleF": false,
+        "T-AfSwurl": false,
         "T-AfScale": true,
         "T-Strength": 4,
         "T-Scale": 2.5174223482260816,
@@ -161,6 +162,7 @@
         "B-Bounce": false,
         "T-AfPosition": false,
         "T-AfScaleF": false,
+        "T-AfSwurl": false,
         "T-AfScale": false,
         "T-Strength": false,
         "T-Scale": false,

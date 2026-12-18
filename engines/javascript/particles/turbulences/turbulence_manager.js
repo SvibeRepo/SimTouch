@@ -166,6 +166,10 @@ export class TurbulenceField {
     this.affectPopulate = false;
     this.affectScale = false; // Set to true by default to match the working version
     this.scaleStrength = 1.0;
+    this.affectSwurl = false;
+    this.swurl = 0;
+    this.swurlSize = 0.2;
+    this.swurlSign = 0;
 
     this.minScale = 0.008;
     this.maxScale = 0.03;
@@ -394,6 +398,10 @@ export class TurbulenceField {
       }
       this.scaleField = turbulenceParams.scaleField ?? this.scaleField;
       this.affectScale = turbulenceParams.affectScale ?? this.affectScale;
+      this.affectSwurl = turbulenceParams.affectSwurl ?? this.affectSwurl;
+      this.swurl = turbulenceParams.swurl ?? this.swurl;
+      this.swurlSize = turbulenceParams.swurlSize ?? this.swurlSize;
+      this.swurlSign = turbulenceParams.swurlSign ?? this.swurlSign;
       this.minScale = turbulenceParams.minScale ?? this.minScale;
       this.maxScale = turbulenceParams.maxScale ?? this.maxScale;
       this.sizeSmooth = turbulenceParams.sizeSmooth ?? this.sizeSmooth;

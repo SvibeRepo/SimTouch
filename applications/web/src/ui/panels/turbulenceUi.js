@@ -178,7 +178,7 @@ export class TurbulenceUi extends BaseUi {
 
     // Create field button - Emit event onClick
     const fieldButton = document.createElement("button");
-    fieldButton.textContent = "Scale Field";
+    fieldButton.textContent = "Field";
     fieldButton.className = "toggle-button";
     if (turbulenceParams.scaleField) fieldButton.classList.add("active");
     fieldButton.addEventListener("click", () => {
@@ -188,6 +188,18 @@ export class TurbulenceUi extends BaseUi {
       turbulenceParams.scaleField = newValue;
       // Emit event
       eventBus.emit('uiControlChanged', { paramPath: 'turbulence.scaleField', value: newValue });
+      this.syncAffectVisibility();
+    });
+
+    const swurlButton = document.createElement("button");
+    swurlButton.textContent = "Swurl";
+    swurlButton.className = "toggle-button";
+    if (turbulenceParams.affectSwurl) swurlButton.classList.add("active");
+    swurlButton.addEventListener("click", () => {
+      const newValue = !turbulenceParams.affectSwurl;
+      swurlButton.classList.toggle("active", newValue);
+      turbulenceParams.affectSwurl = newValue;
+      eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectSwurl', value: newValue });
       this.syncAffectVisibility();
     });
 
@@ -220,6 +232,7 @@ export class TurbulenceUi extends BaseUi {
     buttonContainer.appendChild(posButton);
     buttonContainer.appendChild(populateButton);
     buttonContainer.appendChild(fieldButton);
+    buttonContainer.appendChild(swurlButton);
     buttonContainer.appendChild(scaleButton);
 
     // Add the button container to the GUI children
@@ -233,6 +246,7 @@ export class TurbulenceUi extends BaseUi {
     this.positionButton = posButton;
     this.populateButton = populateButton;
     this.fieldButton = fieldButton;
+    this.swurlButton = swurlButton;
     this.scaleButton = scaleButton;
 
     // Bind lil-gui controls to simParams and emit events
@@ -252,6 +266,18 @@ export class TurbulenceUi extends BaseUi {
     this.turbulenceFieldSensController = this.gui.add(turbulenceParams, "fieldStrength", 0, 10).name("T-Field Sens")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.fieldStrength', value }));
     this.turbulenceFieldSensController.domElement.classList.add("controller-section-gap");
+
+    if (turbulenceParams.affectSwurl === undefined) turbulenceParams.affectSwurl = false;
+    if (turbulenceParams.swurl === undefined) turbulenceParams.swurl = 0;
+    if (turbulenceParams.swurlSize === undefined) turbulenceParams.swurlSize = 0.2;
+    if (turbulenceParams.swurlSign === undefined) turbulenceParams.swurlSign = 0;
+    this.turbulenceSwurlSignController = this.gui.add(turbulenceParams, "swurlSign", -1, 1, 1).name("T-Swurl B/W")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.swurlSign', value }));
+    this.turbulenceSwurlController = this.gui.add(turbulenceParams, "swurl", 0, 10, 0.01).name("T-Swurl")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.swurl', value }));
+    this.turbulenceSwurlSizeController = this.gui.add(turbulenceParams, "swurlSize", 0.05, 1, 0.01).name("T-Swurl Size")
+      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.swurlSize', value }));
+    this.turbulenceSwurlSizeController.domElement.classList.add("controller-section-gap");
 
     this.turbulenceMinScaleController = this.gui.add(turbulenceParams, "minScale", 0.001, 0.03, 0.001).name("T-Size B")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.minScale', value }));
@@ -775,6 +801,16 @@ export class TurbulenceUi extends BaseUi {
         }
       };
 
+      targets["T-AfSwurl"] = {
+        getValue: () => turbulenceParams.affectSwurl,
+        setValue: (value) => {
+          this.swurlButton.classList.toggle("active", value);
+          turbulenceParams.affectSwurl = value;
+          eventBus.emit('uiControlChanged', { paramPath: 'turbulence.affectSwurl', value: value });
+          this.syncAffectVisibility();
+        }
+      };
+
       // Scale toggle wrapper
       targets["T-AfScale"] = {
         getValue: () => turbulenceParams.affectScale, // Read from simParams
@@ -791,6 +827,9 @@ export class TurbulenceUi extends BaseUi {
     if (this.turbulencePosSensController) targets["T-Pos Sens"] = this.turbulencePosSensController;
     if (this.turbulenceFieldSignController) targets["T-Field B/W"] = this.turbulenceFieldSignController;
     if (this.turbulenceFieldSensController) targets["T-Field Sens"] = this.turbulenceFieldSensController;
+    if (this.turbulenceSwurlSignController) targets["T-Swurl B/W"] = this.turbulenceSwurlSignController;
+    if (this.turbulenceSwurlController) targets["T-Swurl"] = this.turbulenceSwurlController;
+    if (this.turbulenceSwurlSizeController) targets["T-Swurl Size"] = this.turbulenceSwurlSizeController;
     if (this.turbulenceScaleController) targets["T-Scale"] = this.turbulenceScaleController;
     if (this.turbulenceSpeedController) targets["T-Speed"] = this.turbulenceSpeedController;
     if (this.turbulenceMinScaleController) targets["T-Size B"] = this.turbulenceMinScaleController;
@@ -888,12 +927,16 @@ export class TurbulenceUi extends BaseUi {
 
     const positionOn = !!turbulenceParams.affectPosition || !!turbulenceParams.affectPopulate;
     const fieldOn = !!turbulenceParams.scaleField;
+    const swurlOn = !!turbulenceParams.affectSwurl;
     const sizeOn = !!turbulenceParams.affectScale;
 
     this.turbulencePositionController?.show(positionOn);
     this.turbulencePosSensController?.show(positionOn);
     this.turbulenceFieldSignController?.show(fieldOn);
     this.turbulenceFieldSensController?.show(fieldOn);
+    this.turbulenceSwurlSignController?.show(swurlOn);
+    this.turbulenceSwurlController?.show(swurlOn);
+    this.turbulenceSwurlSizeController?.show(swurlOn);
     this.turbulenceMinScaleController?.show(sizeOn);
     this.turbulenceMaxScaleController?.show(sizeOn);
     this.turbulenceSizeSmoothController?.show(sizeOn);
@@ -1410,6 +1453,9 @@ export class TurbulenceUi extends BaseUi {
       targets["T-Pos Sens"].setValue(0);
       targets["T-Field B/W"].setValue(0);
       targets["T-Field Sens"].setValue(0);
+      if (targets["T-Swurl B/W"]) targets["T-Swurl B/W"].setValue(0);
+      if (targets["T-Swurl"]) targets["T-Swurl"].setValue(0);
+      if (targets["T-Swurl Size"]) targets["T-Swurl Size"].setValue(0.2);
       targets["T-Decay B/W"].setValue(0);
       targets["T-Decay"].setValue(0);
       targets["T-DirX"].setValue(0);
@@ -1419,6 +1465,7 @@ export class TurbulenceUi extends BaseUi {
       targets["T-AfPosition"].setValue(false);
       targets["T-AfPopulate"].setValue(false);
       targets["T-AfScaleF"].setValue(false);
+      if (targets["T-AfSwurl"]) targets["T-AfSwurl"].setValue(false);
       targets["T-AfScale"].setValue(false);
 
       this.updateControllerDisplays();
@@ -1478,6 +1525,11 @@ export class TurbulenceUi extends BaseUi {
           controllers["T-Size W"] = controllers["T-Max Size"];
         }
       }
+      if (!("T-AfSwurl" in controllers)) controllers["T-AfSwurl"] = false;
+      if (!("T-Swurl B/W" in controllers)) controllers["T-Swurl B/W"] = 0;
+      if (!("T-Swurl" in controllers)) controllers["T-Swurl"] = 0;
+      if (!("T-Swurl Size" in controllers)) controllers["T-Swurl Size"] = 0.2;
+
       if (!("T-Decay B/W" in controllers)) {
         controllers["T-Decay B/W"] = 0;
         const oldDecay = controllers["T-Decay"];

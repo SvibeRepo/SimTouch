@@ -4,6 +4,7 @@
     "controllers": {
       "T-AfPosition": false,
       "T-AfScaleF": false,
+      "T-AfSwurl": false,
       "T-AfScale": true,
       "T-Strength": 9.57,
       "T-Scale": 2.3200000000000003,

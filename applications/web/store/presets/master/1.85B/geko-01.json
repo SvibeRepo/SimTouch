@@ -1,0 +1,314 @@
+{
+  "name": "Geko_01",
+  "data": {
+    "paramUi": {
+      "controllers": {
+        "Class": "particle",
+        "Cell Mode": "Velocity",
+        "Mode": "Velocity",
+        "Sensitivity": 0.6899999976158142,
+        "FadInSpd": 0.029999999329447746,
+        "FadOutSpd": 0.20000000298023224,
+        "Time Step": 0.024000000208616257,
+        "SimSpeed": 1,
+        "Engine": "rust"
+      }
+    },
+    "particleUi": {
+      "controllers": {
+        "P-Count": 555,
+        "P-Size": 0.012000000104308128,
+        "P-VeloMax": 0.20999999344348907,
+        "P-VeloDamp": 0,
+        "P-VeloHold": 0,
+        "P-PosHold": 0,
+        "P-Opacity": 1,
+        "P-Color": "FFFFFF",
+        "PicFlipRatio": 0.7599999904632568
+      }
+    },
+    "gravityUi": {
+      "controllers": {
+        "G-X": 0,
+        "G-Y": 0,
+        "G-Mode": "none"
+      }
+    },
+    "collisionUi": {
+      "controllers": {
+        "C-Repulse": 0.33000001311302185,
+        "C-GridRez": 8,
+        "C-Bounce": 0,
+        "C-Damping": 1,
+        "C-RestDens": 0,
+        "C-ContactDamp": false,
+        "C-CorrCap": false,
+        "C-GSink": false
+      }
+    },
+    "boundaryUi": {
+      "controllers": {
+        "B-Mode": "WARP",
+        "B-Scale": 1,
+        "B-Repulse": 0,
+        "B-Friction": 0,
+        "B-Bounce": 1
+      }
+    },
+    "pulseModUi": {
+      "modulators": [
+        {
+          "type": "triangle",
+          "enabled": false,
+          "frequency": 1,
+          "amplitude": 1,
+          "phase": 0,
+          "waveform": "sine",
+          "timing": "linear",
+          "min": 0.82,
+          "max": 0.38,
+          "targetName": "T-Phase",
+          "beatDivision": "8",
+          "frequencyBpm": 60,
+          "sync": true
+        }
+      ]
+    },
+    "inputModUi": {
+      "enabled": false,
+      "sensitivity": 5,
+      "modulators": []
+    },
+    "turbulenceUi": {
+      "controllers": {
+        "T-AfPosition": false,
+        "T-AfPopulate": true,
+        "T-AfScaleF": true,
+        "T-AfSwurl": false,
+        "T-AfScale": true,
+        "T-Pos B/W": 1,
+        "T-Pos Sens": 1.2000000476837158,
+        "T-Field B/W": 0,
+        "T-Field Sens": 3.450000047683716,
+        "T-Scale": 1,
+        "T-Speed": 0,
+        "T-Size B": 0.003000000026077032,
+        "T-Size W": 0.014000000432133675,
+        "T-Size Smooth": 0.9300000071525574,
+        "T-Rot": 0,
+        "T-RotSpd": 0,
+        "T-Decay B/W": 1,
+        "T-Decay": 1,
+        "T-DirX": 0,
+        "T-DirY": 0,
+        "T-DomWarp": 0,
+        "T-DomWarpSp": 0,
+        "T-PatternStyle": "spline",
+        "T-SplineLook": "fill",
+        "T-Freq": 2,
+        "T-PhaseSp": -1,
+        "T-Phase": 0.72,
+        "T-Symmetry": 0,
+        "T-Blur": 0,
+        "T-OffsetX": 0,
+        "T-OffsetY": 0,
+        "T-BiasX Spd": 0,
+        "T-BiasY Spd": 0,
+        "T-Bias Amt": 0.30000001192092896,
+        "T-Contrast": 0.5,
+        "T-Quantize": 0,
+        "T-SplineFile": "gecko.svg"
+      },
+      "splineFile": "gecko.svg",
+      "splineSvg": ""
+    },
+    "voronoiUi": {
+      "controllers": {
+        "V-Strength": 0,
+        "V-CellSpeed": 0.2,
+        "V-EdgeWidth": 0.3,
+        "V-Attract": 1,
+        "V-CellCount": 10,
+        "V-Decay": 0.99,
+        "V-Pull Mode": false
+      }
+    },
+    "organicUi": {
+      "controllers": {
+        "O-Behavior": "None",
+        "O-Force": 0.1,
+        "O-Radius": 30,
+        "F-SurfaceT": 0.5,
+        "F-Visco": 0.2,
+        "F-Damp": 0.98,
+        "S-Cohesion": 1,
+        "S-Align": 0.7,
+        "S-Separation": 1.2,
+        "S-MaxSpeed": 0.5,
+        "A-Repulse": 0.8,
+        "A-Attract": 0.5,
+        "A-Threshold": 0.2,
+        "Ch-LinkDist": 0,
+        "Ch-LinkStr": 10,
+        "Ch-Align": 0.5,
+        "Ch-Branch": 2,
+        "Ch-MaxLinks": 10
+      }
+    },
+    "randomizerUi": {
+      "controllers": {
+        "Class": false,
+        "Cell Mode": false,
+        "Engine": false,
+        "G-Mode": false,
+        "C-ContactDamp": false,
+        "C-CorrCap": false,
+        "C-GSink": false,
+        "T-SplineLook": false,
+        "Theme": false,
+        "inv.": false,
+        "Background": false,
+        "Screen Width": false,
+        "Screen Height": false,
+        "Center X Offset": false,
+        "Center Y Offset": false,
+        "Target Cells": false,
+        "Grid Gap": false,
+        "Cell Ratio": false,
+        "Grid Scale": false,
+        "Allow Cut": false,
+        "Shadow Intensity": false,
+        "Shadow Threshold": false,
+        "Blur Amount": false,
+        "Enable External": false,
+        "Enable IMU": false,
+        "Mode": false,
+        "Sensitivity": false,
+        "FadInSpd": false,
+        "FadOutSpd": false,
+        "SimSpeed": false,
+        "PicFlipRatio": false,
+        "P-Count": false,
+        "P-Size": false,
+        "P-VeloMax": false,
+        "P-VeloDamp": false,
+        "P-VeloHold": false,
+        "P-PosHold": false,
+        "P-Opacity": false,
+        "P-Color": false,
+        "G-X": false,
+        "G-Y": false,
+        "C-Repulse": false,
+        "C-GridRez": false,
+        "C-Bounce": false,
+        "C-Damping": false,
+        "C-RestDens": false,
+        "B-Mode": false,
+        "B-Scale": false,
+        "B-Repulse": false,
+        "B-Friction": false,
+        "B-Bounce": false,
+        "T-AfPosition": false,
+        "T-AfPopulate": false,
+        "T-AfScaleF": false,
+        "T-AfSwurl": false,
+        "T-AfScale": false,
+        "T-Pos B/W": false,
+        "T-Pos Sens": false,
+        "T-Field B/W": false,
+        "T-Field Sens": false,
+        "T-Scale": false,
+        "T-Speed": false,
+        "T-Size B": false,
+        "T-Size W": false,
+        "T-Size Smooth": false,
+        "T-Rot": false,
+        "T-RotSpd": false,
+        "T-Decay B/W": false,
+        "T-Decay": false,
+        "T-DirX": false,
+        "T-DirY": false,
+        "T-DomWarp": false,
+        "T-DomWarpSp": false,
+        "T-PatternStyle": false,
+        "T-Freq": false,
+        "T-PhaseSp": false,
+        "T-Phase": false,
+        "T-Symmetry": false,
+        "T-Blur": false,
+        "T-OffsetX": false,
+        "T-OffsetY": false,
+        "T-BiasX Spd": false,
+        "T-BiasY Spd": false,
+        "T-Bias Amt": false,
+        "T-Contrast": false,
+        "T-Quantize": false,
+        "V-Strength": false,
+        "V-CellSpeed": false,
+        "V-EdgeWidth": false,
+        "V-Attract": false,
+        "V-CellCount": false,
+        "V-Decay": false,
+        "V-Pull Mode": false,
+        "O-Behavior": false,
+        "O-Force": false,
+        "O-Radius": false,
+        "F-SurfaceT": false,
+        "F-Visco": false,
+        "F-Damp": false,
+        "S-Cohesion": false,
+        "S-Align": false,
+        "S-Separation": false,
+        "S-MaxSpeed": false,
+        "A-Repulse": false,
+        "A-Attract": false,
+        "A-Threshold": false,
+        "Ch-LinkDist": false,
+        "Ch-LinkStr": false,
+        "Ch-Align": false,
+        "Ch-Branch": false,
+        "Ch-MaxLinks": false,
+        "J-X": false,
+        "J-Y": false,
+        "J-G-Strength": false,
+        "J-T-BiasStrength": false
+      }
+    },
+    "gridUi": {
+      "screen": {
+        "width": 360,
+        "height": 360,
+        "shape": "circular"
+      },
+      "gridSpecs": {
+        "targetCellCount": 338,
+        "gap": 1,
+        "aspectRatio": 1,
+        "scale": 1,
+        "allowCut": 3,
+        "centerOffsetX": 0,
+        "centerOffsetY": 0
+      },
+      "shadow": {
+        "shadowIntensity": 0.17,
+        "shadowThreshold": 0,
+        "blurAmount": 0.23
+      },
+      "flags": {
+        "showGridCells": true,
+        "showIndices": false,
+        "showCellCenters": false,
+        "showBoundary": false
+      },
+      "colors": {
+        "gradientPreset": "c0",
+        "gradientInvert": false,
+        "gridBackgroundColor": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

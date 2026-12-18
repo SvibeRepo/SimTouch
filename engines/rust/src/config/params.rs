@@ -1,7 +1,7 @@
 //! Panel parameters copied in from JavaScript before `step`.
 //! Indices must match `PARAM` in `src/simulation/core/rustCore.js`.
 
-pub const PARAM_COUNT: usize = 117;
+pub const PARAM_COUNT: usize = 121;
 
 pub mod id {
     pub const GRAVITY_X: usize = 0;
@@ -127,6 +127,10 @@ pub mod id {
     pub const CONTACT_DAMP_ENABLED: usize = 114;
     pub const CORR_CAP_ENABLED: usize = 115;
     pub const GRAVITY_SINK_ENABLED: usize = 116;
+    pub const TURB_SWURL: usize = 117;
+    pub const TURB_SWURL_SIZE: usize = 118;
+    pub const TURB_AFFECT_SWURL: usize = 119;
+    pub const TURB_SWURL_SIGN: usize = 120;
 }
 
 pub mod gravity_mode {
@@ -298,6 +302,10 @@ pub struct Params {
     pub turb_affect_populate: bool,
     pub turb_affect_scale: bool,
     pub turb_scale_field: bool,
+    pub turb_affect_swurl: bool,
+    pub turb_swurl: f32,
+    pub turb_swurl_size: f32,
+    pub turb_swurl_sign: f32,
     pub turb_amplitude_enabled: bool,
     pub turb_contrast_shadow: f32,
     pub turb_contrast_mid: f32,
@@ -419,6 +427,10 @@ impl Default for Params {
             turb_affect_populate: false,
             turb_affect_scale: false,
             turb_scale_field: false,
+            turb_affect_swurl: false,
+            turb_swurl: 0.0,
+            turb_swurl_size: 0.2,
+            turb_swurl_sign: 0.0,
             turb_amplitude_enabled: false,
             turb_contrast_shadow: 0.1,
             turb_contrast_mid: 0.35,
@@ -575,6 +587,10 @@ impl Params {
         self.turb_affect_populate = flag(g(id::TURB_AFFECT_POPULATE));
         self.turb_affect_scale = flag(g(id::TURB_AFFECT_SCALE));
         self.turb_scale_field = flag(g(id::TURB_SCALE_FIELD));
+        self.turb_affect_swurl = flag(g(id::TURB_AFFECT_SWURL));
+        self.turb_swurl = g(id::TURB_SWURL).max(0.0);
+        self.turb_swurl_size = g(id::TURB_SWURL_SIZE).max(1e-4);
+        self.turb_swurl_sign = g(id::TURB_SWURL_SIGN);
         self.turb_amplitude_enabled = flag(g(id::TURB_AMPLITUDE_ENABLED));
         self.turb_contrast_shadow = g(id::TURB_CONTRAST_SHADOW);
         self.turb_contrast_mid = g(id::TURB_CONTRAST_MID);
