@@ -100,8 +100,8 @@ export function encodeHelloRequest() {
   return encodeFrame(OP_HELLO, new Uint8Array(0));
 }
 
-export function encodeSpectrum(on) {
-  return encodeFrame(OP_SPECTRUM, new Uint8Array([on ? 1 : 0]));
+export function encodeSpectrum(on, hud = false) {
+  return encodeFrame(OP_SPECTRUM, new Uint8Array([on ? 1 : 0, hud ? 1 : 0]));
 }
 
 export function readHello(payload) {

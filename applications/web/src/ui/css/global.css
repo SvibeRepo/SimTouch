@@ -185,6 +185,32 @@ select.preset-select option:hover:not(:checked) {
   margin-right: 0 !important;
 }
 
+/* Board Spectrum and HUD Spectrum share one Mic Modulation row. */
+.spectrum-toggle-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 2px;
+}
+
+.spectrum-toggle-row > .controller {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  padding-right: 4px;
+}
+
+.spectrum-toggle-row > .controller .name {
+  width: auto !important;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.spectrum-toggle-row > .controller .widget {
+  flex: 0 0 auto;
+  width: auto !important;
+}
+
 /* Class and Mode share one row; equal name width keeps the dropdowns aligned. */
 .class-mode-row {
   display: flex;

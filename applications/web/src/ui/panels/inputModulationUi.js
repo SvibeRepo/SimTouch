@@ -117,10 +117,29 @@ export class InputModulationUi extends BaseUi {
       .add(this.boardSpectrumState, "show")
       .name("Board Spectrum")
       .onChange((value) => {
-        boardLink.sendSpectrum(value);
+        boardLink.sendSpectrum(value, this.hudSpectrumState.show);
       });
     this.boardSpectrumController.hide();
     this.micControllers.push(this.boardSpectrumController);
+
+    this.hudSpectrumState = { show: false };
+    this.hudSpectrumController = this.gui
+      .add(this.hudSpectrumState, "show")
+      .name("HUD Spectrum")
+      .onChange((value) => {
+        boardLink.sendSpectrum(this.boardSpectrumState.show, value);
+      });
+    this.hudSpectrumController.hide();
+    this.micControllers.push(this.hudSpectrumController);
+
+    this.spectrumToggleRow = document.createElement("div");
+    this.spectrumToggleRow.className = "spectrum-toggle-row";
+    this.spectrumToggleRow.appendChild(this.boardSpectrumController.domElement);
+    this.spectrumToggleRow.appendChild(this.hudSpectrumController.domElement);
+    this.spectrumToggleRow.style.display = "none";
+    const guiChildren = this.gui.domElement.querySelector(".children");
+    if (guiChildren)
+      guiChildren.appendChild(this.spectrumToggleRow);
 
     const addModulatorControl = {
       add: () => this.addInputModulator(),
@@ -889,10 +908,14 @@ export class InputModulationUi extends BaseUi {
     if (!this.boardSpectrumController) return;
     const micOn = linked && (boardLink.features & FEAT_MIC) !== 0;
     if (micOn) {
+      if (this.spectrumToggleRow) this.spectrumToggleRow.style.display = "";
       this.boardSpectrumController.show();
-      boardLink.sendSpectrum(this.boardSpectrumState.show);
+      this.hudSpectrumController?.show();
+      boardLink.sendSpectrum(this.boardSpectrumState.show, this.hudSpectrumState?.show);
     } else {
       this.boardSpectrumController.hide();
+      this.hudSpectrumController?.hide();
+      if (this.spectrumToggleRow) this.spectrumToggleRow.style.display = "none";
     }
   }
 

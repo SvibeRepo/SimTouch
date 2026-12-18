@@ -110,6 +110,7 @@ class BoardLink {
     this.splineEnsureAfterSnapshot = false;
     this.splineFailTries = 0;
     this.spectrumOn = false;
+    this.spectrumHudOn = false;
     this.authoredGravity = null;
     this.imuDriving = false;
     this.state = { port: "", status: "Idle", load: "", connect: () => this.onConnect() };
@@ -394,16 +395,17 @@ class BoardLink {
     this.pushMicSlots(mods || []);
   }
 
-  // Spectrum overlay on the panel. Lab Mic Modulation owns the toggle.
-  sendSpectrum(on) {
+  // Spectrum overlay on the panel. Lab Mic Modulation owns the toggles.
+  sendSpectrum(on, hud = this.spectrumHudOn) {
     this.spectrumOn = !!on;
+    this.spectrumHudOn = !!hud;
     this.pushSpectrum();
   }
 
   pushSpectrum() {
     if (!this.linked || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
     if ((this.features & FEAT_MIC) === 0) return;
-    const frame = encodeSpectrum(this.spectrumOn);
+    const frame = encodeSpectrum(this.spectrumOn, this.spectrumHudOn);
     if (frame) this.ws.send(frame);
   }
 
