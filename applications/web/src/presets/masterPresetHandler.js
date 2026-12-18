@@ -399,7 +399,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
       }
 
       try {
-        this.uiComponents.inputModUi.clearAllModulators();
+        this.uiComponents.inputModUi.clearAllModulators({ restore: false });
       } catch (error) {
         console.error("Error clearing input modulators:", error);
         success = false;
@@ -431,7 +431,9 @@ export class MasterPresetHandler extends PresetBaseHandler {
             if (key === "inputsUi") return;
             try {
               const component = this.uiComponents[key];
-              const componentSuccess = component.setData(data);
+              const componentSuccess = key === "inputModUi" || key === "pulseModUi"
+                ? component.setData(data, { restore: false })
+                : component.setData(data);
               if (!componentSuccess) {
                 console.warn(`Component ${key} returned false from setData()`);
                 success = false;
@@ -511,7 +513,9 @@ export class MasterPresetHandler extends PresetBaseHandler {
       const inputPresetData = preset.inputModUi;
       if (this.db) console.log("Applying input modulation preset");
       if (this.uiComponents.inputModUi && typeof this.uiComponents.inputModUi.setData === 'function') {
-        this.uiComponents.inputModUi.setData(inputPresetData);
+        // Panel values are already applied. Restoring a modulator's captured
+        // slider (Audio-Heart T-Scale) would overwrite the preset just loaded.
+        this.uiComponents.inputModUi.setData(inputPresetData, { restore: false });
       }
     }
 

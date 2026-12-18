@@ -671,32 +671,27 @@ export class InputModulationUi extends BaseUi {
   }
 
   // Update the clearAllModulators method
-  clearAllModulators() {
+  clearAllModulators(options = {}) {
     if (this.db) console.log("InputModulationUi: Clearing all modulators");
+    const restore = options.restore !== false;
 
     try {
-      // IMPORTANT FIX: Reset to original values FIRST
       if (this.modulatorManager && this.modulatorManager.modulators) {
         this.modulatorManager.modulators
           .filter((m) => m.type === "input" && m.inputSource === "mic")
           .forEach((m) => {
-            // Reset to original value before disabling
             try {
-              // Try to reset to original value
-              m.resetToOriginal();
-              if (this.db) console.log(`Resetting ${m.targetName || "unnamed"} to original value`);
+              if (typeof m.disable === "function") m.disable({ restore });
+              else m.enabled = false;
             } catch (e) {
-              // If resetToOriginal isn't available, just continue
-              console.warn(`Failed to reset ${m.targetName || "unnamed"}:`, e);
+              console.warn(`Failed to disable ${m.targetName || "unnamed"}:`, e);
+              m.enabled = false;
             }
-            // Then disable
-            m.enabled = false;
           });
       }
 
-      // Remove from manager
-      if (this.modulatorManager && this.modulatorManager.removeModulatorsByInput) {
-        this.modulatorManager.removeModulatorsByInput("mic");
+      if (this.modulatorManager && typeof this.modulatorManager.removeModulatorsByType === "function") {
+        this.modulatorManager.removeModulatorsByType("input", { restore });
       }
 
       // Remove UI folders
@@ -1096,7 +1091,7 @@ export class InputModulationUi extends BaseUi {
   }
 
   // Standard data application method - reuses existing logic
-  setData(data) {
+  setData(data, options = {}) {
     // Validate data
     if (!data) {
       console.error(
@@ -1128,8 +1123,9 @@ export class InputModulationUi extends BaseUi {
         `Loading ${data.modulators.length} input modulators from preset`
       );
 
-      // First clear existing modulators
-      this.clearAllModulators();
+      // First clear existing modulators. Preset replace passes restore: false
+      // so the previous slot cannot write its captured T-Scale onto the new look.
+      this.clearAllModulators(options);
 
       // MANUALLY CREATE MODULATORS INSTEAD OF USING loadModulatorsState
       let success = true;

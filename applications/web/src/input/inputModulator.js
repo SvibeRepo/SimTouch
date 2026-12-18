@@ -230,18 +230,21 @@ export class InputModulator {
 
       // Only update target if we have one
       if (this.targetController && this.targetName) {
-        // Map from 0-1 to min-max
-        const mappedValue = this.min + normalizedValue * (this.max - this.min);
-
-        // Apply to target (only if non-zero or we've never applied a value)
-        if (normalizedValue > 0 || this._lastAppliedValue === undefined) {
+        // Silence keeps the authored preset value. Audio maps min..max.
+        // Falling back to silence restores the value captured at attach.
+        if (normalizedValue > 0) {
+          const mappedValue = this.min + normalizedValue * (this.max - this.min);
           this.targetController.setValue(mappedValue);
           this._lastAppliedValue = mappedValue;
+          this._driving = true;
 
-          // Log significant changes
           if (normalizedValue > 0.2) {
             if (this.db) console.log(`Setting ${this.targetName} to ${mappedValue.toFixed(2)} (from ${normalizedValue.toFixed(2)})`);
           }
+        } else if (this._driving) {
+          this.resetToOriginal();
+          this._driving = false;
+          this._lastAppliedValue = undefined;
         }
       }
     } catch (e) {
@@ -252,9 +255,13 @@ export class InputModulator {
     }
   }
 
-  disable() {
+  disable(options = {}) {
     this.enabled = false;
     this.resetEnvelope();
-    this.resetToOriginal();
+    this._driving = false;
+    this._lastAppliedValue = undefined;
+    // Preset replace already wrote the new slider value. Restoring the value
+    // captured when this modulator attached would overwrite it.
+    if (options.restore !== false) this.resetToOriginal();
   }
 }

@@ -135,6 +135,53 @@ test("Sensitivity 5 lifts a quiet level before the 0-1 clamp", () => {
   assert.equal(step(mod, 0.2), 1);
 });
 
+function scaleTarget(scale) {
+  return {
+    getValue() { return scale.value; },
+    setValue(value) { scale.value = value; },
+    min: 0.1,
+    max: 10,
+  };
+}
+
+function attachScaleMod(scale) {
+  const manager = {
+    targets: { "T-Scale": scaleTarget(scale) },
+    resolveTargetName: (name) => name,
+  };
+  const mod = makeMod({
+    envelope: "Follow",
+    attack: 0,
+    release: 0,
+    sensitivity: 1,
+    threshold: 0,
+  });
+  mod.manager = manager;
+  mod.setTarget("T-Scale");
+  mod.min = 0.6;
+  mod.max = 1.06;
+  return mod;
+}
+
+test("silence leaves the authored T-Scale until audio moves it", () => {
+  const scale = { value: 0.609374463558197 };
+  const mod = attachScaleMod(scale);
+  mod.update();
+  assert.equal(scale.value, 0.609374463558197);
+});
+
+test("audio maps T-Scale, then silence restores the authored value", () => {
+  const authored = 0.609374463558197;
+  const scale = { value: authored };
+  const mod = attachScaleMod(scale);
+  mod.setInputValue(1);
+  mod.update();
+  assert.equal(scale.value, 1.06);
+  mod.setInputValue(0);
+  mod.update();
+  assert.equal(scale.value, authored);
+});
+
 test("Pulse Lock Fall Threshold re-arms before the output hits 0", () => {
   const mod = makeMod({
     envelope: "Pulse",
