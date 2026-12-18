@@ -353,7 +353,7 @@ export class InputModulationUi extends BaseUi {
     addTargetSelectionUI();
 
     localControllers.sensitivity = folder
-      .add(modulator, "sensitivity", 0, 1, 0.01)
+      .add(modulator, "sensitivity", 0, 5, 0.01)
       .name("Sensitivity")
       .onChange((value) => {
         const wasEnabled = modulator.enabled;
@@ -923,12 +923,19 @@ export class InputModulationUi extends BaseUi {
     container.appendChild(fallMarker);
 
     const label = document.createElement("div");
-    label.textContent = "0%";
     label.classList.add('modulator-vis-label');
+    const nameEl = document.createElement("span");
+    nameEl.classList.add('modulator-vis-name');
+    nameEl.textContent = "All:";
+    const pctEl = document.createElement("span");
+    pctEl.classList.add('modulator-vis-pct');
+    pctEl.textContent = "0%";
+    label.appendChild(nameEl);
+    label.appendChild(pctEl);
     container.appendChild(label);
 
     // Store UI references
-    modulator.ui = { container, bar, label, threshold: thresholdMarker, fall: fallMarker };
+    modulator.ui = { container, bar, label, name: nameEl, pct: pctEl, threshold: thresholdMarker, fall: fallMarker };
 
     // Add to folder DOM carefully
     try {
@@ -1015,7 +1022,13 @@ export class InputModulationUi extends BaseUi {
             bandName = `${centerFreq}±${width / 2}Hz`;
           }
 
-          modulator.ui.label.textContent = `${bandName}: ${Math.round(percent)}%`;
+          const rounded = Math.round(percent);
+          if (modulator.ui.name && modulator.ui.pct) {
+            modulator.ui.name.textContent = `${bandName}:`;
+            modulator.ui.pct.textContent = `${rounded}%`;
+          } else {
+            modulator.ui.label.textContent = `${bandName}: ${rounded}%`;
+          }
         }
       } catch (e) {
         // Silently ignore visualization errors

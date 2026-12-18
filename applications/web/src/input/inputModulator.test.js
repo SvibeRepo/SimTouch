@@ -98,6 +98,43 @@ test("Pulse Peak-hold Fall 0.52 Release 0.7 falls under 0.52 before pulsing", ()
   assert.equal(step(mod, 1), 1);
 });
 
+test("Pulse Lock Fall Threshold keeps a rise that happened while the output was still up", () => {
+  const mod = makeMod({
+    envelope: "Pulse",
+    hit: "Lock",
+    release: 0.5,
+    fallThreshold: 0.2,
+  });
+  assert.equal(step(mod, 1), 1);
+  assert.equal(step(mod, 0.2), 0.5);
+  // Rise while the output is still active: Fall holds it, and does not eat it.
+  assert.equal(step(mod, 1), 0.25);
+  // Output lands under Fall Threshold.
+  assert.equal(step(mod, 1), 0.125);
+  // Fallen: the held rise may pulse again.
+  assert.equal(step(mod, 1), 1);
+});
+
+test("Pulse Rise Fall Threshold lets a held rise fire after the output has fallen", () => {
+  const mod = makeMod({
+    envelope: "Pulse",
+    hit: "Rise",
+    release: 0.5,
+    fallThreshold: 0.2,
+  });
+  assert.equal(step(mod, 1), 1);
+  assert.equal(step(mod, 0.2), 0.5);
+  assert.equal(step(mod, 1), 0.25);
+  assert.equal(step(mod, 1), 0.125);
+  assert.equal(step(mod, 1), 1);
+});
+
+test("Sensitivity 5 lifts a quiet level before the 0-1 clamp", () => {
+  const mod = makeMod({ envelope: "Follow", attack: 0, sensitivity: 5 });
+  assert.equal(step(mod, 0.1), 0.5);
+  assert.equal(step(mod, 0.2), 1);
+});
+
 test("Pulse Lock Fall Threshold re-arms before the output hits 0", () => {
   const mod = makeMod({
     envelope: "Pulse",

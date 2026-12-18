@@ -14,6 +14,7 @@ export class InputModulator {
     this.hit = "Rise";
     this.fallThreshold = 0;
     this.armed = true;
+    this.pendingHit = false;
     this.min = 0;
     this.max = 1;
     this.targetName = null;
@@ -163,6 +164,13 @@ export class InputModulator {
     return value;
   }
 
+  pulseWouldHit(shaped, decayed, rose, ignoreLock) {
+    const hit = this.hit || "Rise";
+    if (hit === "Peak-hold") return shaped > decayed;
+    if (hit === "Lock" && !ignoreLock && this.locked) return false;
+    return rose && shaped > 0;
+  }
+
   processPulse(shaped) {
     const lastOutput = this.lastOutputValue || 0;
     const release = Number(this.release) || 0;
@@ -172,36 +180,28 @@ export class InputModulator {
     const fall = Number(this.fallThreshold) || 0;
     let out = decayed;
     let jumped = false;
-    let canHit = true;
 
+    // Fall only holds retrigger while the pulse is still up.
     if (fall > 0 && !this.armed) {
-      // Land under Fall Threshold this frame. The next hit waits until then.
-      canHit = false;
+      if (this.pulseWouldHit(shaped, decayed, rose, true)) this.pendingHit = true;
       if (decayed < fall) {
         this.armed = true;
         if (hit === "Lock") this.locked = false;
       }
+      this.lastShaped = shaped;
+      return decayed;
     }
 
-    if (canHit) {
-      if (hit === "Peak-hold") {
-        if (shaped > decayed) {
-          out = shaped;
-          jumped = true;
-        }
-      } else if (hit === "Lock") {
-        if (this.locked && fall <= 0 && decayed === 0) {
-          this.locked = false;
-        }
-        if (!this.locked && rose && shaped > 0) {
-          out = shaped;
-          jumped = true;
-          this.locked = true;
-        }
-      } else if (rose && shaped > 0) {
-        out = shaped;
-        jumped = true;
-      }
+    if (hit === "Lock" && this.locked && fall <= 0 && decayed === 0) {
+      this.locked = false;
+    }
+
+    const takeHit = this.pendingHit || this.pulseWouldHit(shaped, decayed, rose, false);
+    this.pendingHit = false;
+    if (takeHit && shaped > 0) {
+      out = shaped;
+      jumped = true;
+      if (hit === "Lock") this.locked = true;
     }
 
     if (!jumped) out = decayed;
@@ -215,6 +215,7 @@ export class InputModulator {
     this.lastShaped = 0;
     this.locked = false;
     this.armed = true;
+    this.pendingHit = false;
   }
 
 

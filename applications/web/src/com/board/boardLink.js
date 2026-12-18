@@ -426,7 +426,7 @@ class BoardLink {
     return index === undefined ? 0 : index;
   }
 
-  // Lab IM-Sensitivity (0.1–10) times the modulator's own 0–1 slider.
+  // Lab IM-Sensitivity (0.1–10) times the modulator's own 0–5 slider.
   // The board slot stores that product; capture gain (kMicInputGain) is applied
   // once upstream so spectrum bars and micApply share the same gained bands.
   micSlotSensitivity(mod) {
@@ -435,7 +435,7 @@ class BoardLink {
     const local = Number(mod?.sensitivity) || 0;
     const product = local * masterGain;
     if (product < 0) return 0;
-    if (product > 10) return 10;
+    if (product > 50) return 50;
     return product;
   }
 

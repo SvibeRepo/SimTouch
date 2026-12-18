@@ -186,16 +186,25 @@
 
 .modulator-vis-label {
   position: absolute;
-  width: 100%;
-  left: 0; /* Explicitly set left */
+  left: auto;
+  right: 4px;
   top: 0; /* Explicitly set top */
-  text-align: center;
+  display: flex;
+  gap: 0.35em;
+  text-align: left;
+  white-space: nowrap;
   color: white;
   font-size: 10px;
   line-height: 15px; /* Match container height */
   user-select: none; /* Prevent text selection */
   pointer-events: none; /* Allow clicks to pass through */
   z-index: 1; /* Ensure label is above the bar but below threshold */
+}
+
+.modulator-vis-pct {
+  min-width: 5ch;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Match lil-gui controller padding so Enable/Sync and curve thumbs share the same edges. */
