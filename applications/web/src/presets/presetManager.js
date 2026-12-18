@@ -15,6 +15,7 @@ import {
   removeFromBoardPlayOrder,
   setBoardPlayOrder,
 } from "./masterPlayOrder.js";
+import { matchBoardFolder } from "./boardPresetMap.js";
 
 export class PresetManager {
   static TYPES = {
@@ -425,18 +426,20 @@ export class PresetManager {
   }
 
   /**
-   * Hello path: select board only if present. Returns true when applied.
+   * Hello path: select the handshake folder if it exists in the store
+   * (exact name, then case-insensitive). Returns true when applied.
    * Logs when mapped but missing.
    */
   setMasterBoardFromHello(board) {
     const handler = this.getHandler(PresetManager.TYPES.MASTER);
     if (!handler?.setActiveBoardIfPresent) return false;
     if (!board) return false;
-    if (!handler.getBoards().includes(board)) {
+    const folder = matchBoardFolder(board, handler.getBoards());
+    if (!folder) {
       console.warn(`[presets] hello board "${board}" not in store; keeping ${handler.getActiveBoard()}`);
       return false;
     }
-    const changed = handler.setActiveBoardIfPresent(board);
+    const changed = handler.setActiveBoardIfPresent(folder);
     if (changed) {
       this.emit("masterBoardChanged", handler.getActiveBoard());
       this.loadSelectedMasterPreset();
