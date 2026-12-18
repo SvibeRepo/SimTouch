@@ -6,7 +6,7 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.88,
+        "Sensitivity": 0.8799999952316284,
         "FadInSpd": 0.01,
         "FadOutSpd": 0.5,
         "Time Step": 0.016666666666666666,
@@ -95,8 +95,8 @@
         "T-Swurl Size": 0.05,
         "T-Scale": 2.9800000190734863,
         "T-Speed": 0.849,
-        "T-Size B": 0.002,
-        "T-Size W": 0.019,
+        "T-Size B": 0.0020000000949949026,
+        "T-Size W": 0.01899999938905239,
         "T-Size Smooth": 1,
         "T-Rot": 0,
         "T-RotSpd": 0,
@@ -314,6 +314,16 @@
           0,
           0
         ]
+      }
+    },
+    "inputsUi": {
+      "controllers": {
+        "J-X": 0,
+        "J-Y": 0,
+        "J-G-Strength": 0.1,
+        "J-T-BiasStrength": 0.3,
+        "Enable External": true,
+        "Enable IMU": false
       }
     }
   }

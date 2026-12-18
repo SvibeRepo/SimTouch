@@ -4,6 +4,7 @@ import { debugManager } from '../../util/debugManager.js';
 import { eventBus } from '../../util/eventManager.js';
 import { FEAT_MIC } from '../../com/board/boardCodec.js';
 import { boardLink } from '../../com/board/boardLink.js';
+import { destroyInputModulatorFolder } from './inputModulatorFolderDom.js';
 export class InputModulationUi extends BaseUi {
   constructor(main, container) {
     super(main, container);
@@ -360,6 +361,8 @@ export class InputModulationUi extends BaseUi {
       const folderChildren = folder.domElement.querySelector(".children");
       const targetControllerElement = localControllers.targetName.domElement;
       if (folderChildren && targetControllerElement) {
+        // Move Target out of lil-gui .children so Sel Trg can sit on the same row.
+        // destroyInputModulatorFolder puts it back before folder.destroy().
         folderChildren.insertBefore(targetSelRow, targetControllerElement);
         targetSelRow.appendChild(targetControllerElement);
         targetSelRow.appendChild(targetSelectionButton);
@@ -490,14 +493,18 @@ export class InputModulationUi extends BaseUi {
                 );
             }
 
-            folder.destroy();
-
-            // Remove from tracking array
-            const folderIndex = this.modulatorFolders.indexOf(folder);
-            if (folderIndex > -1) {
-              this.modulatorFolders.splice(folderIndex, 1);
+            try {
+              destroyInputModulatorFolder(folder);
+            } catch (e) {
+              console.warn("Failed to destroy input modulator folder:", e);
+            } finally {
+              // Save reads modulatorFolders. A destroy throw must not leave the folder tracked.
+              const folderIndex = this.modulatorFolders.indexOf(folder);
+              if (folderIndex > -1) {
+                this.modulatorFolders.splice(folderIndex, 1);
+              }
+              this.syncMicToModulators();
             }
-            this.syncMicToModulators();
 
             if (this.db) console.log(`Removed input modulator folder`);
           },
@@ -698,7 +705,7 @@ export class InputModulationUi extends BaseUi {
       this.modulatorFolders.forEach((folder) => {
         if (folder) {
           try {
-            folder.destroy();
+            destroyInputModulatorFolder(folder);
           } catch (e) {
             console.warn("Failed to destroy folder:", e);
           }

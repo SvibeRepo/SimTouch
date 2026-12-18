@@ -30,7 +30,7 @@
     "gravityUi": {
       "controllers": {
         "G-X": 0,
-        "G-Y": -0.6000000238418579,
+        "G-Y": 0,
         "G-Mode": "none"
       }
     },
@@ -51,7 +51,7 @@
         "B-Mode": "BOUNCE",
         "B-Scale": 1,
         "B-Repulse": 0,
-        "B-Friction": 0,
+        "B-Friction": 1,
         "B-Bounce": 1
       }
     },
@@ -74,7 +74,10 @@
         "T-Pos Sens": 7.79,
         "T-Field B/W": 1,
         "T-Field Sens": 3.369999885559082,
-        "T-Scale": 1,
+        "T-Swurl B/W": 0,
+        "T-Swurl": 0,
+        "T-Swurl Size": 0.2,
+        "T-Scale": 0.6000000238418579,
         "T-Speed": 0,
         "T-Size B": 0.004000000189989805,
         "T-Size W": 0.024000000208616257,
@@ -148,6 +151,10 @@
         "C-ContactDamp": false,
         "C-CorrCap": false,
         "C-GSink": false,
+        "T-AfSwurl": false,
+        "T-Swurl B/W": false,
+        "T-Swurl": false,
+        "T-Swurl Size": false,
         "T-SplineLook": false,
         "Theme": false,
         "inv.": false,
@@ -195,7 +202,6 @@
         "T-AfPosition": false,
         "T-AfPopulate": false,
         "T-AfScaleF": false,
-        "T-AfSwurl": false,
         "T-AfScale": false,
         "T-Pos B/W": false,
         "T-Pos Sens": false,
@@ -292,6 +298,16 @@
           0,
           0
         ]
+      }
+    },
+    "inputsUi": {
+      "controllers": {
+        "J-X": 0,
+        "J-Y": 0,
+        "J-G-Strength": 0.1,
+        "J-T-BiasStrength": 0.3,
+        "Enable External": true,
+        "Enable IMU": true
       }
     }
   }

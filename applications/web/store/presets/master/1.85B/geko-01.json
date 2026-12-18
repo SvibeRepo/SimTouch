@@ -16,7 +16,7 @@
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 555,
+        "P-Count": 460,
         "P-Size": 0.012000000104308128,
         "P-VeloMax": 0.20999999344348907,
         "P-VeloDamp": 0,
@@ -83,22 +83,25 @@
       "controllers": {
         "T-AfPosition": false,
         "T-AfPopulate": true,
-        "T-AfScaleF": true,
+        "T-AfScaleF": false,
         "T-AfSwurl": false,
         "T-AfScale": true,
         "T-Pos B/W": 1,
-        "T-Pos Sens": 1.2000000476837158,
+        "T-Pos Sens": 0.7300000190734863,
         "T-Field B/W": 0,
         "T-Field Sens": 3.450000047683716,
-        "T-Scale": 1,
+        "T-Swurl B/W": -1,
+        "T-Swurl": 1.9700000286102295,
+        "T-Swurl Size": 0.23000000417232513,
+        "T-Scale": 0.9800000190734863,
         "T-Speed": 0,
-        "T-Size B": 0.003000000026077032,
-        "T-Size W": 0.014000000432133675,
+        "T-Size B": 0.006000000052154064,
+        "T-Size W": 0.023000000044703484,
         "T-Size Smooth": 0.9300000071525574,
         "T-Rot": 0,
         "T-RotSpd": 0,
         "T-Decay B/W": 1,
-        "T-Decay": 1,
+        "T-Decay": 0,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -114,7 +117,7 @@
         "T-OffsetY": 0,
         "T-BiasX Spd": 0,
         "T-BiasY Spd": 0,
-        "T-Bias Amt": 0.30000001192092896,
+        "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
         "T-SplineFile": "gecko.svg"
@@ -164,6 +167,10 @@
         "C-ContactDamp": false,
         "C-CorrCap": false,
         "C-GSink": false,
+        "T-AfSwurl": false,
+        "T-Swurl B/W": false,
+        "T-Swurl": false,
+        "T-Swurl Size": false,
         "T-SplineLook": false,
         "Theme": false,
         "inv.": false,
@@ -211,7 +218,6 @@
         "T-AfPosition": false,
         "T-AfPopulate": false,
         "T-AfScaleF": false,
-        "T-AfSwurl": false,
         "T-AfScale": false,
         "T-Pos B/W": false,
         "T-Pos Sens": false,
@@ -308,6 +314,16 @@
           0,
           0
         ]
+      }
+    },
+    "inputsUi": {
+      "controllers": {
+        "J-X": 0,
+        "J-Y": 0,
+        "J-G-Strength": 0.1,
+        "J-T-BiasStrength": 0.3,
+        "Enable External": true,
+        "Enable IMU": false
       }
     }
   }

@@ -76,35 +76,8 @@
     },
     "inputModUi": {
       "enabled": false,
-      "sensitivity": 10,
-      "modulators": [
-        {
-          "type": "input",
-          "inputSource": "mic",
-          "enabled": false,
-          "frequencyBand": "LowMid",
-          "sensitivity": 1,
-          "smoothing": 0.7,
-          "envelope": "Pulse",
-          "hit": "Peak-hold",
-          "min": 0.44,
-          "max": 1.67,
-          "targetName": "T-Scale"
-        },
-        {
-          "type": "input",
-          "inputSource": "mic",
-          "enabled": false,
-          "frequencyBand": "LowMid",
-          "sensitivity": 1,
-          "smoothing": 0.7,
-          "envelope": "Follow",
-          "hit": "Rise",
-          "min": 0.6,
-          "max": 1.06,
-          "targetName": "T-Scale"
-        }
-      ]
+      "sensitivity": 5,
+      "modulators": []
     },
     "turbulenceUi": {
       "controllers": {
@@ -120,7 +93,7 @@
         "T-Swurl B/W": -1,
         "T-Swurl": 0,
         "T-Swurl Size": 0.05,
-        "T-Scale": 0.6085954883520807,
+        "T-Scale": 0.6085954904556274,
         "T-Speed": 0,
         "T-Size B": 0.0020000000949949026,
         "T-Size W": 0.013000000268220901,
@@ -144,7 +117,7 @@
         "T-OffsetY": 0,
         "T-BiasX Spd": 0,
         "T-BiasY Spd": 0,
-        "T-Bias Amt": 0.30000001192092896,
+        "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
         "T-SplineFile": "heart_02.svg"
@@ -309,8 +282,8 @@
     },
     "gridUi": {
       "screen": {
-        "width": 240,
-        "height": 240,
+        "width": 360,
+        "height": 360,
         "shape": "circular"
       },
       "gridSpecs": {
@@ -341,6 +314,16 @@
           0,
           0
         ]
+      }
+    },
+    "inputsUi": {
+      "controllers": {
+        "J-X": 0,
+        "J-Y": 0,
+        "J-G-Strength": 0.1,
+        "J-T-BiasStrength": 0.3,
+        "Enable External": true,
+        "Enable IMU": false
       }
     }
   }
