@@ -10,6 +10,10 @@ export class InputModulator {
     this.attack = 0.3;
     this.release = 0.7;
     this.threshold = 0;
+    this.envelope = "Follow";
+    this.hit = "Rise";
+    this.fallThreshold = 0;
+    this.armed = true;
     this.min = 0;
     this.max = 1;
     this.targetName = null;
@@ -18,6 +22,8 @@ export class InputModulator {
     this.originalValue = 0;
     this.currentInputValue = 0;
     this.lastOutputValue = 0;
+    this.lastShaped = 0;
+    this.locked = false;
 
     // Replace min/max with center frequency and width
     this.customFreq = 1000; // Center frequency (Hz)
@@ -138,6 +144,11 @@ export class InputModulator {
       }
     }
 
+    const shaped = value;
+    if (this.envelope === "Pulse") {
+      return this.processPulse(shaped);
+    }
+
     // Apply attack/release depending on signal direction
     if (this.lastOutputValue !== undefined) {
       if (value > this.lastOutputValue) {
@@ -148,7 +159,62 @@ export class InputModulator {
         value = this.lastOutputValue * this.release + value * (1 - this.release);
       }
     }
+    this.lastShaped = shaped;
     return value;
+  }
+
+  processPulse(shaped) {
+    const lastOutput = this.lastOutputValue || 0;
+    const release = Number(this.release) || 0;
+    const decayed = lastOutput * release < 0.001 ? 0 : lastOutput * release;
+    const rose = shaped > this.lastShaped;
+    const hit = this.hit || "Rise";
+    const fall = Number(this.fallThreshold) || 0;
+    let out = decayed;
+    let jumped = false;
+    let canHit = true;
+
+    if (fall > 0 && !this.armed) {
+      // Land under Fall Threshold this frame. The next hit waits until then.
+      canHit = false;
+      if (decayed < fall) {
+        this.armed = true;
+        if (hit === "Lock") this.locked = false;
+      }
+    }
+
+    if (canHit) {
+      if (hit === "Peak-hold") {
+        if (shaped > decayed) {
+          out = shaped;
+          jumped = true;
+        }
+      } else if (hit === "Lock") {
+        if (this.locked && fall <= 0 && decayed === 0) {
+          this.locked = false;
+        }
+        if (!this.locked && rose && shaped > 0) {
+          out = shaped;
+          jumped = true;
+          this.locked = true;
+        }
+      } else if (rose && shaped > 0) {
+        out = shaped;
+        jumped = true;
+      }
+    }
+
+    if (!jumped) out = decayed;
+    if (jumped && fall > 0) this.armed = false;
+    this.lastShaped = shaped;
+    return out;
+  }
+
+  resetEnvelope() {
+    this.lastOutputValue = 0;
+    this.lastShaped = 0;
+    this.locked = false;
+    this.armed = true;
   }
 
 
@@ -187,6 +253,7 @@ export class InputModulator {
 
   disable() {
     this.enabled = false;
+    this.resetEnvelope();
     this.resetToOriginal();
   }
 }

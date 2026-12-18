@@ -325,35 +325,26 @@ export class InputModulationUi extends BaseUi {
         this.syncMicToModulators();
       });
 
-    localControllers.targetName.domElement.classList.add("full-width");
-    localControllers.targetName.domElement.style.paddingBottom = "5px";
-
     // Add target selection function to the modulator folder
     const addTargetSelectionUI = () => {
-      // Create controller wrapper
-      const controllerWrapper = document.createElement('div');
-      controllerWrapper.className = 'controller';
+      const targetSelectionButton = document.createElement("button");
+      targetSelectionButton.textContent = "Sel Trg";
+      targetSelectionButton.className = "target-selection-button";
 
-      // Create button
-      const targetSelectionButton = document.createElement('button');
-      targetSelectionButton.textContent = 'Select Target';
-      targetSelectionButton.className = 'target-selection-button';
-
-      targetSelectionButton.addEventListener('click', () => {
+      targetSelectionButton.addEventListener("click", () => {
         this.toggleTargetSelectionMode(modulator);
       });
 
-      // Add button to controller wrapper
-      controllerWrapper.appendChild(targetSelectionButton);
-
-      // Add elements to folder
-      const folderChildren = folder.domElement.querySelector('.children');
+      const targetSelRow = document.createElement("div");
+      targetSelRow.className = "target-sel-row";
+      const folderChildren = folder.domElement.querySelector(".children");
       const targetControllerElement = localControllers.targetName.domElement;
       if (folderChildren && targetControllerElement) {
-        folderChildren.insertBefore(controllerWrapper, targetControllerElement);
+        folderChildren.insertBefore(targetSelRow, targetControllerElement);
+        targetSelRow.appendChild(targetControllerElement);
+        targetSelRow.appendChild(targetSelectionButton);
       }
 
-      // Store references on modulator
       modulator._uiElements = modulator._uiElements || {};
       modulator._uiElements.targetSelectionButton = targetSelectionButton;
     };
@@ -371,6 +362,7 @@ export class InputModulationUi extends BaseUi {
         // Only reset if going from enabled to disabled
         if (wasEnabled && value === 0) {
           if (this.db) console.log(`Sensitivity is 0, resetting ${modulator.targetName}`);
+          modulator.resetEnvelope();
           modulator.resetToOriginal();
         }
         this.syncMicToModulators();
@@ -384,6 +376,23 @@ export class InputModulationUi extends BaseUi {
         this.syncMicToModulators();
       });
 
+    localControllers.envelope = folder
+      .add(modulator, "envelope", ["Follow", "Pulse"])
+      .name("Envelope")
+      .onChange(() => {
+        this._updateEnvelopeControlsVisibility(modulator);
+        this.updateAllBandVisualizations();
+        this.syncMicToModulators();
+      });
+
+    localControllers.hit = folder
+      .add(modulator, "hit", ["Rise", "Peak-hold", "Lock"])
+      .name("Hit")
+      .onChange(() => {
+        this.updateAllBandVisualizations();
+        this.syncMicToModulators();
+      });
+
     localControllers.attack = folder
       .add(modulator, "attack", 0, 0.99, 0.01)
       .name("Attack")
@@ -392,9 +401,29 @@ export class InputModulationUi extends BaseUi {
         this.syncMicToModulators();
       });
 
+    const envelopeHitRow = document.createElement("div");
+    envelopeHitRow.className = "envelope-hit-row";
+    envelopeHitRow.appendChild(localControllers.envelope.domElement);
+    envelopeHitRow.appendChild(localControllers.hit.domElement);
+    const envelopeFolderChildren = folder.domElement.querySelector(".children");
+    if (envelopeFolderChildren) {
+      envelopeFolderChildren.insertBefore(
+        envelopeHitRow,
+        localControllers.attack.domElement
+      );
+    }
+
     localControllers.release = folder
       .add(modulator, "release", 0, 0.99, 0.01)
       .name("Release")
+      .onChange(() => {
+        this.updateAllBandVisualizations();
+        this.syncMicToModulators();
+      });
+
+    localControllers.fallThreshold = folder
+      .add(modulator, "fallThreshold", 0, 0.99, 0.01)
+      .name("Fall Threshold")
       .onChange(() => {
         this.updateAllBandVisualizations();
         this.syncMicToModulators();
@@ -459,6 +488,7 @@ export class InputModulationUi extends BaseUi {
 
     // Assign the created controllers to the modulator instance
     modulator.controllers = localControllers;
+    this._updateEnvelopeControlsVisibility(modulator);
 
     // Store a reference to the folder in the modulator for easier access
     modulator.folder = folder;
@@ -485,6 +515,21 @@ export class InputModulationUi extends BaseUi {
     }
     if (modulator.controllers.customWidth) {
       modulator.controllers.customWidth.show(showCustom);
+    }
+  }
+
+  _updateEnvelopeControlsVisibility(modulator) {
+    if (!modulator || !modulator.controllers) return;
+
+    const pulse = modulator.envelope === "Pulse";
+    if (modulator.controllers.hit) {
+      modulator.controllers.hit.show(pulse);
+    }
+    if (modulator.controllers.attack) {
+      modulator.controllers.attack.show(!pulse);
+    }
+    if (modulator.controllers.fallThreshold) {
+      modulator.controllers.fallThreshold.show(pulse);
     }
   }
 
@@ -522,6 +567,9 @@ export class InputModulationUi extends BaseUi {
               attack: 0.3,     // Add attack property
               release: 0.7,    // Add release property
               threshold: 0,
+              envelope: "Follow",
+              hit: "Rise",
+              fallThreshold: 0,
               min: 0,
               max: 1,
               targetName: "None",
@@ -568,6 +616,9 @@ export class InputModulationUi extends BaseUi {
             frequencyBand: mod.frequencyBand || "None",
             sensitivity: mod.sensitivity || 1,
             smoothing: mod.smoothing || 0.7,
+            envelope: mod.envelope || "Follow",
+            hit: mod.hit || "Rise",
+            fallThreshold: mod.fallThreshold ?? 0,
             min: mod.min || 0,
             max: mod.max || 1,
             targetName: mod.targetName || "None",
@@ -866,13 +917,18 @@ export class InputModulationUi extends BaseUi {
     thresholdMarker.classList.add('modulator-vis-threshold');
     container.appendChild(thresholdMarker);
 
+    const fallMarker = document.createElement("div");
+    fallMarker.style.display = "none";
+    fallMarker.classList.add('modulator-vis-fall');
+    container.appendChild(fallMarker);
+
     const label = document.createElement("div");
     label.textContent = "0%";
     label.classList.add('modulator-vis-label');
     container.appendChild(label);
 
     // Store UI references
-    modulator.ui = { container, bar, label, threshold: thresholdMarker };
+    modulator.ui = { container, bar, label, threshold: thresholdMarker, fall: fallMarker };
 
     // Add to folder DOM carefully
     try {
@@ -935,6 +991,16 @@ export class InputModulationUi extends BaseUi {
           } else {
             // Hide threshold marker when not used
             modulator.ui.threshold.style.display = "none";
+          }
+        }
+
+        if (modulator.ui.fall) {
+          const fall = Number(modulator.fallThreshold) || 0;
+          if (modulator.envelope === "Pulse" && fall > 0) {
+            modulator.ui.fall.style.display = "block";
+            modulator.ui.fall.style.left = `${fall * 100}%`;
+          } else {
+            modulator.ui.fall.style.display = "none";
           }
         }
 
@@ -1102,6 +1168,11 @@ export class InputModulationUi extends BaseUi {
           modulator.attack = modData.attack !== undefined ? modData.attack : 0.3;
           modulator.release = modData.release !== undefined ? modData.release : 0.7;
         }
+
+        modulator.envelope = modData.envelope || "Follow";
+        modulator.hit = modData.hit || "Rise";
+        modulator.fallThreshold = modData.fallThreshold ?? 0;
+        this._updateEnvelopeControlsVisibility(modulator);
 
         // Set min/max if available
         if (modData.min !== undefined && modData.max !== undefined) {
@@ -1300,7 +1371,7 @@ export class InputModulationUi extends BaseUi {
 
     if (button) {
       button.style.backgroundColor = isActive ? '#ff4444' : ''; // Use hex color for consistency
-      button.textContent = isActive ? 'Cancel Selection' : 'Select Target';
+      button.textContent = isActive ? "Cancel" : "Sel Trg";
     }
   }
 

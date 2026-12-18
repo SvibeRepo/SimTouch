@@ -216,6 +216,79 @@
   margin-bottom: 16px !important;
 }
 
+/* Feature colors follow the spectrum analyser dark theme:
+   primary #00ffcc, secondary #ff3366, tertiary #ffcc00. */
+.lil-gui .controller.turb-feat-pos {
+  --number-color: #00ffcc;
+  --turb-feat-fill: rgba(0, 255, 204, 0.45);
+}
+
+.lil-gui .controller.turb-feat-field {
+  --number-color: #ff3366;
+  --turb-feat-fill: rgba(255, 51, 102, 0.45);
+}
+
+.lil-gui .controller.turb-feat-swurl {
+  --number-color: #7dff66;
+  --turb-feat-fill: rgba(125, 255, 102, 0.45);
+}
+
+.lil-gui .controller.turb-feat-size {
+  --number-color: #ffcc00;
+  --turb-feat-fill: rgba(255, 204, 0, 0.45);
+}
+
+.lil-gui .controller.turb-feat-pos .fill,
+.lil-gui .controller.turb-feat-field .fill,
+.lil-gui .controller.turb-feat-swurl .fill,
+.lil-gui .controller.turb-feat-size .fill {
+  background-color: var(--turb-feat-fill);
+}
+
+.turbulence-toggle-buttons .toggle-button.turb-feat-pos.active,
+.turbulence-toggle-buttons .toggle-button.turb-feat-pos.active:hover {
+  background-color: #00ffcc;
+  color: #000;
+  border-color: #00ffcc;
+}
+
+.turbulence-toggle-buttons .toggle-button.turb-feat-field.active,
+.turbulence-toggle-buttons .toggle-button.turb-feat-field.active:hover {
+  background-color: #ff3366;
+  color: #000;
+  border-color: #ff3366;
+}
+
+.turbulence-toggle-buttons .toggle-button.turb-feat-swurl.active,
+.turbulence-toggle-buttons .toggle-button.turb-feat-swurl.active:hover {
+  background-color: #7dff66;
+  color: #000;
+  border-color: #7dff66;
+}
+
+.turbulence-toggle-buttons .toggle-button.turb-feat-size.active,
+.turbulence-toggle-buttons .toggle-button.turb-feat-size.active:hover {
+  background-color: #ffcc00;
+  color: #000;
+  border-color: #ffcc00;
+}
+
+.turbulence-toggle-buttons .toggle-button.turb-feat-pos.active:hover {
+  background-color: #4dffd9;
+}
+
+.turbulence-toggle-buttons .toggle-button.turb-feat-field.active:hover {
+  background-color: #ff6688;
+}
+
+.turbulence-toggle-buttons .toggle-button.turb-feat-swurl.active:hover {
+  background-color: #9dff8a;
+}
+
+.turbulence-toggle-buttons .toggle-button.turb-feat-size.active:hover {
+  background-color: #ffd633;
+}
+
 /* Added styles for time influence toggle buttons */
 .time-influence-toggle-buttons {
   display: flex;

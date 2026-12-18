@@ -119,10 +119,14 @@
   background: #4a4a4a;
 }
 
-/* Make the controller wrapper for target selection button full width */
+/* Pulse still uses a full-width Select Target row. Mic inlines Sel Trg. */
 .controller .target-selection-button {
   width: 100%;
   /* margin: 0 8px; */
+}
+
+.target-sel-row > .target-selection-button {
+  width: auto;
 }
 
 .bpm-button {
@@ -168,6 +172,16 @@
   z-index: 2;
   display: none; /* Initial dynamic value */
   top: 0; /* Explicitly set top */
+}
+
+.modulator-vis-fall {
+  position: absolute;
+  width: 2px;
+  height: 100%;
+  background-color: rgba(186, 85, 255, 0.9);
+  z-index: 2;
+  display: none;
+  top: 0;
 }
 
 .modulator-vis-label {

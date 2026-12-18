@@ -464,6 +464,21 @@ class BoardLink {
         entries.push({ index: centerIndex, value: Number(mod.customFreq) || 1000 });
       if (on && maskHas(this.mask, widthIndex))
         entries.push({ index: widthIndex, value: Number(mod.customWidth) || 100 });
+      const envelopes = { follow: 0, pulse: 1 };
+      const hits = { rise: 0, "peak-hold": 1, lock: 2 };
+      const envelopeIndex = 215 + slot * 2;
+      const hitIndex = envelopeIndex + 1;
+      if (on && maskHas(this.mask, envelopeIndex)) {
+        const key = String(mod.envelope || "Follow").toLowerCase();
+        entries.push({ index: envelopeIndex, value: envelopes[key] ?? 0 });
+      }
+      if (on && maskHas(this.mask, hitIndex)) {
+        const key = String(mod.hit || "Rise").toLowerCase();
+        entries.push({ index: hitIndex, value: hits[key] ?? 0 });
+      }
+      const fallIndex = 236 + slot;
+      if (on && maskHas(this.mask, fallIndex))
+        entries.push({ index: fallIndex, value: Number(mod.fallThreshold) || 0 });
     }
     const frame = entries.length ? encodeEntries(0x01, entries) : null;
     if (frame) this.ws.send(frame);

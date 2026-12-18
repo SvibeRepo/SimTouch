@@ -220,6 +220,103 @@ select.preset-select option:hover:not(:checked) {
   text-overflow: ellipsis;
 }
 
+/* Envelope and Hit share one mic-modulator row. Envelope takes the row when Hit is hidden. */
+.envelope-hit-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 2px;
+}
+
+.envelope-hit-row > .controller {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+  padding-right: 4px;
+}
+
+.envelope-hit-row > .controller .name {
+  flex-shrink: 0;
+}
+
+.envelope-hit-row > .controller:first-child .name {
+  width: 58px !important;
+  min-width: 58px;
+}
+
+.envelope-hit-row > .controller:last-child .name {
+  width: 22px !important;
+  min-width: 22px;
+}
+
+.envelope-hit-row > .controller .widget {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto !important;
+  display: flex !important;
+}
+
+.envelope-hit-row select,
+.envelope-hit-row .controller.option .display {
+  width: 100% !important;
+  min-width: 0;
+  margin-right: 0 !important;
+  text-overflow: ellipsis;
+}
+
+/* Mic Target dropdown and Sel Trg share one row. */
+.target-sel-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 4px;
+  box-sizing: border-box;
+  padding: 0 var(--padding);
+  min-height: 20px;
+}
+
+.target-sel-row > .controller {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  height: 20px;
+  padding: 0;
+}
+
+.target-sel-row > .controller .name {
+  width: 42px !important;
+  min-width: 42px;
+  flex-shrink: 0;
+}
+
+.target-sel-row > .controller .widget {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto !important;
+  display: flex !important;
+}
+
+.target-sel-row select,
+.target-sel-row .controller.option .display {
+  width: 100% !important;
+  min-width: 0;
+  margin-right: 0 !important;
+  text-overflow: ellipsis;
+}
+
+.target-sel-row > .target-selection-button {
+  flex: 0 0 auto;
+  align-self: center;
+  width: auto;
+  min-width: 52px;
+  height: 20px;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 10px;
+  line-height: 18px;
+  box-sizing: border-box;
+}
+
 .flex-container {
   display: flex;
   flex-wrap: wrap;

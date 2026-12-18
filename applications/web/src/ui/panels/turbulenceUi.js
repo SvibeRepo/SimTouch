@@ -138,7 +138,7 @@ export class TurbulenceUi extends BaseUi {
     // Create position button - Emit event onClick
     const posButton = document.createElement("button");
     posButton.textContent = "Position";
-    posButton.className = "toggle-button";
+    posButton.className = "toggle-button turb-feat-pos";
     if (turbulenceParams.affectPosition) posButton.classList.add("active");
     posButton.addEventListener("click", () => {
       const newValue = !turbulenceParams.affectPosition;
@@ -159,7 +159,7 @@ export class TurbulenceUi extends BaseUi {
 
     const populateButton = document.createElement("button");
     populateButton.textContent = "Populate";
-    populateButton.className = "toggle-button";
+    populateButton.className = "toggle-button turb-feat-pos";
     if (turbulenceParams.affectPopulate) populateButton.classList.add("active");
     populateButton.addEventListener("click", () => {
       const newValue = !turbulenceParams.affectPopulate;
@@ -179,7 +179,7 @@ export class TurbulenceUi extends BaseUi {
     // Create field button - Emit event onClick
     const fieldButton = document.createElement("button");
     fieldButton.textContent = "Field";
-    fieldButton.className = "toggle-button";
+    fieldButton.className = "toggle-button turb-feat-field";
     if (turbulenceParams.scaleField) fieldButton.classList.add("active");
     fieldButton.addEventListener("click", () => {
       const newValue = !turbulenceParams.scaleField;
@@ -193,7 +193,7 @@ export class TurbulenceUi extends BaseUi {
 
     const swurlButton = document.createElement("button");
     swurlButton.textContent = "Swurl";
-    swurlButton.className = "toggle-button";
+    swurlButton.className = "toggle-button turb-feat-swurl";
     if (turbulenceParams.affectSwurl) swurlButton.classList.add("active");
     swurlButton.addEventListener("click", () => {
       const newValue = !turbulenceParams.affectSwurl;
@@ -206,7 +206,7 @@ export class TurbulenceUi extends BaseUi {
     // Create scale button - Emit event onClick
     const scaleButton = document.createElement("button");
     scaleButton.textContent = "Size";
-    scaleButton.className = "toggle-button";
+    scaleButton.className = "toggle-button turb-feat-size";
     if (turbulenceParams.affectScale) scaleButton.classList.add("active");
     scaleButton.addEventListener("click", () => {
       const newValue = !turbulenceParams.affectScale;
@@ -286,6 +286,20 @@ export class TurbulenceUi extends BaseUi {
     this.turbulenceSizeSmoothController = this.gui.add(turbulenceParams, "sizeSmooth", 0, 1, 0.01).name("T-Size Smooth")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.sizeSmooth', value }));
     this.turbulenceSizeSmoothController.domElement.classList.add("controller-section-gap");
+
+    const markFeature = (controller, featureClass) => {
+      controller?.domElement?.classList.add(featureClass);
+    };
+    markFeature(this.turbulencePositionController, "turb-feat-pos");
+    markFeature(this.turbulencePosSensController, "turb-feat-pos");
+    markFeature(this.turbulenceFieldSignController, "turb-feat-field");
+    markFeature(this.turbulenceFieldSensController, "turb-feat-field");
+    markFeature(this.turbulenceSwurlSignController, "turb-feat-swurl");
+    markFeature(this.turbulenceSwurlController, "turb-feat-swurl");
+    markFeature(this.turbulenceSwurlSizeController, "turb-feat-swurl");
+    markFeature(this.turbulenceMinScaleController, "turb-feat-size");
+    markFeature(this.turbulenceMaxScaleController, "turb-feat-size");
+    markFeature(this.turbulenceSizeSmoothController, "turb-feat-size");
 
     this.turbulenceDecaySignController = this.gui.add(turbulenceParams, "decaySign", -1, 1, 1).name("T-Decay B/W")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.decaySign', value }));
