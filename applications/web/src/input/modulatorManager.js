@@ -19,7 +19,6 @@ export class ModulatorManager {
     this.uiComponents = {}; // Single structure for ALL UI components
     this.masterFrequency = 1.0;
     this.globalTime = 0;
-    this.skipMicTargetWrites = false;
   }
 
   //#region Target

@@ -947,17 +947,9 @@ export class InputModulationUi extends BaseUi {
   //#endregion
 
   setBoardMicOwner(linked) {
-    const boardMic = !!linked && (boardLink.features & FEAT_MIC) !== 0;
-    if (this.modulatorManager) this.modulatorManager.skipMicTargetWrites = boardMic;
-    if (boardMic) {
-      for (const mod of this.micModulators()) {
-        if (mod?._driving) {
-          mod.resetToOriginal();
-          mod._driving = false;
-          mod._lastAppliedValue = undefined;
-        }
-      }
-    }
+    // Lab PC audio keeps writing the lab sim. Serial SETs of those same
+    // targets are dropped in boardLink.onControl so the onboard mic owns
+    // the board copy.
     this.setBoardSpectrumVisibility(linked);
   }
 

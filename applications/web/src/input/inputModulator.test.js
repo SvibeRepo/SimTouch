@@ -182,14 +182,15 @@ test("audio maps T-Scale, then silence restores the authored value", () => {
   assert.equal(scale.value, authored);
 });
 
-test("serial link leaves the mic target for the board", () => {
+test("lab PC audio still drives the lab target when a board is linked", () => {
   const authored = 0.609374463558197;
   const scale = { value: authored };
   const mod = attachScaleMod(scale);
-  mod.manager.skipMicTargetWrites = true;
+  // A linked mic board owns the serial copy. The lab still writes its own
+  // sim from PC audio so the two captures can be compared.
   mod.setInputValue(1);
   mod.update();
-  assert.equal(scale.value, authored);
+  assert.equal(scale.value, 1.06);
 });
 
 function themeTarget(theme) {

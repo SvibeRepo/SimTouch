@@ -15,7 +15,7 @@ Check the standalone path before treating a serial demo as done:
 1. Bake the same names the lab sends. `micTargetIndex` looks up `LABEL_PATH`, then `MIC_TARGET_PATH`. Theme is `colors.gradientPreset` (146), not a panel controller. A missing name writes target `0`. The slot can still enable, onboard mic still runs, and `applySlot` returns because target 0 is unusable. `T-PatternStyle` is already in `LABEL_PATH` (109). After a bake, Arturia M2 must be `{201, 146}`, not `{201, 0}`. `node --test scripts/project_presets.test.mjs` from `engines/cpp/examples/simtouch_arduino`.
 2. Bake Step 240/241 with the slot. Defaults are forward `0`.
 3. HUD spectrum under the battery cluster is not a baked preset field. While linked, paint follows the lab HUD flag. Unlinked, paint it when the mic is live. Do not leave `showHudSpectrum = SerialLinkSpectrumHud()` as the only serial path, and do not hardcode the WiFi path to `false`.
-4. While a mic board is linked, the lab must not SET the current mic targets. The board owns those writes.
+4. While a mic board is linked, the lab still drives its own sim from PC audio. `boardLink.onControl` drops serial SETs of the current mic targets so the onboard mic owns the board copy. Do not skip lab modulator writes for that.
 5. Verify standalone with the lab disconnected: boot log `preset …` and `mic on`, then the glass. Serial `spec=` after hello only proves the linked HUD flag.
 
 COM7 is held by `applications/web` `boardServer.js` while the lab is connected. Disconnect before upload.
