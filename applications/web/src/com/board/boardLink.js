@@ -157,6 +157,8 @@ class BoardLink {
         // (empty spline + Size ON → every particle stuck at black size).
         this.pushSnapshot();
         this.queueSplineEnsure();
+        this.pushMicFromUi();
+        this.pushSpectrum();
         if (this.imuDriving) {
           const g = this.ui?.main?.simParams?.gravity;
           this.sendIndex(80, Number(g?.directionX) || 0);
@@ -393,6 +395,14 @@ class BoardLink {
     this.pushMicSlots(mods || []);
   }
 
+  boardOwnsMicTarget(paramPath) {
+    if (!this.linked || (this.features & FEAT_MIC) === 0 || !paramPath) return false;
+    const index = cppByPath[paramPath];
+    if (index === undefined) return false;
+    const mods = this.ui?.inputModUi?.micModulators?.() || [];
+    return mods.some((mod) => this.micTargetIndex(mod) === index);
+  }
+
   // Spectrum overlay on the panel. Lab Mic Modulation owns the toggles.
   sendSpectrum(on, hud = this.spectrumHudOn) {
     this.spectrumOn = !!on;
@@ -522,6 +532,9 @@ class BoardLink {
     ) {
       return;
     }
+    // Board mic writes these targets from the onboard capture. Lab PC audio
+    // must not SET them over serial.
+    if (this.boardOwnsMicTarget(paramPath)) return;
     const index = cppByPath[paramPath];
     if (index === undefined || !maskHas(this.mask, index)) return;
     const encoded = this.clamp(paramPath, encodeControl(paramPath, value));
@@ -819,6 +832,8 @@ class BoardLink {
         // One more Class/Mode push after the drip — catalog/spline may have
         // contended for the wire while the early priority frame was in flight.
         this.pushPriorityParams();
+        this.pushMicFromUi();
+        this.pushSpectrum();
         if (this.splineEnsureAfterSnapshot) {
           this.splineEnsureAfterSnapshot = false;
           this.ensureSplineFromLab();

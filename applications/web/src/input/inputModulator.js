@@ -224,6 +224,11 @@ export class InputModulator {
       return;
     }
 
+    // Serial owns the onboard mic. Lab PC audio must not write those targets.
+    if (this.manager?.skipMicTargetWrites) {
+      return;
+    }
+
     try {
       // The output value has already been processed in setInputValue
       const normalizedValue = this.lastOutputValue || 0;

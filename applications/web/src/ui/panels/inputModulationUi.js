@@ -28,8 +28,8 @@ export class InputModulationUi extends BaseUi {
       this.updateAllBandVisualizations();
     }, 50);
 
-    eventBus.on("boardLinkChanged", ({ linked }) => this.setBoardSpectrumVisibility(linked));
-    this.setBoardSpectrumVisibility(!!boardLink.linked);
+    eventBus.on("boardLinkChanged", ({ linked }) => this.setBoardMicOwner(linked));
+    this.setBoardMicOwner(!!boardLink.linked);
 
     this.gui.open();
 
@@ -906,6 +906,21 @@ export class InputModulationUi extends BaseUi {
   }
 
   //#endregion
+
+  setBoardMicOwner(linked) {
+    const boardMic = !!linked && (boardLink.features & FEAT_MIC) !== 0;
+    if (this.modulatorManager) this.modulatorManager.skipMicTargetWrites = boardMic;
+    if (boardMic) {
+      for (const mod of this.micModulators()) {
+        if (mod?._driving) {
+          mod.resetToOriginal();
+          mod._driving = false;
+          mod._lastAppliedValue = undefined;
+        }
+      }
+    }
+    this.setBoardSpectrumVisibility(linked);
+  }
 
   setBoardSpectrumVisibility(linked) {
     if (!this.boardSpectrumController) return;

@@ -182,6 +182,16 @@ test("audio maps T-Scale, then silence restores the authored value", () => {
   assert.equal(scale.value, authored);
 });
 
+test("serial board mic owner leaves the lab target unchanged", () => {
+  const authored = 0.609374463558197;
+  const scale = { value: authored };
+  const mod = attachScaleMod(scale);
+  mod.manager.skipMicTargetWrites = true;
+  mod.setInputValue(1);
+  mod.update();
+  assert.equal(scale.value, authored);
+});
+
 test("Pulse Lock Fall Threshold re-arms before the output hits 0", () => {
   const mod = makeMod({
     envelope: "Pulse",
