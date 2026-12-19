@@ -253,9 +253,20 @@ impl ParticleSystem {
         }
     }
 
+    fn radii_differ_from_p_size(&self) -> bool {
+        let base = self.params.particle_radius;
+        for i in 0..self.count {
+            if (self.radius[i] - base).abs() > 1e-8 {
+                return true;
+            }
+        }
+        false
+    }
+
     fn use_variable_radii(&self) -> bool {
         self.params.turb_affect_scale
             || self.params.gravity_mode != crate::config::params::gravity_mode::NONE
+            || self.radii_differ_from_p_size()
     }
 
     fn apply_gravity(&mut self, dt: f32) {
@@ -274,6 +285,7 @@ impl ParticleSystem {
     }
 
     /// One-shot: random radii in [min, max]. No-op while Size turb is on.
+    /// Varied radii stay live with G-Mode none.
     pub fn randomize_radii(&mut self, min_scale: f32, max_scale: f32) -> bool {
         if self.params.turb_affect_scale {
             return false;
@@ -1119,6 +1131,90 @@ mod tests {
                 "size off should restore P-Size, radius[{i}]={r}"
             );
         }
+    }
+
+    #[test]
+    fn r_size_uses_variable_radii_when_g_mode_none() {
+        // R Size writes the radius buffer. G-Mode None still honors that
+        // one-shot spread for collision, the wall, and the theme.
+        let mut ps = swarm01_base(4);
+        ps.params.turb_affect_scale = false;
+        ps.params.gravity_mode = crate::config::params::gravity_mode::NONE;
+        ps.params.particle_radius = 0.008;
+        for i in 0..ps.count {
+            ps.radius[i] = 0.008;
+        }
+        assert!(
+            !ps.use_variable_radii(),
+            "uniform P-Size with G-Mode none should keep equal radii"
+        );
+        assert!(ps.randomize_radii(0.02, 0.03));
+        assert!(
+            ps.use_variable_radii(),
+            "R Size should keep per-particle radii with G-Mode none"
+        );
+        for i in 0..ps.count {
+            ps.radius[i] = ps.params.particle_radius;
+        }
+        assert!(
+            !ps.use_variable_radii(),
+            "restoring P-Size should drop the R Size gate"
+        );
+    }
+
+    #[test]
+    fn r_size_collision_separates_when_g_mode_none() {
+        let mut uniform = swarm01_base(2);
+        uniform.params.turb_affect_scale = false;
+        uniform.params.turb_affect_position = false;
+        uniform.params.turb_strength = 0.0;
+        uniform.params.gravity_mode = crate::config::params::gravity_mode::NONE;
+        uniform.params.organic_behavior = behavior::NONE;
+        uniform.params.particle_radius = 0.008;
+        uniform.params.rest_density = 0.0;
+        uniform.params.collision_repulsion = 2.0;
+        uniform.x[0] = 0.5;
+        uniform.y[0] = 0.5;
+        uniform.x[1] = 0.53;
+        uniform.y[1] = 0.5;
+        uniform.vx[0] = 0.0;
+        uniform.vy[0] = 0.0;
+        uniform.vx[1] = 0.0;
+        uniform.vy[1] = 0.0;
+        uniform.radius[0] = 0.008;
+        uniform.radius[1] = 0.008;
+        uniform.step(1.0 / 60.0);
+        let gap_uniform = (uniform.x[1] - uniform.x[0]).abs();
+
+        let mut spread = swarm01_base(2);
+        spread.params.turb_affect_scale = false;
+        spread.params.turb_affect_position = false;
+        spread.params.turb_strength = 0.0;
+        spread.params.gravity_mode = crate::config::params::gravity_mode::NONE;
+        spread.params.organic_behavior = behavior::NONE;
+        spread.params.particle_radius = 0.008;
+        spread.params.rest_density = 0.0;
+        spread.params.collision_repulsion = 2.0;
+        spread.x[0] = 0.5;
+        spread.y[0] = 0.5;
+        spread.x[1] = 0.53;
+        spread.y[1] = 0.5;
+        spread.vx[0] = 0.0;
+        spread.vy[0] = 0.0;
+        spread.vx[1] = 0.0;
+        spread.vy[1] = 0.0;
+        assert!(spread.randomize_radii(0.02, 0.03));
+        spread.step(1.0 / 60.0);
+        let gap_spread = (spread.x[1] - spread.x[0]).abs();
+
+        assert!(
+            (gap_uniform - 0.03).abs() < 1e-4,
+            "P-Size pair should stay 0.03 apart, gap={gap_uniform}"
+        );
+        assert!(
+            gap_spread > gap_uniform + 0.001,
+            "R Size pair should collide at the larger radii, uniform={gap_uniform} spread={gap_spread}"
+        );
     }
 
     fn park_on_rim(ps: &mut ParticleSystem, angle: f32) {

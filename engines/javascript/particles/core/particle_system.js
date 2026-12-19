@@ -278,17 +278,29 @@ export class ParticleSystem {
     return gravityModeIndex(this.gravity?.mode ?? GRAVITY_MODE.none);
   }
 
-  /** Per-particle radii when Size turb is on or G-Mode needs size. */
+  /** True when any live radius is not P-Size (R Size or leftover Size samples). */
+  radiiDifferFromPSize() {
+    const radii = this.particleRadii;
+    if (!radii) return false;
+    const base = this.particleRadius;
+    for (let i = 0; i < this.numParticles; i++) {
+      if (Math.abs((radii[i] ?? base) - base) > 1e-8) return true;
+    }
+    return false;
+  }
+
+  /** Per-particle radii when Size turb, G-Mode, or R Size needs size. */
   useVariableRadii() {
     return (
       !!this.turbulence?.affectScale ||
-      this.gravityModeIndex() !== GRAVITY_MODE.none
+      this.gravityModeIndex() !== GRAVITY_MODE.none ||
+      this.radiiDifferFromPSize()
     );
   }
 
   /**
    * One-shot: random radii in [minScale, maxScale] (T-Size B/W).
-   * No-op while Size turb is on.
+   * No-op while Size turb is on. Varied radii stay live with G-Mode none.
    */
   randomizeRadii(minScale, maxScale) {
     if (this.turbulence?.affectScale) return false;

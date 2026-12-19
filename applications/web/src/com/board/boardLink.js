@@ -492,6 +492,11 @@ class BoardLink {
 
   onControl(paramPath, value) {
     if (!this.linked || this.suppress || this.bulkSilent || !paramPath) return;
+    // R Size is a one-shot pulse. The board owns the radius buffer.
+    if (paramPath === "gravity.rSize") {
+      this.sendIndex(83, 1);
+      return;
+    }
     if (
       paramPath === "turbulence.patternStyle" ||
       paramPath === "turbulence.splineFile" ||
