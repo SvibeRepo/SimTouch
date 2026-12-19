@@ -1,5 +1,12 @@
 import { debugManager } from "../util/debugManager.js";
 
+const LIST_TARGETS = new Set(["Theme", "T-PatternStyle"]);
+const LIST_STEPS = new Set(["forward", "backward", "loop", "random"]);
+
+export function isMicListTarget(name) {
+  return LIST_TARGETS.has(name);
+}
+
 export class InputModulator {
   constructor(manager) {
     this.manager = manager;
@@ -12,6 +19,7 @@ export class InputModulator {
     this.threshold = 0;
     this.envelope = "Follow";
     this.hit = "Rise";
+    this.step = "forward";
     this.fallThreshold = 0;
     this.armed = true;
     this.pendingHit = false;
@@ -25,6 +33,11 @@ export class InputModulator {
     this.lastOutputValue = 0;
     this.lastShaped = 0;
     this.locked = false;
+    this.isListTarget = false;
+    this.selectorOptions = [];
+    this.currentIndex = 0;
+    this.direction = 1;
+    this.listHit = false;
 
     // Replace min/max with center frequency and width
     this.customFreq = 1000; // Center frequency (Hz)
@@ -63,6 +76,11 @@ export class InputModulator {
 
       // Get current value and store as original
       this.originalValue = target.getValue();
+      this.isListTarget = isMicListTarget(resolved);
+      this.selectorOptions = Array.isArray(target.options) ? target.options.slice() : [];
+      this.direction = 1;
+      this.listHit = false;
+      this.currentIndex = this._indexFromValue(this.originalValue);
 
       // Update min and max to match target's range (autorange)
       this.min = target.min;
@@ -73,6 +91,66 @@ export class InputModulator {
       console.warn("Could not store original value:", e);
       // Set default value as fallback
       this.originalValue = 0;
+    }
+  }
+
+  _indexFromValue(value) {
+    if (Array.isArray(this.selectorOptions) && this.selectorOptions.length > 0) {
+      const found = this.selectorOptions.indexOf(value);
+      if (found >= 0) return found;
+    }
+    const numeric = Number(value);
+    if (Number.isFinite(numeric)) return Math.round(numeric);
+    return 0;
+  }
+
+  _listWindow() {
+    const last = this.selectorOptions.length > 0 ? this.selectorOptions.length - 1 : Math.max(this.min, this.max);
+    let low = Math.floor(Math.min(this.min, this.max));
+    let high = Math.floor(Math.max(this.min, this.max));
+    if (low < 0) low = 0;
+    if (high > last) high = last;
+    if (high < low) high = low;
+    return { low, high };
+  }
+
+  _randomIndex(lowIndex, highIndex, currentIndex) {
+    const span = highIndex - lowIndex + 1;
+    if (span <= 1) return lowIndex;
+    let pick = lowIndex + Math.floor(Math.random() * span);
+    if (pick === currentIndex) {
+      pick = lowIndex + ((pick - lowIndex + 1) % span);
+    }
+    return pick;
+  }
+
+  _stepList() {
+    const { low, high } = this._listWindow();
+    if (this.currentIndex < low) this.currentIndex = low;
+    if (this.currentIndex > high) this.currentIndex = high;
+    if (low === high) {
+      this.currentIndex = low;
+      return;
+    }
+
+    const mode = LIST_STEPS.has(this.step) ? this.step : "forward";
+    if (mode === "backward") {
+      this.currentIndex--;
+      if (this.currentIndex < low) this.currentIndex = high;
+    } else if (mode === "loop") {
+      this.currentIndex += this.direction;
+      if (this.currentIndex > high) {
+        this.currentIndex = high - 1;
+        this.direction = -1;
+      } else if (this.currentIndex < low) {
+        this.currentIndex = low + 1;
+        this.direction = 1;
+      }
+    } else if (mode === "random") {
+      this.currentIndex = this._randomIndex(low, high, this.currentIndex);
+    } else {
+      this.currentIndex++;
+      if (this.currentIndex > high) this.currentIndex = low;
     }
   }
 
@@ -121,6 +199,8 @@ export class InputModulator {
 
   // Update processInput to apply threshold logic
   processInput() {
+    this.listHit = false;
+
     // Make sure we have a valid input value
     if (
       this.currentInputValue === undefined ||
@@ -189,6 +269,7 @@ export class InputModulator {
         if (hit === "Lock") this.locked = false;
       }
       this.lastShaped = shaped;
+      this.listHit = false;
       return decayed;
     }
 
@@ -207,6 +288,9 @@ export class InputModulator {
     if (!jumped) out = decayed;
     if (jumped && fall > 0) this.armed = false;
     this.lastShaped = shaped;
+    // Peak-hold re-jumps every frame while the peak is held. A list step
+    // fires only when that jump raises the envelope.
+    this.listHit = jumped && out > lastOutput;
     return out;
   }
 
@@ -216,6 +300,7 @@ export class InputModulator {
     this.locked = false;
     this.armed = true;
     this.pendingHit = false;
+    this.listHit = false;
   }
 
 
@@ -223,8 +308,7 @@ export class InputModulator {
     if (!this.enabled || this.sensitivity === 0) {
       return;
     }
-
-    // Serial owns the onboard mic. Lab PC audio must not write those targets.
+    // Serial owns the onboard mic. Lab PC audio must not SET those targets.
     if (this.manager?.skipMicTargetWrites) {
       return;
     }
@@ -235,6 +319,17 @@ export class InputModulator {
 
       // Only update target if we have one
       if (this.targetController && this.targetName) {
+        if (this.isListTarget) {
+          if (this.listHit) {
+            this._stepList();
+            this.targetController.setValue(this.currentIndex);
+            this._lastAppliedValue = this.currentIndex;
+            this._driving = true;
+            this.listHit = false;
+          }
+          return;
+        }
+
         // Silence keeps the authored preset value. Audio maps min..max.
         // Falling back to silence restores the value captured at attach.
         if (normalizedValue > 0) {

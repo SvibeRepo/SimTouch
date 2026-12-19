@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   destroyInputModulatorFolder,
+  restoreEnvelopeHitRow,
   restoreTargetSelRow,
 } from "./inputModulatorFolderDom.js";
 
@@ -68,6 +69,19 @@ class FakeEl {
     };
     return walk(this);
   }
+
+  querySelectorAll(sel) {
+    const want = sel.replace(/^\./, "");
+    const found = [];
+    const walk = (el) => {
+      for (const child of el.children) {
+        if (child.classList.contains(want)) found.push(child);
+        walk(child);
+      }
+    };
+    walk(this);
+    return found;
+  }
 }
 
 function buildMovedTargetFolder() {
@@ -114,6 +128,47 @@ test("restoreTargetSelRow puts Target back under .children so destroy can remove
   assert.equal(row.parentElement, null);
   children.removeChild(target);
   assert.equal(target.parentElement, null);
+});
+
+function buildMovedEnvelopeFolder() {
+  const folderEl = new FakeEl("lil-gui");
+  const children = new FakeEl("children");
+  folderEl.appendChild(children);
+
+  const envelope = new FakeEl("controller option");
+  const step = new FakeEl("controller option");
+  const hit = new FakeEl("controller option");
+  const attack = new FakeEl("controller");
+  children.appendChild(envelope);
+  children.appendChild(step);
+  children.appendChild(hit);
+  children.appendChild(attack);
+
+  const row = new FakeEl("envelope-hit-row");
+  children.insertBefore(row, attack);
+  row.appendChild(envelope);
+  row.appendChild(step);
+  row.appendChild(hit);
+
+  return {
+    folderEl,
+    children,
+    envelope,
+    step,
+    hit,
+    row,
+    attack,
+    controllers: [envelope, step, hit, attack],
+  };
+}
+
+test("restoreEnvelopeHitRow puts Envelope, Step, and Hit back under .children", () => {
+  const { folderEl, children, envelope, step, hit, row } = buildMovedEnvelopeFolder();
+  restoreEnvelopeHitRow({ domElement: folderEl });
+  assert.equal(envelope.parentElement, children);
+  assert.equal(step.parentElement, children);
+  assert.equal(hit.parentElement, children);
+  assert.equal(row.parentElement, null);
 });
 
 test("destroyInputModulatorFolder restores the Target row before folder.destroy", () => {

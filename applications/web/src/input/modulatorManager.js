@@ -19,6 +19,7 @@ export class ModulatorManager {
     this.uiComponents = {}; // Single structure for ALL UI components
     this.masterFrequency = 1.0;
     this.globalTime = 0;
+    this.skipMicTargetWrites = false;
   }
 
   //#region Target
@@ -534,8 +535,10 @@ export class ModulatorManager {
     Object.keys(targetsObject).forEach((name) => {
       const controller = targetsObject[name];
       const targetInfo = this.getControllerInfo(controller, name);
-      // Theme is a palette list. Pulse steps it; input modulation writes an index into it.
-      const options = name === "Theme" ? lilGuiOptionValues(controller) : null;
+      // Theme and T-PatternStyle are lists. Pulse and Mic step them by index.
+      const options = name === "Theme" || name === "T-PatternStyle"
+        ? lilGuiOptionValues(controller)
+        : null;
       if (options) {
         targetInfo.min = 0;
         targetInfo.max = options.length - 1;

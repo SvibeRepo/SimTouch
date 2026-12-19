@@ -75,9 +75,50 @@
       ]
     },
     "inputModUi": {
-      "enabled": false,
+      "enabled": true,
       "sensitivity": 5,
-      "modulators": []
+      "modulators": [
+        {
+          "type": "input",
+          "inputSource": "mic",
+          "enabled": true,
+          "frequencyBand": "None",
+          "sensitivity": 1,
+          "smoothing": 0.7,
+          "attack": 0,
+          "release": 0.89,
+          "threshold": 0,
+          "envelope": "Follow",
+          "hit": "Rise",
+          "step": "forward",
+          "fallThreshold": 0,
+          "min": 16.8,
+          "max": 40.9,
+          "targetName": "C-RestDens",
+          "customFreq": 1000,
+          "customWidth": 100
+        },
+        {
+          "type": "input",
+          "inputSource": "mic",
+          "enabled": true,
+          "frequencyBand": "Mid",
+          "sensitivity": 0.6,
+          "smoothing": 0.7,
+          "attack": 0.3,
+          "release": 0.7,
+          "threshold": 0.53,
+          "envelope": "Pulse",
+          "hit": "Rise",
+          "step": "forward",
+          "fallThreshold": 0.03,
+          "min": 0,
+          "max": 10,
+          "targetName": "Theme",
+          "customFreq": 1000,
+          "customWidth": 100
+        }
+      ]
     },
     "turbulenceUi": {
       "controllers": {

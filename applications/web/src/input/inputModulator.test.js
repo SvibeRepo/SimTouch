@@ -182,7 +182,7 @@ test("audio maps T-Scale, then silence restores the authored value", () => {
   assert.equal(scale.value, authored);
 });
 
-test("serial board mic owner leaves the lab target unchanged", () => {
+test("serial link leaves the mic target for the board", () => {
   const authored = 0.609374463558197;
   const scale = { value: authored };
   const mod = attachScaleMod(scale);
@@ -190,6 +190,112 @@ test("serial board mic owner leaves the lab target unchanged", () => {
   mod.setInputValue(1);
   mod.update();
   assert.equal(scale.value, authored);
+});
+
+function themeTarget(theme) {
+  const options = ["c0", "c1", "c2", "c3", "c4"];
+  return {
+    getValue() { return theme.value; },
+    setValue(value) {
+      if (typeof value === "number" && Number.isFinite(value)) {
+        const index = Math.max(0, Math.min(options.length - 1, Math.round(value)));
+        theme.value = options[index];
+        return;
+      }
+      theme.value = value;
+    },
+    min: 0,
+    max: options.length - 1,
+    options,
+  };
+}
+
+function attachThemeMod(theme, overrides = {}) {
+  const manager = {
+    targets: { Theme: themeTarget(theme) },
+    resolveTargetName: (name) => name,
+  };
+  const mod = makeMod({
+    envelope: "Pulse",
+    hit: "Rise",
+    release: 0.5,
+    sensitivity: 1,
+    threshold: 0,
+    step: "forward",
+    min: 0,
+    max: 4,
+    ...overrides,
+  });
+  mod.manager = manager;
+  mod.setTarget("Theme");
+  mod.min = overrides.min ?? 0;
+  mod.max = overrides.max ?? 4;
+  return mod;
+}
+
+function pulseHit(mod, level = 1) {
+  mod.setInputValue(level);
+  mod.update();
+}
+
+test("Theme Rise steps once, then holds through silence", () => {
+  const theme = { value: "c1" };
+  const mod = attachThemeMod(theme);
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+  pulseHit(mod, 0);
+  assert.equal(theme.value, "c2");
+});
+
+test("Theme Peak-hold does not step every frame while the peak is held", () => {
+  const theme = { value: "c1" };
+  const mod = attachThemeMod(theme, { hit: "Peak-hold" });
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+});
+
+test("Theme Lock waits until the envelope falls before the next step", () => {
+  const theme = { value: "c1" };
+  const mod = attachThemeMod(theme, { hit: "Lock", release: 0.5 });
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+  pulseHit(mod, 0);
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+});
+
+test("Theme Fall Threshold gates the next Rise step", () => {
+  const theme = { value: "c1" };
+  const mod = attachThemeMod(theme, { hit: "Rise", release: 0.5, fallThreshold: 0.2 });
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+  pulseHit(mod, 0);
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c3");
+});
+
+test("Theme forward wraps the Min/Max index window", () => {
+  const theme = { value: "c3" };
+  const mod = attachThemeMod(theme, { min: 2, max: 3 });
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+});
+
+test("disabling a Theme modulator restores the authored palette", () => {
+  const theme = { value: "c1" };
+  const mod = attachThemeMod(theme);
+  pulseHit(mod, 1);
+  assert.equal(theme.value, "c2");
+  mod.disable();
+  assert.equal(theme.value, "c1");
 });
 
 test("Pulse Lock Fall Threshold re-arms before the output hits 0", () => {

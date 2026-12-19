@@ -5,6 +5,7 @@ import { eventBus } from '../../util/eventManager.js';
 import { FEAT_MIC } from '../../com/board/boardCodec.js';
 import { boardLink } from '../../com/board/boardLink.js';
 import { destroyInputModulatorFolder } from './inputModulatorFolderDom.js';
+import { isMicListTarget } from '../../input/inputModulator.js';
 export class InputModulationUi extends BaseUi {
   constructor(main, container) {
     super(main, container);
@@ -185,6 +186,7 @@ export class InputModulationUi extends BaseUi {
   setModulatorManager(manager) {
     this.modulatorManager = manager;
     if (this.db) console.log("ModulatorManager set in InputModulationUi");
+    this.setBoardMicOwner(!!boardLink.linked);
   }
 
   addInputModulator() {
@@ -295,6 +297,9 @@ export class InputModulationUi extends BaseUi {
       .onChange((value) => {
         if (value === "None") {
           modulator.target = null;
+          modulator.targetName = "None";
+          modulator.isListTarget = false;
+          this._updateListTargetUi(modulator);
           this.syncMicToModulators();
           return;
         }
@@ -343,6 +348,7 @@ export class InputModulationUi extends BaseUi {
             localControllers.max.step(step);
           }
         }
+        this._updateListTargetUi(modulator);
         this.syncMicToModulators();
       });
 
@@ -416,6 +422,12 @@ export class InputModulationUi extends BaseUi {
         this.syncMicToModulators();
       });
 
+    localControllers.step = folder
+      .add(modulator, "step", ["forward", "backward", "loop", "random"])
+      .name("Step")
+      .onChange(() => this.syncMicToModulators());
+    localControllers.step.show(false);
+
     localControllers.attack = folder
       .add(modulator, "attack", 0, 0.99, 0.01)
       .name("Attack")
@@ -427,6 +439,7 @@ export class InputModulationUi extends BaseUi {
     const envelopeHitRow = document.createElement("div");
     envelopeHitRow.className = "envelope-hit-row";
     envelopeHitRow.appendChild(localControllers.envelope.domElement);
+    envelopeHitRow.appendChild(localControllers.step.domElement);
     envelopeHitRow.appendChild(localControllers.hit.domElement);
     const envelopeFolderChildren = folder.domElement.querySelector(".children");
     if (envelopeFolderChildren) {
@@ -516,6 +529,7 @@ export class InputModulationUi extends BaseUi {
     // Assign the created controllers to the modulator instance
     modulator.controllers = localControllers;
     this._updateEnvelopeControlsVisibility(modulator);
+    this._updateListTargetUi(modulator);
 
     // Store a reference to the folder in the modulator for easier access
     modulator.folder = folder;
@@ -560,6 +574,29 @@ export class InputModulationUi extends BaseUi {
     }
   }
 
+  _updateListTargetUi(modulator) {
+    if (!modulator || !modulator.controllers) return;
+
+    const list = isMicListTarget(modulator.targetName);
+    if (list && modulator.envelope !== "Pulse" && modulator.controllers.envelope) {
+      modulator.controllers.envelope.setValue("Pulse");
+    }
+
+    if (modulator.controllers.envelope) {
+      modulator.controllers.envelope.show(!list);
+    }
+    if (modulator.controllers.step) {
+      modulator.controllers.step.show(list);
+    }
+    if (modulator.controllers.min) {
+      modulator.controllers.min.name(list ? "Min Index" : "Min Value");
+    }
+    if (modulator.controllers.max) {
+      modulator.controllers.max.name(list ? "Max Index" : "Max Value");
+    }
+    this._updateEnvelopeControlsVisibility(modulator);
+  }
+
   getModulatorsData() {
 
     if (!this.modulatorManager) {
@@ -596,6 +633,7 @@ export class InputModulationUi extends BaseUi {
               threshold: 0,
               envelope: "Follow",
               hit: "Rise",
+              step: "forward",
               fallThreshold: 0,
               min: 0,
               max: 1,
@@ -645,6 +683,7 @@ export class InputModulationUi extends BaseUi {
             smoothing: mod.smoothing || 0.7,
             envelope: mod.envelope || "Follow",
             hit: mod.hit || "Rise",
+            step: mod.step || "forward",
             fallThreshold: mod.fallThreshold ?? 0,
             min: mod.min || 0,
             max: mod.max || 1,
@@ -1226,8 +1265,12 @@ export class InputModulationUi extends BaseUi {
 
         modulator.envelope = modData.envelope || "Follow";
         modulator.hit = modData.hit || "Rise";
+        modulator.step = modData.step || "forward";
         modulator.fallThreshold = modData.fallThreshold ?? 0;
-        this._updateEnvelopeControlsVisibility(modulator);
+        if (modulator.controllers?.step) {
+          modulator.controllers.step.setValue(modulator.step);
+        }
+        this._updateListTargetUi(modulator);
 
         // Set min/max if available
         if (modData.min !== undefined && modData.max !== undefined) {

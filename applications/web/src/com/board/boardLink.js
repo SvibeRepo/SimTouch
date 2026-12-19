@@ -489,6 +489,12 @@ class BoardLink {
       const fallIndex = 236 + slot;
       if (on && maskHas(this.mask, fallIndex))
         entries.push({ index: fallIndex, value: Number(mod.fallThreshold) || 0 });
+      const steps = { forward: 0, backward: 1, loop: 2, random: 3 };
+      const stepIndex = 240 + slot;
+      if (on && maskHas(this.mask, stepIndex)) {
+        const key = String(mod.step || "forward").toLowerCase();
+        entries.push({ index: stepIndex, value: steps[key] ?? 0 });
+      }
     }
     const imSens = Number(this.ui?.main?.externalInput?.micForces?.sensitivity);
     const imSmooth = Number(this.ui?.main?.externalInput?.micForces?.smoothing);
