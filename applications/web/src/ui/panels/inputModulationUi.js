@@ -970,72 +970,108 @@ export class InputModulationUi extends BaseUi {
 
   //#region Visualization
 
-  // Add the visualization helper method
-  addVisualizationToModulator(modulator, folder) {
-    // Create container for visualization
+  _createVisMeter({ nameText, pctText, markerClass }) {
     const container = document.createElement("div");
-    container.classList.add('modulator-vis-container');
+    container.classList.add("modulator-vis-container");
 
-    // Create visualization elements
     const bar = document.createElement("div");
     bar.style.width = "0%";
     bar.style.backgroundColor = "#8f8";
-    bar.classList.add('modulator-vis-bar');
+    bar.classList.add("modulator-vis-bar");
     container.appendChild(bar);
 
-    // Create threshold marker (initially hidden)
-    const thresholdMarker = document.createElement("div");
-    thresholdMarker.style.display = "none";
-    thresholdMarker.classList.add('modulator-vis-threshold');
-    container.appendChild(thresholdMarker);
-
-    const fallMarker = document.createElement("div");
-    fallMarker.style.display = "none";
-    fallMarker.classList.add('modulator-vis-fall');
-    container.appendChild(fallMarker);
+    let marker = null;
+    if (markerClass) {
+      marker = document.createElement("div");
+      marker.style.display = "none";
+      marker.classList.add(markerClass);
+      container.appendChild(marker);
+    }
 
     const label = document.createElement("div");
-    label.classList.add('modulator-vis-label');
+    label.classList.add("modulator-vis-label");
     const nameEl = document.createElement("span");
-    nameEl.classList.add('modulator-vis-name');
-    nameEl.textContent = "All:";
+    nameEl.classList.add("modulator-vis-name");
+    nameEl.textContent = nameText;
     const pctEl = document.createElement("span");
-    pctEl.classList.add('modulator-vis-pct');
-    pctEl.textContent = "0%";
+    pctEl.classList.add("modulator-vis-pct");
+    pctEl.textContent = pctText;
     label.appendChild(nameEl);
     label.appendChild(pctEl);
     container.appendChild(label);
 
-    // Store UI references
-    modulator.ui = { container, bar, label, name: nameEl, pct: pctEl, threshold: thresholdMarker, fall: fallMarker };
+    return { container, bar, label, name: nameEl, pct: pctEl, marker };
+  }
 
-    // Add to folder DOM carefully
+  _folderChildren(folder) {
+    return folder?.domElement?.querySelector(".children") || folder?.domElement || null;
+  }
+
+  // Add the visualization helper method
+  addVisualizationToModulator(modulator, folder) {
+    const input = this._createVisMeter({
+      nameText: "All:",
+      pctText: "In: 0%",
+      markerClass: "modulator-vis-threshold",
+    });
+    const output = this._createVisMeter({
+      nameText: "",
+      pctText: "Out: 0%",
+      markerClass: "modulator-vis-fall",
+    });
+
+    modulator.ui = {
+      input: {
+        container: input.container,
+        bar: input.bar,
+        label: input.label,
+        name: input.name,
+        pct: input.pct,
+        threshold: input.marker,
+      },
+      output: {
+        container: output.container,
+        bar: output.bar,
+        label: output.label,
+        name: output.name,
+        pct: output.pct,
+        fall: output.marker,
+      },
+      // Keep the old keys pointing at the processed output meter.
+      container: output.container,
+      bar: output.bar,
+      label: output.label,
+      name: input.name,
+      pct: output.pct,
+      threshold: input.marker,
+      fall: output.marker,
+    };
+
+    // Input sits above Envelope. Output sits after Max. Remove stays last.
     try {
       if (!folder.domElement) {
         console.warn("Folder DOM element not available");
-        return container;
+        return input.container;
       }
 
-      // Different approaches for different GUI libraries
-      const ul = folder.domElement.querySelector("ul");
-      if (ul) {
-        // DAT.GUI style
-        const li = document.createElement("li");
-        li.className = "visualization";
-        li.appendChild(container);
-        ul.appendChild(li);
-      } else {
-        // Alternative approach
-        const div = document.createElement("div");
-        div.className = "visualization-container";
-        div.appendChild(container);
-        folder.domElement.appendChild(div);
+      const children = this._folderChildren(folder);
+      const envelopeRow = folder.domElement.querySelector(".envelope-hit-row");
+      if (children && envelopeRow) {
+        children.insertBefore(input.container, envelopeRow);
+      } else if (children) {
+        children.appendChild(input.container);
+      }
+
+      if (children) {
+        children.appendChild(output.container);
+        const removeEl = modulator.controllers?.remove?.domElement;
+        if (removeEl) children.appendChild(removeEl);
       }
     } catch (error) {
       console.error("Error adding visualization to DOM:", error);
     }
 
-    return container;
+    return input.container;
   }
   // Update visualization method also needs to respect GUI state
   updateAllBandVisualizations() {
@@ -1044,64 +1080,60 @@ export class InputModulationUi extends BaseUi {
     }
 
     const modulators = (this.modulatorManager?.modulators || []).filter((m) => {
-      return m.inputSource === "mic" || (m.ui && m.ui.bar);
+      return m.inputSource === "mic" || (m.ui && (m.ui.input?.bar || m.ui.bar));
     });
 
     // Update each modulator's visualization
     modulators.forEach((modulator) => {
-      if (!modulator.ui?.bar) return;
+      const inputUi = modulator.ui?.input;
+      const outputUi = modulator.ui?.output;
+      if (!inputUi?.bar || !outputUi?.bar) return;
 
       try {
-        // Use the lastOutputValue property which contains the smoothed output value
-        // This is what's actually affecting the target
-        const value = modulator.lastOutputValue || 0;
+        // Gained input: analyser already includes IM-Sensitivity.
+        const inputValue = Math.min(
+          1,
+          Math.max(0, (modulator.currentInputValue || 0) * (modulator.sensitivity || 0))
+        );
+        const inputPercent = Math.min(100, Math.max(0, inputValue * 100));
+        inputUi.bar.style.width = `${inputPercent}%`;
+        inputUi.bar.style.backgroundColor = this.getIntensityColor(inputValue);
 
-        // Update the bar
-        const percent = Math.min(100, Math.max(0, value * 100));
-        modulator.ui.bar.style.width = `${percent}%`;
-        modulator.ui.bar.style.backgroundColor = this.getIntensityColor(value);
+        // lastOutputValue is the processed drive that affects the target.
+        const outputValue = modulator.lastOutputValue || 0;
+        const outputPercent = Math.min(100, Math.max(0, outputValue * 100));
+        outputUi.bar.style.width = `${outputPercent}%`;
+        outputUi.bar.style.backgroundColor = this.getIntensityColor(outputValue);
 
-        // Update threshold marker visibility and position
-        if (modulator.ui.threshold) {
+        if (inputUi.threshold) {
           if (modulator.threshold > 0) {
-            // Show and position threshold marker
-            modulator.ui.threshold.style.display = "block";
-            modulator.ui.threshold.style.left = `${modulator.threshold * 100}%`;
+            inputUi.threshold.style.display = "block";
+            inputUi.threshold.style.left = `${modulator.threshold * 100}%`;
           } else {
-            // Hide threshold marker when not used
-            modulator.ui.threshold.style.display = "none";
+            inputUi.threshold.style.display = "none";
           }
         }
 
-        if (modulator.ui.fall) {
+        if (outputUi.fall) {
           const fall = Number(modulator.fallThreshold) || 0;
           if (modulator.envelope === "Pulse" && fall > 0) {
-            modulator.ui.fall.style.display = "block";
-            modulator.ui.fall.style.left = `${fall * 100}%`;
+            outputUi.fall.style.display = "block";
+            outputUi.fall.style.left = `${fall * 100}%`;
           } else {
-            modulator.ui.fall.style.display = "none";
+            outputUi.fall.style.display = "none";
           }
         }
 
-        // Update label with proper percentage
-        if (modulator.ui.label) {
-          let bandName = modulator.frequencyBand === "None" ? "All" : modulator.frequencyBand;
-
-          // For custom band, show the frequency range
-          if (bandName === "custom") {
-            const centerFreq = modulator.customFreq || 1000;
-            const width = modulator.customWidth || 100;
-            bandName = `${centerFreq}±${width / 2}Hz`;
-          }
-
-          const rounded = Math.round(percent);
-          if (modulator.ui.name && modulator.ui.pct) {
-            modulator.ui.name.textContent = `${bandName}:`;
-            modulator.ui.pct.textContent = `${rounded}%`;
-          } else {
-            modulator.ui.label.textContent = `${bandName}: ${rounded}%`;
-          }
+        let bandName = modulator.frequencyBand === "None" ? "All" : modulator.frequencyBand;
+        if (bandName === "custom") {
+          const centerFreq = modulator.customFreq || 1000;
+          const width = modulator.customWidth || 100;
+          bandName = `${centerFreq}±${width / 2}Hz`;
         }
+
+        if (inputUi.name) inputUi.name.textContent = `${bandName}:`;
+        if (inputUi.pct) inputUi.pct.textContent = `In: ${Math.round(inputPercent)}%`;
+        if (outputUi.pct) outputUi.pct.textContent = `Out: ${Math.round(outputPercent)}%`;
       } catch (e) {
         // Silently ignore visualization errors
       }

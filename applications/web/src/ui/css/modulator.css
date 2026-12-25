@@ -143,14 +143,18 @@
 
 /* Modulator Visualization */
 .modulator-vis-container {
-  margin-top: 10px;
-  margin-bottom: 5px;
-  width: 100%;
+  margin: 4px var(--padding, 8px) 6px;
+  width: auto;
   height: 15px;
   background-color: #333;
   position: relative;
   border-radius: 3px;
   overflow: hidden; /* Ensure children don't overflow rounded corners */
+  box-sizing: border-box;
+}
+
+.modulator-vis-name:empty {
+  display: none;
 }
 
 .modulator-vis-bar {
@@ -202,7 +206,7 @@
 }
 
 .modulator-vis-pct {
-  min-width: 5ch;
+  min-width: 8ch;
   text-align: left;
   font-variant-numeric: tabular-nums;
 }
