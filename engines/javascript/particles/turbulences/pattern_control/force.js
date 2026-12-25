@@ -1,11 +1,25 @@
 import { swurl, swurl_applies } from "./swurl.js";
 
-/** Temporal Size smooth. `sizeSmooth` 0 snaps; 1 uses rate 0.02. Same as Rust/C++. */
+/** Stronger Size smooth than the 0.02 floor. Same as Rust/C++. */
+export const SIZE_SMOOTH_MUL = 3.0;
+
+const SIZE_SMOOTH_MIN_RATE = 0.02 / SIZE_SMOOTH_MUL;
+
+/** Half-life in ticks at T-Size Smooth = 1. Same as Rust/C++. */
+export const SIZE_SMOOTH_HALF_LIFE_TICKS_MAX =
+  Math.log(0.5) / Math.log(1 - SIZE_SMOOTH_MIN_RATE);
+
+/**
+ * Temporal Size smooth. `sizeSmooth` 0 snaps.
+ * Half-life in ticks is linear in the slider; 1 matches minRate 0.02 / SIZE_SMOOTH_MUL.
+ * Same as Rust/C++.
+ */
 export function smooth_radius(current, target, sizeSmooth) {
   if (!(sizeSmooth > 0)) return target;
   const s = Math.max(0, Math.min(1, sizeSmooth));
-  const rate = 1 - s * (1 - 0.02);
-  return current + (target - current) * rate;
+  const halfLifeTicks = s * SIZE_SMOOTH_HALF_LIFE_TICKS_MAX;
+  const keep = Math.pow(0.5, 1 / halfLifeTicks);
+  return current + (target - current) * (1 - keep);
 }
 
 /** Min half-life in steps at T-Decay = 1. Same as Rust/C++. */

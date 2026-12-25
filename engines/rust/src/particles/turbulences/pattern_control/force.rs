@@ -200,15 +200,26 @@ pub fn radius_from_noise(noise: f32, min_scale: f32, max_scale: f32) -> f32 {
     min_scale + tone * (max_scale - min_scale)
 }
 
-/// Temporal Size smooth. `size_smooth` 0 snaps; 1 uses rate 0.02.
+/// Stronger Size smooth than the 0.02 floor. Same as JavaScript/C++.
+pub const SIZE_SMOOTH_MUL: f32 = 3.0;
+
+/// Half-life in ticks at T-Size Smooth = 1. Same as JavaScript/C++.
+pub fn size_smooth_half_life_ticks_max() -> f32 {
+    let min_rate = 0.02 / SIZE_SMOOTH_MUL;
+    0.5f32.ln() / (1.0 - min_rate).ln()
+}
+
+/// Temporal Size smooth. `size_smooth` 0 snaps.
+/// Half-life in ticks is linear in the slider; 1 matches minRate 0.02 / SIZE_SMOOTH_MUL.
 /// Same mapping on JavaScript and C++.
 pub fn smooth_radius(current: f32, target: f32, size_smooth: f32) -> f32 {
     if size_smooth <= 0.0 {
         return target;
     }
     let s = size_smooth.clamp(0.0, 1.0);
-    let rate = 1.0 - s * (1.0 - 0.02);
-    current + (target - current) * rate
+    let half_life_ticks = s * size_smooth_half_life_ticks_max();
+    let keep = 0.5f32.powf(1.0 / half_life_ticks);
+    current + (target - current) * (1.0 - keep)
 }
 
 /// Short-range separate for on-white particles. Gain is 0.25 of T-Pos Sens.
@@ -292,6 +303,17 @@ mod smooth_radius_tests {
         assert!((smooth_radius(0.01, 0.03, -1.0) - 0.03).abs() < 1e-6);
     }
 
+    fn ticks_to_half(size_smooth: f32) -> u32 {
+        let mut radius = 0.0;
+        let target = 1.0;
+        let mut ticks = 0;
+        while target - radius > 0.5 && ticks < 10000 {
+            radius = smooth_radius(radius, target, size_smooth);
+            ticks += 1;
+        }
+        ticks
+    }
+
     #[test]
     fn size_smooth_mid_moves_without_overshoot() {
         let target = 0.03;
@@ -302,12 +324,27 @@ mod smooth_radius_tests {
             assert!(next <= target + 1e-6);
             r = next;
         }
-        assert!((smooth_radius(0.008, target, 0.5) - (0.008 + (target - 0.008) * 0.51)).abs() < 1e-6);
+    }
+
+    #[test]
+    fn size_smooth_half_life_is_linear_in_the_slider() {
+        let half_at_one = ticks_to_half(1.0);
+        let half_at_mid = ticks_to_half(0.5);
+        let half_at_quarter = ticks_to_half(0.25);
+        assert!(half_at_one > 80, "full smooth half-life {half_at_one}");
+        assert!(
+            (half_at_mid * 2).abs_diff(half_at_one) <= 2,
+            "mid {half_at_mid} vs half of {half_at_one}"
+        );
+        assert!(
+            (half_at_quarter * 4).abs_diff(half_at_one) <= 2,
+            "quarter {half_at_quarter} vs quarter of {half_at_one}"
+        );
     }
 
     #[test]
     fn size_smooth_one_uses_min_rate() {
         let next = smooth_radius(0.0, 1.0, 1.0);
-        assert!((next - 0.02).abs() < 1e-6);
+        assert!((next - 0.02 / super::SIZE_SMOOTH_MUL).abs() < 1e-6);
     }
 }
