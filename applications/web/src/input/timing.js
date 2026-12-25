@@ -7,6 +7,7 @@ export const TIMING_IDS = Object.freeze([
   "ease-out",
   "ease-in-out",
   "expo",
+  "expo-out-in",
   "expo-in",
   "expo-out",
 ]);
@@ -18,6 +19,7 @@ export const TIMING_LABELS = Object.freeze({
   "ease-out": { title: "Ease out" },
   "ease-in-out": { title: "Ease in-out" },
   expo: { title: "Expo" },
+  "expo-out-in": { title: "Expo out-in" },
   "expo-in": { title: "Expo in" },
   "expo-out": { title: "Expo out" },
 });
@@ -116,6 +118,14 @@ function expoInOut(t) {
   return 1 - 0.5 * Math.pow(2, -20 * t + 10);
 }
 
+/** Inverse of expo in-out: leaves start and end quickly, lingers through the middle. */
+function expoOutIn(t) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  if (t < 0.5) return (Math.log2(2 * t) + 10) / 20;
+  return (10 - Math.log2(2 * (1 - t))) / 20;
+}
+
 /**
  * Warp a linear 0–1 cycle position through a named timing curve.
  * Unknown or missing ids are linear. Endpoints are always 0 and 1.
@@ -135,6 +145,8 @@ export function sampleTiming(id, t) {
       return sampleLut(BEZIER_LUTS[id], x);
     case "expo":
       return expoInOut(x);
+    case "expo-out-in":
+      return expoOutIn(x);
     case "expo-in":
       return expoIn(x);
     case "expo-out":

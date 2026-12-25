@@ -119,7 +119,8 @@
   background: #4a4a4a;
 }
 
-/* Pulse still uses a full-width Select Target row. Mic inlines Sel Trg. */
+/* Randomizer still uses a full-width Select Targets row.
+   Mic and Pulse inline Select beside Target. */
 .controller .target-selection-button {
   width: 100%;
   /* margin: 0 8px; */
@@ -218,7 +219,8 @@
   width: 100%;
   box-sizing: border-box;
   padding: 2px var(--padding);
-  margin: 0;
+  /* Small gap under the folder title. */
+  margin: 5px 0 0;
 }
 
 .lil-gui .pulse-toggle-row > .toggle-button {
@@ -227,10 +229,15 @@
   margin: 0;
 }
 
-/* Pulse timing curve thumbnails under Wave Type — eight square tiles in one row. */
+/* Enable/Sync sits flush on Target. Match the 5px gap under Target. */
+.lil-gui .pulse-toggle-row + .target-sel-row {
+  margin-top: 5px;
+}
+
+/* Pulse timing curve thumbnails under Wave Type — nine square tiles in one row. */
 .lil-gui .timing-thumb-strip {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 2px;
   width: 100%;
   box-sizing: border-box;

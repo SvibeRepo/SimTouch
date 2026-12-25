@@ -1,5 +1,5 @@
 /**
- * Mic Target is moved into .target-sel-row next to Sel Trg.
+ * Mic and Pulse Target are moved into .target-sel-row next to Select.
  * lil-gui destroy() requires each controller.domElement to still be a child of
  * the folder .children node, so the row has to be undone before destroy.
  */

@@ -290,28 +290,26 @@ select.preset-select option:hover:not(:checked) {
   text-overflow: ellipsis;
 }
 
-/* Mic Target dropdown and Sel Trg share one row. */
+/* Mic and Pulse Target dropdowns share one row with Select.
+   display:contents keeps the Target label at --name-width of the full row,
+   so the dropdown left edge matches the other controllers. */
 .target-sel-row {
   display: flex;
   align-items: center;
   width: 100%;
-  gap: 4px;
+  gap: 0;
   box-sizing: border-box;
   padding: 0 var(--padding);
   min-height: 20px;
 }
 
 .target-sel-row > .controller {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: auto;
-  height: 20px;
-  padding: 0;
+  display: contents;
 }
 
 .target-sel-row > .controller .name {
-  width: 42px !important;
-  min-width: 42px;
+  width: var(--name-width) !important;
+  min-width: var(--name-width);
   flex-shrink: 0;
 }
 
@@ -336,7 +334,7 @@ select.preset-select option:hover:not(:checked) {
   width: auto;
   min-width: 52px;
   height: 20px;
-  margin: 0;
+  margin: 0 0 0 4px;
   padding: 0 6px;
   font-size: 10px;
   line-height: 18px;

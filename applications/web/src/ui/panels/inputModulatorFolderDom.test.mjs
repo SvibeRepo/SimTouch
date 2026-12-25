@@ -1,5 +1,5 @@
 /**
- * Mic Target is moved into .target-sel-row so Sel Trg can sit beside it.
+ * Mic and Pulse Target are moved into .target-sel-row so Select can sit beside it.
  * lil-gui destroy() then calls $children.removeChild(controller.domElement)
  * and throws, which aborted Remove before modulatorFolders was spliced.
  *

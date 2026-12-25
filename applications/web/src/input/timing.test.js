@@ -34,6 +34,19 @@ test("clamps out-of-range inputs", () => {
   assert.equal(sampleTiming("expo", 2), 1);
 });
 
+test("expo-out-in is the inverse of expo", () => {
+  for (const t of [0.1, 0.25, 0.5, 0.75, 0.9]) {
+    const y = sampleTiming("expo", t);
+    assert.ok(Math.abs(sampleTiming("expo-out-in", y) - t) < 1e-6);
+    assert.ok(Math.abs(sampleTiming("expo", sampleTiming("expo-out-in", t)) - t) < 1e-6);
+  }
+});
+
+test("expo-out-in leaves the first quarter ahead of linear", () => {
+  assert.ok(sampleTiming("expo-out-in", 0.25) > 0.25);
+  assert.ok(sampleTiming("expo", 0.25) < 0.25);
+});
+
 test("pingPong applies the full curve on each half-cycle", () => {
   const midRise = warpOscillatorPhase("ease-in", 0.25, "pingPong");
   const midFall = warpOscillatorPhase("ease-in", 0.75, "pingPong");

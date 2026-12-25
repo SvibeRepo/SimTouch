@@ -1,6 +1,7 @@
 import { BaseUi } from "../baseUi.js";
 import { PresetManager } from "../../presets/presetManager.js";
 import { debugManager } from '../../util/debugManager.js';
+import { restoreTargetSelRow } from "./inputModulatorFolderDom.js";
 import {
   TIMING_IDS,
   TIMING_LABELS,
@@ -459,34 +460,28 @@ export class PulseModulationUi extends BaseUi {
         }
       });
 
-    targetController.domElement.classList.add("full-width");
-
     // Add target selection function to the modulator folder
     const addTargetSelectionUI = () => {
-      // Create controller wrapper
-      const controllerWrapper = document.createElement('div');
-      controllerWrapper.className = 'controller';
+      const targetSelectionButton = document.createElement("button");
+      targetSelectionButton.textContent = "Select";
+      targetSelectionButton.className = "target-selection-button";
 
-      // Create button
-      const targetSelectionButton = document.createElement('button');
-      targetSelectionButton.textContent = 'Select Target';
-      targetSelectionButton.className = 'target-selection-button';
-
-      targetSelectionButton.addEventListener('click', () => {
+      targetSelectionButton.addEventListener("click", () => {
         this.toggleTargetSelectionMode(modulator);
       });
 
-      // Add button to controller wrapper
-      controllerWrapper.appendChild(targetSelectionButton);
-
-      // Add elements to folder
-      const folderChildren = folder.domElement.querySelector('.children');
+      const targetSelRow = document.createElement("div");
+      targetSelRow.className = "target-sel-row";
+      const folderChildren = folder.domElement.querySelector(".children");
       const targetControllerElement = targetController.domElement;
       if (folderChildren && targetControllerElement) {
-        folderChildren.insertBefore(controllerWrapper, targetControllerElement);
+        // Move Target out of lil-gui .children so Select can sit on the same row.
+        // restoreTargetSelRow puts it back before folder.destroy().
+        folderChildren.insertBefore(targetSelRow, targetControllerElement);
+        targetSelRow.appendChild(targetControllerElement);
+        targetSelRow.appendChild(targetSelectionButton);
       }
 
-      // Store references on modulator
       modulator._uiElements = modulator._uiElements || {};
       modulator._uiElements.targetSelectionButton = targetSelectionButton;
     };
@@ -817,6 +812,7 @@ export class PulseModulationUi extends BaseUi {
 
         foldersToRemove.forEach((folder) => {
           if (folder && typeof folder.destroy === "function") {
+            restoreTargetSelRow(folder);
             folder.destroy();
           }
         });
@@ -1392,7 +1388,7 @@ export class PulseModulationUi extends BaseUi {
 
     if (button) {
       button.style.backgroundColor = isActive ? '#ff4444' : '';
-      button.textContent = isActive ? 'Cancel Selection' : 'Select Target';
+      button.textContent = isActive ? "Cancel" : "Select";
     }
   }
 
@@ -1435,7 +1431,8 @@ export class PulseModulationUi extends BaseUi {
       this.modulatorManager.modulators.splice(modulatorIndex, 1);
     }
 
-    // Destroy the folder in the UI
+    // Destroy the folder in the UI. Target sits in .target-sel-row until restore.
+    restoreTargetSelRow(folder);
     folder.destroy();
 
     // Remove from our tracking array

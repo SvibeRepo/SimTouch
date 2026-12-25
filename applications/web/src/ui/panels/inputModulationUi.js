@@ -355,7 +355,7 @@ export class InputModulationUi extends BaseUi {
     // Add target selection function to the modulator folder
     const addTargetSelectionUI = () => {
       const targetSelectionButton = document.createElement("button");
-      targetSelectionButton.textContent = "Sel Trg";
+      targetSelectionButton.textContent = "Select";
       targetSelectionButton.className = "target-selection-button";
 
       targetSelectionButton.addEventListener("click", () => {
@@ -367,7 +367,7 @@ export class InputModulationUi extends BaseUi {
       const folderChildren = folder.domElement.querySelector(".children");
       const targetControllerElement = localControllers.targetName.domElement;
       if (folderChildren && targetControllerElement) {
-        // Move Target out of lil-gui .children so Sel Trg can sit on the same row.
+        // Move Target out of lil-gui .children so Select can sit on the same row.
         // destroyInputModulatorFolder puts it back before folder.destroy().
         folderChildren.insertBefore(targetSelRow, targetControllerElement);
         targetSelRow.appendChild(targetControllerElement);
@@ -1493,7 +1493,7 @@ export class InputModulationUi extends BaseUi {
 
     if (button) {
       button.style.backgroundColor = isActive ? '#ff4444' : ''; // Use hex color for consistency
-      button.textContent = isActive ? "Cancel" : "Sel Trg";
+      button.textContent = isActive ? "Cancel" : "Select";
     }
   }
 
