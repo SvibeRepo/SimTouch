@@ -207,7 +207,8 @@ fn pair(
     let ry = ny * repulsion / sy;
 
     let r0 = p.particle_radius.max(1e-8);
-    let (wi, wj) = if p.gravity_mode == gravity_mode::WEIGHTS {
+    let mass_mode = p.gravity_mode != gravity_mode::NONE;
+    let (wi, wj) = if mass_mode {
         let mi = (ri.max(1e-8) / r0).powi(2);
         let mj = (rj.max(1e-8) / r0).powi(2);
         let inv = 1.0 / (mi + mj);
@@ -224,12 +225,12 @@ fn pair(
     let rel_x = (vx[j] - vx[i]) * sx;
     let rel_y = (vy[j] - vy[i]) * sy;
     let vn = rel_x * nx + rel_y * ny;
-    let mi = if p.gravity_mode == gravity_mode::WEIGHTS {
+    let mi = if mass_mode {
         (ri.max(1e-8) / r0).powi(2)
     } else {
         1.0
     };
-    let mj = if p.gravity_mode == gravity_mode::WEIGHTS {
+    let mj = if mass_mode {
         (rj.max(1e-8) / r0).powi(2)
     } else {
         1.0
@@ -305,6 +306,32 @@ mod tests {
         assert!(
             light_speed > heavy_speed,
             "light should be shoved harder; heavy={heavy_speed} light={light_speed}"
+        );
+    }
+
+    #[test]
+    fn buoyancy_moves_light_more_than_heavy() {
+        let mut bins = CollisionBins::new(8);
+        let mut x = [0.50f32, 0.515];
+        let mut y = [0.5f32, 0.5];
+        let mut vx = [0.0f32, 0.0];
+        let mut vy = [0.0f32, 0.0];
+        let radii = [0.02f32, 0.005];
+        let mut p = Params::default();
+        p.collision_grid = 8;
+        p.collision_repulsion = 2.0;
+        p.collision_restitution = 0.0;
+        p.particle_radius = 0.01;
+        p.rest_density = 0.0;
+        p.gravity_mode = gravity_mode::BUOYANCY;
+        p.boundary_shape = boundary_shape::CIRCULAR;
+        bins.rebuild(&x, &y, 2, 8, 1.0, 1.0);
+        resolve(&bins, &mut x, &mut y, &mut vx, &mut vy, &radii, 2, 8, &p, true);
+        let heavy_speed = (vx[0] * vx[0] + vy[0] * vy[0]).sqrt();
+        let light_speed = (vx[1] * vx[1] + vy[1] * vy[1]).sqrt();
+        assert!(
+            light_speed > heavy_speed,
+            "buoyancy mass: light should be shoved harder; heavy={heavy_speed} light={light_speed}"
         );
     }
 

@@ -22,10 +22,23 @@ export class GravityUi extends BaseUi {
     this._rSizeAction = { randomize: () => this.onRandomizeSize() };
 
     this.initGravityControls();
-    this._onParams = ({ simParams }) => this.syncRSizeEnabled(simParams);
+    this._onParams = ({ simParams }) => {
+      this.syncRSizeEnabled(simParams);
+      this.syncModeHint(simParams);
+    };
     eventBus.on('simParamsUpdated', this._onParams);
     eventBus.on('uiControlChanged', this._onUiChanged = ({ paramPath }) => {
-      if (paramPath === 'turbulence.affectScale') this.syncRSizeEnabled();
+      if (
+        paramPath === 'turbulence.affectScale' ||
+        paramPath === 'gravity.mode' ||
+        paramPath === 'gravity.rSize' ||
+        paramPath === 'gravity.cycleSpeed' ||
+        paramPath === 'gravity.cycleSpread' ||
+        paramPath === 'simulation.particleRadius'
+      ) {
+        this.syncRSizeEnabled();
+        this.syncModeHint();
+      }
     });
   }
 
@@ -52,6 +65,12 @@ export class GravityUi extends BaseUi {
     if (this.main.simParams.gravity.mode === undefined) {
       this.main.simParams.gravity.mode = "none";
     }
+    if (this.main.simParams.gravity.cycleSpeed === undefined) {
+      this.main.simParams.gravity.cycleSpeed = 0.35;
+    }
+    if (this.main.simParams.gravity.cycleSpread === undefined) {
+      this.main.simParams.gravity.cycleSpread = 1;
+    }
 
     this.gravityModeController = this.gui
       .add(this.main.simParams.gravity, "mode", G_MODE_OPTIONS)
@@ -59,6 +78,7 @@ export class GravityUi extends BaseUi {
       .onChange((value) => {
         eventBus.emit('uiControlChanged', { paramPath: 'gravity.mode', value });
         if (this.main.ps?.gravity) this.main.ps.gravity.setMode(value);
+        this.syncModeHint();
       });
 
     this.rSizeController = this.gui
@@ -77,7 +97,35 @@ export class GravityUi extends BaseUi {
       modeRow.appendChild(this.rSizeController.domElement);
     }
 
+    this.modeHint = document.createElement("div");
+    this.modeHint.className = "gravity-mode-hint";
+    this.modeHint.textContent = "Needs Size or R Size";
+    if (children && modeRow.parentNode === children) {
+      children.insertBefore(this.modeHint, modeRow.nextSibling);
+    } else if (children) {
+      children.appendChild(this.modeHint);
+    }
+
+    this.cycleSpeedController = this.gui
+      .add(this.main.simParams.gravity, "cycleSpeed", 0, 1, 0.01)
+      .name("G-Cycle")
+      .onChange((value) => {
+        eventBus.emit("uiControlChanged", { paramPath: "gravity.cycleSpeed", value });
+        if (this.main.ps) this.main.ps.cycleSpeed = value;
+        this.syncModeHint();
+      });
+
+    this.cycleSpreadController = this.gui
+      .add(this.main.simParams.gravity, "cycleSpread", 0, 1, 0.01)
+      .name("G-Spread")
+      .onChange((value) => {
+        eventBus.emit("uiControlChanged", { paramPath: "gravity.cycleSpread", value });
+        if (this.main.ps) this.main.ps.cycleSpread = value;
+        this.syncModeHint();
+      });
+
     this.syncRSizeEnabled();
+    this.syncModeHint();
   }
 
   syncRSizeEnabled(simParams = this.main.simParams) {
@@ -85,6 +133,21 @@ export class GravityUi extends BaseUi {
     if (!this.rSizeController) return;
     if (sizeOn) this.rSizeController.disable();
     else this.rSizeController.enable();
+  }
+
+  syncModeHint(simParams = this.main.simParams) {
+    if (!this.modeHint) return;
+    const mode = simParams?.gravity?.mode;
+    const buoyancy = mode === "buoyancy" || mode === 1;
+    const weights = mode === "weights" || mode === 2;
+    const sizeOn = !!simParams?.turbulence?.affectScale;
+    const spread = !!this.main.ps?.radiiDifferFromPSize?.();
+    const cycleSpread = Number(simParams?.gravity?.cycleSpread ?? 0);
+    const show = !sizeOn && (
+      (weights && !spread) ||
+      (buoyancy && cycleSpread <= 0 && !spread)
+    );
+    this.modeHint.style.display = show ? "" : "none";
   }
 
   onRandomizeSize() {
@@ -96,6 +159,7 @@ export class GravityUi extends BaseUi {
     const maxScale = turb?.maxScale ?? 0.04;
     ps.randomizeRadii(minScale, maxScale);
     eventBus.emit("uiControlChanged", { paramPath: "gravity.rSize", value: 1 });
+    this.syncModeHint();
   }
 
   getControlTargets() {
@@ -104,8 +168,57 @@ export class GravityUi extends BaseUi {
     targets["G-X"] = this.gravityXController;
     targets["G-Y"] = this.gravityYController;
     targets["G-Mode"] = this.gravityModeController;
+    targets["G-Cycle"] = this.cycleSpeedController;
+    targets["G-Spread"] = this.cycleSpreadController;
 
     return targets;
+  }
+
+  captureCycleState() {
+    const ps = this.main.ps;
+    const n = ps?.numParticles ?? 0;
+    const radii = [];
+    const sizePhase = [];
+    for (let i = 0; i < n; i++) {
+      radii.push(ps.particleRadii?.[i] ?? ps.particleRadius ?? 0.01);
+      sizePhase.push(ps.sizePhase?.[i] ?? 0);
+    }
+    return {
+      radii,
+      sizePhase,
+      cycleTime: ps?.cycleTime ?? 0,
+    };
+  }
+
+  restoreCycleState(data) {
+    const ps = this.main.ps;
+    if (!ps || !data) return;
+    const n = ps.numParticles ?? 0;
+    const savedRadii = Array.isArray(data.radii) ? data.radii : null;
+    const savedPhase = Array.isArray(data.sizePhase) ? data.sizePhase : null;
+    if (savedRadii && ps.particleRadii) {
+      const copy = Math.min(n, savedRadii.length, ps.particleRadii.length);
+      for (let i = 0; i < copy; i++) {
+        const r = Number(savedRadii[i]);
+        ps.particleRadii[i] = Number.isFinite(r) ? r : ps.particleRadius;
+      }
+      for (let i = copy; i < n; i++) {
+        ps.particleRadii[i] = ps.particleRadius;
+      }
+    }
+    if (savedPhase && ps.sizePhase) {
+      const copy = Math.min(n, savedPhase.length, ps.sizePhase.length);
+      for (let i = 0; i < copy; i++) {
+        const p = Number(savedPhase[i]);
+        ps.sizePhase[i] = Number.isFinite(p) ? p : 0;
+      }
+    }
+    if (data.cycleTime !== undefined) {
+      const t = Number(data.cycleTime);
+      ps.cycleTime = Number.isFinite(t) ? t : 0;
+      const core = this.main.rustCore?.core;
+      if (core?.set_cycle_time) core.set_cycle_time(ps.cycleTime);
+    }
   }
 
   // Add to ParamUi class
@@ -118,7 +231,7 @@ export class GravityUi extends BaseUi {
         controllers[key] = controller.getValue();
       }
     }
-    return { controllers };
+    return { controllers, ...this.captureCycleState() };
   }
 
   setData(data) {
@@ -136,6 +249,8 @@ export class GravityUi extends BaseUi {
           targets[key].setValue(value);
         }
       }
+
+      this.restoreCycleState(data);
 
       // Update UI display
       this.updateControllerDisplays();
@@ -161,7 +276,10 @@ export class GravityUi extends BaseUi {
     safeUpdateDisplay(this.gravityXController);
     safeUpdateDisplay(this.gravityYController);
     safeUpdateDisplay(this.gravityModeController);
+    safeUpdateDisplay(this.cycleSpeedController);
+    safeUpdateDisplay(this.cycleSpreadController);
     this.syncRSizeEnabled();
+    this.syncModeHint();
   }
 
   // Clean up when UI is destroyed

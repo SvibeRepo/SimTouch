@@ -5,6 +5,8 @@ export const cppByPath = {
   "gravity.directionY": 81,
   // 0=none 1=buoyancy 2=weights (encodeControl maps stem strings).
   "gravity.mode": 82,
+  "gravity.cycleSpeed": 84,
+  "gravity.cycleSpread": 85,
   "simulation.velocityDamping": 51,
   "simulation.timeStep": 54,
   "simulation.timeScale": 50,

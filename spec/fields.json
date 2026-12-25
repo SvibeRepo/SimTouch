@@ -46,6 +46,8 @@
     {"index": 39, "name": "collisionDamping", "group": "collision", "note": "Contact closing-velocity damp amount 0=none 1=full. Lab + C++ pair path.", "rustName": "COLLISION_DAMPING", "rust": 113, "cpp": 94, "cppLabel": "Collision Damping", "js": "collision.damping"},
     {"index": 40, "name": "contactDampEnabled", "group": "collision", "note": "Gate contact-damp block. Lab + C++.", "rustName": "CONTACT_DAMP_ENABLED", "rust": 114, "cpp": 95, "cppLabel": "Contact Damp Enabled", "js": "collision.contactDampEnabled"},
     {"index": 41, "name": "corrCapEnabled", "group": "collision", "note": "Gate 35% overlap correction clamp. Lab + C++.", "rustName": "CORR_CAP_ENABLED", "rust": 115, "cpp": 96, "cppLabel": "Corr Cap Enabled", "js": "collision.corrCapEnabled"},
-    {"index": 42, "name": "gravitySinkEnabled", "group": "collision", "note": "Softens bounce under |g|. Lab + C++.", "rustName": "GRAVITY_SINK_ENABLED", "rust": 116, "cpp": 97, "cppLabel": "Gravity Sink Enabled", "js": "collision.gravitySinkEnabled"}
+    {"index": 42, "name": "gravitySinkEnabled", "group": "collision", "note": "Softens bounce under |g|. Lab + C++.", "rustName": "GRAVITY_SINK_ENABLED", "rust": 116, "cpp": 97, "cppLabel": "Gravity Sink Enabled", "js": "collision.gravitySinkEnabled"},
+    {"index": 43, "name": "gravityCycleSpeed", "group": "gravity", "note": "Buoyancy size-cycle speed 0..1. 0 freezes radii.", "rustName": "GRAVITY_CYCLE_SPEED", "rust": 121, "cpp": 84, "cppLabel": "Gravity Cycle Speed", "js": "gravity.cycleSpeed"},
+    {"index": 44, "name": "gravityCycleSpread", "group": "gravity", "note": "Buoyancy size-cycle spread 0..1 from P-Size toward T-Size B/W.", "rustName": "GRAVITY_CYCLE_SPREAD", "rust": 122, "cpp": 85, "cppLabel": "Gravity Cycle Spread", "js": "gravity.cycleSpread"}
   ]
 }

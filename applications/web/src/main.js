@@ -83,6 +83,8 @@ export class Main {
         directionX: 0,
         directionY: 0,
         mode: "none",
+        cycleSpeed: 0.35,
+        cycleSpread: 1,
       },
       collision: {
         gridSizeCollision: 10,

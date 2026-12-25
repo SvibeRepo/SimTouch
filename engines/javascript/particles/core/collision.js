@@ -203,7 +203,7 @@ export class Collision {
 
     if (this.particleSystem) {
       useVariableRadii = !!this.particleSystem.useVariableRadii?.();
-      weightsMode = this.particleSystem.gravityModeIndex?.() === 2;
+      weightsMode = (this.particleSystem.gravityModeIndex?.() ?? 0) !== 0;
       baseRadius = this.particleSystem.particleRadius ?? this.particleRadius;
       radiusI = useVariableRadii
         ? this.particleSystem.particleRadii[i]

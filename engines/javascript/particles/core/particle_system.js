@@ -3,7 +3,7 @@ import { MouseForces } from "../forces/touch.js";
 import { Collision } from "./collision.js";
 import { collisionScales } from "./collision_scales.js";
 import { OrganicBehavior } from "../behaviors/organic.js";
-import { GravityForces, gravityModeIndex, GRAVITY_MODE } from "../forces/gravity.js";
+import { GravityForces, gravityModeIndex, GRAVITY_MODE, meanRadius, applySizeCycle, fillHashedSizePhase } from "../forces/gravity.js";
 import { eventBus } from '../../../util/eventManager.js';
 import { TickLog } from '../../../util/tickLog.js';
 import { debugManager } from '../../../util/debugManager.js';
@@ -28,6 +28,11 @@ export class ParticleSystem {
     this.particleRadii = new Float32Array(particleCount).fill(
       this.particleRadius
     );
+    this.sizePhase = new Float32Array(particleCount);
+    fillHashedSizePhase(this.sizePhase, particleCount);
+    this.cycleTime = 0;
+    this.cycleSpeed = 0.35;
+    this.cycleSpread = 1;
     // Previous step's Size flag. The off edge clears leftover T-White radii.
     this._turbSizeWasOn = false;
 
@@ -228,11 +233,15 @@ export class ParticleSystem {
       this.velocitiesX = new Float32Array(newCount);
       this.velocitiesY = new Float32Array(newCount);
       this.particleRadii = new Float32Array(newCount).fill(this.particleRadius);
+      this.sizePhase = new Float32Array(newCount);
+      fillHashedSizePhase(this.sizePhase, newCount);
     } else {
       // Just reset the particle radii if count hasn't changed
       this.particleRadii = new Float32Array(this.numParticles).fill(
         this.particleRadius
       );
+      this.sizePhase = new Float32Array(this.numParticles);
+      fillHashedSizePhase(this.sizePhase, this.numParticles);
     }
 
     this.initializeParticles();
@@ -256,6 +265,7 @@ export class ParticleSystem {
 
     // Flat spine (ledger §1). Call list only — workers own the math.
     this.advance_fields(dt);
+    this.apply_size_cycle(dt);
     this.apply_gravity(dt);
     this.apply_turbulence(dt);
     this.apply_voronoi(dt);
@@ -302,15 +312,50 @@ export class ParticleSystem {
    * One-shot: random radii in [minScale, maxScale] (T-Size B/W).
    * No-op while Size turb is on. Varied radii stay live with G-Mode none.
    */
+  cycleRunning() {
+    return (
+      this.gravityModeIndex() === GRAVITY_MODE.buoyancy &&
+      !this.turbulence?.affectScale &&
+      (this.cycleSpeed ?? 0) > 0
+    );
+  }
+
   randomizeRadii(minScale, maxScale) {
     if (this.turbulence?.affectScale) return false;
     if (!this.particleRadii) return false;
+    if (this.cycleRunning() && this.sizePhase) {
+      for (let i = 0; i < this.numParticles; i++) {
+        this.sizePhase[i] = Math.random() * Math.PI * 2;
+      }
+      return true;
+    }
     const lo = Math.min(minScale, maxScale);
     const hi = Math.max(minScale, maxScale);
     for (let i = 0; i < this.numParticles; i++) {
       this.particleRadii[i] = lo + Math.random() * (hi - lo);
     }
     return true;
+  }
+
+  apply_size_cycle(dt) {
+    if (!this.sizePhase || this.sizePhase.length < this.numParticles) {
+      this.sizePhase = new Float32Array(this.numParticles);
+      fillHashedSizePhase(this.sizePhase, this.numParticles);
+    }
+    this.cycleTime = applySizeCycle({
+      radii: this.particleRadii,
+      phases: this.sizePhase,
+      n: this.numParticles,
+      dt,
+      cycleSpeed: this.cycleSpeed,
+      cycleSpread: this.cycleSpread,
+      cycleTime: this.cycleTime,
+      particleRadius: this.particleRadius,
+      minScale: this.turbulence?.minScale ?? 0.008,
+      maxScale: this.turbulence?.maxScale ?? 0.04,
+      mode: this.gravityModeIndex(),
+      sizeOn: !!this.turbulence?.affectScale,
+    });
   }
 
   apply_gravity(dt) {
@@ -333,7 +378,12 @@ export class ParticleSystem {
     // which is the only edit that refills the buffer. Only the off edge:
     // while Size stays off the buffer belongs to the wall.
     const sizeOn = !!this.turbulence.affectScale;
-    if (!sizeOn && this._turbSizeWasOn && this.particleRadii) {
+    if (
+      !sizeOn &&
+      this._turbSizeWasOn &&
+      this.particleRadii &&
+      this.gravityModeIndex() !== GRAVITY_MODE.buoyancy
+    ) {
       this.particleRadii.fill(this.particleRadius);
     }
     this._turbSizeWasOn = sizeOn;
@@ -423,9 +473,24 @@ export class ParticleSystem {
   }
 
   damp() {
+    const mode = this.gravityModeIndex();
+    const radii = this.particleRadii;
+    const sizeDrag =
+      (mode === GRAVITY_MODE.buoyancy || mode === GRAVITY_MODE.weights) && radii;
+    if (!sizeDrag) {
+      for (let i = 0; i < this.numParticles; i++) {
+        this.velocitiesX[i] *= this.velocityDamping;
+        this.velocitiesY[i] *= this.velocityDamping;
+      }
+      return;
+    }
+    const rN = meanRadius(radii, this.numParticles, this.particleRadius);
+    const d = this.velocityDamping;
     for (let i = 0; i < this.numParticles; i++) {
-      this.velocitiesX[i] *= this.velocityDamping;
-      this.velocitiesY[i] *= this.velocityDamping;
+      const s = Math.max(Math.max(radii[i] ?? this.particleRadius, 1e-8) / rN, 0.25);
+      const retain = d ** (1 / s);
+      this.velocitiesX[i] *= retain;
+      this.velocitiesY[i] *= retain;
     }
   }
 
@@ -646,6 +711,12 @@ export class ParticleSystem {
       );
       if (simParams.gravity.mode !== undefined) {
         this.gravity.setMode(simParams.gravity.mode);
+      }
+      if (simParams.gravity.cycleSpeed !== undefined) {
+        this.cycleSpeed = simParams.gravity.cycleSpeed;
+      }
+      if (simParams.gravity.cycleSpread !== undefined) {
+        this.cycleSpread = simParams.gravity.cycleSpread;
       }
     }
 

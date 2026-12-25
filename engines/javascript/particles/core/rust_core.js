@@ -125,7 +125,9 @@ export const PARAM = {
   TURB_SWURL_SIZE: 118,
   TURB_AFFECT_SWURL: 119,
   TURB_SWURL_SIGN: 120,
-  COUNT: 121,
+  GRAVITY_CYCLE_SPEED: 121,
+  GRAVITY_CYCLE_SPREAD: 122,
+  COUNT: 123,
 };
 
 // Same stems and order as JS/Rust/C++ pattern_value (append-only after spline).
@@ -195,6 +197,7 @@ export class RustCore {
     this.vx = null;
     this.vy = null;
     this.radius = null;
+    this.sizePhase = null;
     this._gridValues = null;
     this._field = null;
     this._lastSplinePack = null;
@@ -219,6 +222,7 @@ export class RustCore {
     this.vx = new Float32Array(buffer, this.core.vx_ptr(), n);
     this.vy = new Float32Array(buffer, this.core.vy_ptr(), n);
     this.radius = new Float32Array(buffer, this.core.radius_ptr(), n);
+    this.sizePhase = new Float32Array(buffer, this.core.size_phase_ptr(), n);
   }
 
   wasmBuffer() {
@@ -250,6 +254,10 @@ export class RustCore {
       this.vx[i] = particleSystem.velocitiesX[i];
       this.vy[i] = particleSystem.velocitiesY[i];
       this.radius[i] = particleSystem.particleRadii[i];
+      if (particleSystem.sizePhase) this.sizePhase[i] = particleSystem.sizePhase[i];
+    }
+    if (this.core.set_cycle_time) {
+      this.core.set_cycle_time(particleSystem.cycleTime ?? 0);
     }
   }
 
@@ -259,6 +267,8 @@ export class RustCore {
     particleSystem.velocitiesX = this.vx;
     particleSystem.velocitiesY = this.vy;
     particleSystem.particleRadii = this.radius;
+    particleSystem.sizePhase = this.sizePhase;
+    if (this.core.cycle_time) particleSystem.cycleTime = this.core.cycle_time();
     particleSystem.particles = this.interleaved;
   }
 
@@ -270,17 +280,21 @@ export class RustCore {
     const vx = new Float32Array(n);
     const vy = new Float32Array(n);
     const radii = new Float32Array(n);
+    const phases = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       particles[i * 2] = this.x[i];
       particles[i * 2 + 1] = this.y[i];
       vx[i] = this.vx[i];
       vy[i] = this.vy[i];
       radii[i] = this.radius[i];
+      phases[i] = this.sizePhase ? this.sizePhase[i] : 0;
     }
     particleSystem.particles = particles;
     particleSystem.velocitiesX = vx;
     particleSystem.velocitiesY = vy;
     particleSystem.particleRadii = radii;
+    particleSystem.sizePhase = phases;
+    if (this.core.cycle_time) particleSystem.cycleTime = this.core.cycle_time();
     particleSystem.x = null;
     particleSystem.y = null;
   }
@@ -319,6 +333,8 @@ export class RustCore {
       p[PARAM.GRAVITY_MODE] =
         mode === "buoyancy" || mode === 1 ? 1 : mode === "weights" || mode === 2 ? 2 : 0;
     }
+    p[PARAM.GRAVITY_CYCLE_SPEED] = num(sim.gravity?.cycleSpeed, ps.cycleSpeed ?? 0.35);
+    p[PARAM.GRAVITY_CYCLE_SPREAD] = num(sim.gravity?.cycleSpread, ps.cycleSpread ?? 1);
     // Lab UI amount (0 = none) → engine retain (1 = none).
     p[PARAM.VELOCITY_DAMPING] = 1 - num(sim.simulation.velocityDamping, 0);
     // Lab UI amount → retain (same as B-Friction / boundaryDamping).

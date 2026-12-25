@@ -31,7 +31,9 @@
       "controllers": {
         "G-X": 0.032470703125,
         "G-Y": 0.07861328125,
-        "G-Mode": "buoyancy"
+        "G-Mode": "buoyancy",
+        "G-Cycle": 0.35,
+        "G-Spread": 1
       }
     },
     "collisionUi": {
@@ -90,7 +92,7 @@
         "T-AfPopulate": false,
         "T-AfScaleF": false,
         "T-AfSwurl": false,
-        "T-AfScale": true,
+        "T-AfScale": false,
         "T-Pos B/W": 1,
         "T-Pos Sens": 7.79,
         "T-Field B/W": -1,

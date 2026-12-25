@@ -87,6 +87,18 @@ impl SimCore {
         self.inner.radius.as_ptr() as u32
     }
 
+    pub fn size_phase_ptr(&self) -> u32 {
+        self.inner.size_phase.as_ptr() as u32
+    }
+
+    pub fn cycle_time(&self) -> f32 {
+        self.inner.cycle_time
+    }
+
+    pub fn set_cycle_time(&mut self, time: f32) {
+        self.inner.set_cycle_time(time);
+    }
+
     pub fn time(&self) -> f32 {
         self.inner.time
     }

@@ -1,7 +1,7 @@
 //! Panel parameters copied in from JavaScript before `step`.
 //! Indices must match `PARAM` in `src/simulation/core/rustCore.js`.
 
-pub const PARAM_COUNT: usize = 121;
+pub const PARAM_COUNT: usize = 123;
 
 pub mod id {
     pub const GRAVITY_X: usize = 0;
@@ -131,6 +131,8 @@ pub mod id {
     pub const TURB_SWURL_SIZE: usize = 118;
     pub const TURB_AFFECT_SWURL: usize = 119;
     pub const TURB_SWURL_SIGN: usize = 120;
+    pub const GRAVITY_CYCLE_SPEED: usize = 121;
+    pub const GRAVITY_CYCLE_SPREAD: usize = 122;
 }
 
 pub mod gravity_mode {
@@ -225,6 +227,10 @@ pub struct Params {
     pub gravity_enabled: bool,
     /// 0=none 1=buoyancy 2=weights. See gravity_mode.
     pub gravity_mode: u8,
+    /// Buoyancy size-cycle speed 0..1. 0 freezes radii.
+    pub gravity_cycle_speed: f32,
+    /// Buoyancy size-cycle spread 0..1 from P-Size toward T-Size B/W.
+    pub gravity_cycle_spread: f32,
     /// Playback rate for the whole tick. Not in the float pack; hosts set it.
     pub time_scale: f32,
     pub velocity_damping: f32,
@@ -359,6 +365,8 @@ impl Default for Params {
             gravity_y: 0.0,
             gravity_enabled: true,
             gravity_mode: gravity_mode::NONE,
+            gravity_cycle_speed: 0.35,
+            gravity_cycle_spread: 1.0,
             time_scale: 1.0,
             velocity_damping: 1.0,
             external_damping: 0.95,
@@ -632,5 +640,7 @@ impl Params {
         self.organic_chain_links = (g(id::ORGANIC_CHAIN_LINKS).round() as usize).clamp(1, 16);
         self.organic_chain_branch = g(id::ORGANIC_CHAIN_BRANCH).max(0.0);
         self.organic_chain_base = g(id::ORGANIC_CHAIN_BASE);
+        self.gravity_cycle_speed = g(id::GRAVITY_CYCLE_SPEED).clamp(0.0, 1.0);
+        self.gravity_cycle_spread = g(id::GRAVITY_CYCLE_SPREAD).clamp(0.0, 1.0);
     }
 }

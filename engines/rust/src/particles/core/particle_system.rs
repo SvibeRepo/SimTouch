@@ -20,6 +20,8 @@ pub struct ParticleSystem {
     pub vx: Vec<f32>,
     pub vy: Vec<f32>,
     pub radius: Vec<f32>,
+    pub size_phase: Vec<f32>,
+    pub cycle_time: f32,
     pub params: Params,
     pub time: f32,
     pub rotation: f32,
@@ -70,6 +72,12 @@ impl ParticleSystem {
             vx: vec![0.0; capacity],
             vy: vec![0.0; capacity],
             radius: vec![0.01; capacity],
+            size_phase: {
+                let mut phases = vec![0.0; capacity];
+                gravity::fill_hashed_size_phase(&mut phases, capacity);
+                phases
+            },
+            cycle_time: 0.0,
             params: Params::default(),
             time: 0.0,
             rotation: 0.0,
@@ -115,7 +123,15 @@ impl ParticleSystem {
     }
 
     pub fn set_count(&mut self, count: usize) {
+        let prev = self.count;
         self.count = count.min(self.capacity);
+        for i in prev..self.count {
+            self.size_phase[i] = gravity::hashed_size_phase(i);
+        }
+    }
+
+    pub fn set_cycle_time(&mut self, time: f32) {
+        self.cycle_time = if time.is_finite() { time } else { 0.0 };
     }
 
     pub fn apply_params(&mut self, data: &[f32]) {
@@ -161,6 +177,7 @@ impl ParticleSystem {
         if self.count == 0 {
             return;
         }
+        self.apply_size_cycle(dt);
         self.apply_gravity(dt);
         self.apply_turbulence(dt);
         self.apply_voronoi(dt);
@@ -269,6 +286,36 @@ impl ParticleSystem {
             || self.radii_differ_from_p_size()
     }
 
+    fn cycle_running(&self) -> bool {
+        self.params.gravity_mode == crate::config::params::gravity_mode::BUOYANCY
+            && !self.params.turb_affect_scale
+            && self.params.gravity_cycle_speed > 0.0
+    }
+
+    fn apply_size_cycle(&mut self, dt: f32) {
+        let speed = self.params.gravity_cycle_speed;
+        let spread = self.params.gravity_cycle_spread;
+        let particle_radius = self.params.particle_radius;
+        let min_scale = self.params.turb_min_scale;
+        let max_scale = self.params.turb_max_scale;
+        let mode = self.params.gravity_mode;
+        let size_on = self.params.turb_affect_scale;
+        self.cycle_time = gravity::apply_size_cycle(
+            &mut self.radius,
+            &self.size_phase,
+            self.count,
+            dt,
+            speed,
+            spread,
+            self.cycle_time,
+            particle_radius,
+            min_scale,
+            max_scale,
+            mode,
+            size_on,
+        );
+    }
+
     fn apply_gravity(&mut self, dt: f32) {
         let p = &self.params;
         gravity::apply(
@@ -290,6 +337,14 @@ impl ParticleSystem {
         if self.params.turb_affect_scale {
             return false;
         }
+        if self.cycle_running() {
+            for i in 0..self.count {
+                let t = ((i as u32).wrapping_mul(1103515245).wrapping_add(12345) >> 16) as f32
+                    / 65535.0;
+                self.size_phase[i] = t * std::f32::consts::TAU;
+            }
+            return true;
+        }
         let lo = min_scale.min(max_scale);
         let hi = min_scale.max(max_scale);
         let span = hi - lo;
@@ -308,7 +363,10 @@ impl ParticleSystem {
         // the theme read this buffer. Leaving it was the same spread as
         // C-RestDens at the top of its slider, until a P-Size edit refilled it.
         // Only the off edge: while Size stays off the buffer is the wall's.
-        if !p.turb_affect_scale && self.turb_size_was_on {
+        if !p.turb_affect_scale
+            && self.turb_size_was_on
+            && p.gravity_mode != crate::config::params::gravity_mode::BUOYANCY
+        {
             let base = p.particle_radius;
             for i in 0..self.count {
                 self.radius[i] = base;
@@ -436,9 +494,20 @@ impl ParticleSystem {
 
     fn damp(&mut self) {
         let d = self.params.velocity_damping;
+        let mode = self.params.gravity_mode;
+        if mode == crate::config::params::gravity_mode::NONE {
+            for i in 0..self.count {
+                self.vx[i] *= d;
+                self.vy[i] *= d;
+            }
+            return;
+        }
+        let r_n = gravity::mean_radius(&self.radius, self.count, self.params.particle_radius);
         for i in 0..self.count {
-            self.vx[i] *= d;
-            self.vy[i] *= d;
+            let s = (self.radius[i].max(1e-8) / r_n).max(0.25);
+            let retain = d.powf(1.0 / s);
+            self.vx[i] *= retain;
+            self.vy[i] *= retain;
         }
     }
 
@@ -1498,5 +1567,64 @@ mod tests {
             ps.field().iter().any(|v| v.abs() > 1e-4),
             "blur above 0 still paints the ring grid"
         );
+    }
+
+    #[test]
+    fn size_drag_small_loses_more_speed_than_large() {
+        let mut ps = swarm01_base(2);
+        ps.params.gravity_mode = crate::config::params::gravity_mode::BUOYANCY;
+        ps.params.velocity_damping = 0.9;
+        ps.params.particle_radius = 0.01;
+        // mean 0.0125, s = 0.4 and 1.6
+        ps.radius[0] = 0.005;
+        ps.radius[1] = 0.02;
+        ps.vx[0] = 1.0;
+        ps.vy[0] = 0.0;
+        ps.vx[1] = 1.0;
+        ps.vy[1] = 0.0;
+        ps.damp();
+        assert!(
+            ps.vx[0] < ps.vx[1],
+            "small should lose more speed; small={} large={}",
+            ps.vx[0],
+            ps.vx[1]
+        );
+        // mean = 0.0125, s = 0.4 and 1.6
+        let expect_small = 0.9f32.powf(1.0 / 0.4);
+        let expect_large = 0.9f32.powf(1.0 / 1.6);
+        assert!((ps.vx[0] - expect_small).abs() < 1e-5, "small {}", ps.vx[0]);
+        assert!((ps.vx[1] - expect_large).abs() < 1e-5, "large {}", ps.vx[1]);
+    }
+
+    #[test]
+    fn size_drag_retain_one_keeps_speed() {
+        let mut ps = swarm01_base(2);
+        ps.params.gravity_mode = crate::config::params::gravity_mode::WEIGHTS;
+        ps.params.velocity_damping = 1.0;
+        ps.radius[0] = 0.005;
+        ps.radius[1] = 0.02;
+        ps.vx[0] = 0.4;
+        ps.vy[0] = -0.3;
+        ps.vx[1] = 0.4;
+        ps.vy[1] = -0.3;
+        ps.damp();
+        assert!((ps.vx[0] - 0.4).abs() < 1e-6);
+        assert!((ps.vy[0] + 0.3).abs() < 1e-6);
+        assert!((ps.vx[1] - 0.4).abs() < 1e-6);
+        assert!((ps.vy[1] + 0.3).abs() < 1e-6);
+    }
+
+    #[test]
+    fn size_drag_none_mode_stays_uniform() {
+        let mut ps = swarm01_base(2);
+        ps.params.gravity_mode = crate::config::params::gravity_mode::NONE;
+        ps.params.velocity_damping = 0.9;
+        ps.radius[0] = 0.005;
+        ps.radius[1] = 0.02;
+        ps.vx[0] = 1.0;
+        ps.vx[1] = 1.0;
+        ps.damp();
+        assert!((ps.vx[0] - 0.9).abs() < 1e-6);
+        assert!((ps.vx[1] - 0.9).abs() < 1e-6);
     }
 }
