@@ -412,7 +412,7 @@ impl Default for Params {
             turb_amplitude_speed: 0.0,
             turb_blur: 0.0,
             turb_min_scale: 0.008,
-            turb_max_scale: 0.03,
+            turb_max_scale: 0.04,
             turb_size_smooth: 0.0,
             turb_bias_strength: 0.3,
             turb_bias_friction: 0.05,

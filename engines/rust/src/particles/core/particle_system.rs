@@ -1067,7 +1067,7 @@ mod tests {
         ps.params.turb_phase_speed = -1.0;
         ps.params.turb_blur = 0.8;
         ps.params.turb_min_scale = 0.008;
-        ps.params.turb_max_scale = 0.03;
+        ps.params.turb_max_scale = 0.04;
         ps.params.turb_affect_position = false;
         ps.params.turb_affect_scale = true;
         ps.params.turb_scale_field = false;

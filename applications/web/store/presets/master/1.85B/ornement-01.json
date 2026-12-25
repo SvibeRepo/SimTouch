@@ -6,20 +6,20 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.8899999856948853,
-        "FadInSpd": 0.01,
-        "FadOutSpd": 0.5,
-        "Time Step": 0.016666666666666666,
-        "SimSpeed": 0.4,
+        "Sensitivity": 0.8799999952316284,
+        "FadInSpd": 0.05000000074505806,
+        "FadOutSpd": 0.12999999523162842,
+        "Time Step": 0.017999999225139618,
+        "SimSpeed": 1,
         "Engine": "rust"
       }
     },
     "particleUi": {
       "controllers": {
-        "P-Count": 555,
-        "P-Size": 0.0020000000949949026,
+        "P-Count": 523,
+        "P-Size": 0.017000000923871994,
         "P-VeloMax": 1,
-        "P-VeloDamp": 0.168,
+        "P-VeloDamp": 0,
         "P-VeloHold": 0,
         "P-PosHold": 0,
         "P-Opacity": 1,
@@ -31,16 +31,16 @@
       "controllers": {
         "G-X": 0,
         "G-Y": 0,
-        "G-Mode": "none"
+        "G-Mode": "buoyancy"
       }
     },
     "collisionUi": {
       "controllers": {
-        "C-Repulse": 0.5,
+        "C-Repulse": 0.33000001311302185,
         "C-GridRez": 10,
         "C-Bounce": 0.8,
-        "C-Damping": 0.98,
-        "C-RestDens": 28,
+        "C-Damping": 0,
+        "C-RestDens": 14.899999618530273,
         "C-ContactDamp": true,
         "C-CorrCap": true,
         "C-GSink": true
@@ -51,7 +51,7 @@
         "B-Mode": "BOUNCE",
         "B-Scale": 1,
         "B-Repulse": 0,
-        "B-Friction": 0.2,
+        "B-Friction": 1,
         "B-Bounce": 1
       }
     },
@@ -59,54 +59,75 @@
       "modulators": []
     },
     "inputModUi": {
-      "enabled": false,
-      "sensitivity": 5,
-      "modulators": []
+      "enabled": true,
+      "sensitivity": 2.5,
+      "modulators": [
+        {
+          "type": "input",
+          "inputSource": "mic",
+          "enabled": true,
+          "frequencyBand": "None",
+          "sensitivity": 1.99,
+          "smoothing": 0.7,
+          "attack": 0.3,
+          "release": 0.95,
+          "threshold": 0.42,
+          "envelope": "Pulse",
+          "hit": "Peak-hold",
+          "step": "forward",
+          "fallThreshold": 0.02,
+          "min": 0,
+          "max": 10,
+          "targetName": "Theme",
+          "customFreq": 1000,
+          "customWidth": 100
+        }
+      ]
     },
     "turbulenceUi": {
       "controllers": {
         "T-AfPosition": false,
         "T-AfPopulate": false,
         "T-AfScaleF": false,
-        "T-AfSwurl": true,
+        "T-AfSwurl": false,
         "T-AfScale": true,
         "T-Pos B/W": 1,
-        "T-Pos Sens": 6,
-        "T-Field B/W": 0,
-        "T-Field Sens": 4.69,
+        "T-Pos Sens": 7.79,
+        "T-Field B/W": 1,
+        "T-Field Sens": 0,
         "T-Swurl B/W": 1,
-        "T-Swurl": 10,
-        "T-Swurl Size": 0.34,
-        "T-Scale": 2.130000114440918,
-        "T-Speed": 0.849,
-        "T-Size B": 0.003000000026077032,
-        "T-Size W": 0.01600000075995922,
+        "T-Swurl": 0.41999998688697815,
+        "T-Swurl Size": 0.12999999523162842,
+        "T-Scale": 6.119999885559082,
+        "T-Speed": 0.5910000205039978,
+        "T-Size B": 0.007000000216066837,
+        "T-Size W": 0.029999999329447746,
         "T-Size Smooth": 1,
-        "T-Rot": 0,
+        "T-Rot": 4.209733963012695,
         "T-RotSpd": 0,
-        "T-Decay B/W": -1,
-        "T-Decay": 0.794,
+        "T-Decay B/W": 0,
+        "T-Decay": 0,
         "T-DirX": 0,
         "T-DirY": 0,
-        "T-DomWarp": 0.376,
+        "T-DomWarp": 1,
         "T-DomWarpSp": 0,
-        "T-PatternStyle": "diamonds",
-        "T-SplineLook": "fill",
-        "T-Freq": 1.97,
+        "T-PatternStyle": "waves",
+        "T-SplineLook": "bands",
+        "T-Freq": 0.3499999940395355,
         "T-PhaseSp": -1,
         "T-Phase": 0,
         "T-Symmetry": 0,
         "T-Blur": 0,
-        "T-OffsetX": 0.1,
-        "T-OffsetY": -0.12,
+        "T-OffsetX": 0,
+        "T-OffsetY": 0,
         "T-BiasX Spd": 0,
         "T-BiasY Spd": 0,
         "T-Bias Amt": 0.3,
-        "T-Contrast": 0.5,
+        "T-Contrast": 0,
         "T-Quantize": 0,
-        "T-SplineFile": ""
+        "T-SplineFile": "flame_02.svg"
       },
-      "splineFile": "",
+      "splineFile": "flame_02.svg",
       "splineSvg": ""
     },
     "voronoiUi": {
@@ -291,7 +312,7 @@
         "showBoundary": false
       },
       "colors": {
-        "gradientPreset": "c5",
+        "gradientPreset": "c0",
         "gradientInvert": false,
         "gridBackgroundColor": [
           0,
@@ -307,7 +328,7 @@
         "J-G-Strength": 0.1,
         "J-T-BiasStrength": 0.3,
         "Enable External": true,
-        "Enable IMU": false
+        "Enable IMU": true
       }
     }
   }

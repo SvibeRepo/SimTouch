@@ -172,7 +172,7 @@ export class TurbulenceField {
     this.swurlSign = 0;
 
     this.minScale = 0.008;
-    this.maxScale = 0.03;
+    this.maxScale = 0.04;
     this.sizeSmooth = 0;
 
     this.timeOffset = timeOffset;

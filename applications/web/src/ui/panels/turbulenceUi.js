@@ -279,9 +279,9 @@ export class TurbulenceUi extends BaseUi {
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.swurlSize', value }));
     this.turbulenceSwurlSizeController.domElement.classList.add("controller-section-gap");
 
-    this.turbulenceMinScaleController = this.gui.add(turbulenceParams, "minScale", 0.001, 0.03, 0.001).name("T-Size B")
+    this.turbulenceMinScaleController = this.gui.add(turbulenceParams, "minScale", 0.001, 0.05, 0.001).name("T-Size B")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.minScale', value }));
-    this.turbulenceMaxScaleController = this.gui.add(turbulenceParams, "maxScale", 0.001, 0.03, 0.001).name("T-Size W")
+    this.turbulenceMaxScaleController = this.gui.add(turbulenceParams, "maxScale", 0.001, 0.05, 0.001).name("T-Size W")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.maxScale', value }));
     this.turbulenceSizeSmoothController = this.gui.add(turbulenceParams, "sizeSmooth", 0, 1, 0.01).name("T-Size Smooth")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.sizeSmooth', value }));

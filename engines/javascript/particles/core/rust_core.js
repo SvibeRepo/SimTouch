@@ -383,7 +383,7 @@ export class RustCore {
     p[PARAM.TURB_AMPLITUDE_SPEED] = num(field?.amplitudeSpeed, 0);
     p[PARAM.TURB_BLUR] = num(turb.blurAmount, 0);
     p[PARAM.TURB_MIN_SCALE] = num(turb.minScale, 0.008);
-    p[PARAM.TURB_MAX_SCALE] = num(turb.maxScale, 0.03);
+    p[PARAM.TURB_MAX_SCALE] = num(turb.maxScale, 0.04);
     p[PARAM.TURB_SIZE_SMOOTH] = num(turb.sizeSmooth, 0);
     p[PARAM.TURB_FIELD_STRENGTH] = num(turb.fieldStrength, turb.strength ?? 0);
     p[PARAM.TURB_FIELD_SIGN] = num(turb.fieldSign, 1);

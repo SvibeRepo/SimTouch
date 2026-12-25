@@ -3,7 +3,7 @@ import test from "node:test";
 import { compute } from "./p_size_a.js";
 
 const LO = 0.008;
-const HI = 0.03;
+const HI = 0.04;
 
 function run(radii, gain) {
   const ctx = {

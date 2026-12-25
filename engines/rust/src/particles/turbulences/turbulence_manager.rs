@@ -420,7 +420,7 @@ mod tests {
         p.turb_offset_y = -0.5;
         p.turb_affect_scale = true;
         p.turb_min_scale = 0.008;
-        p.turb_max_scale = 0.03;
+        p.turb_max_scale = 0.04;
 
         let mut field = vec![0.0; FIELD_AREA];
         let mut aux = vec![0.0; FIELD_AREA];
@@ -796,7 +796,7 @@ mod tests {
             p.turb_phase_speed = -1.0;
             p.turb_affect_scale = true;
             p.turb_min_scale = 0.008;
-            p.turb_max_scale = 0.03;
+            p.turb_max_scale = 0.04;
             p.flip_ratio = 0.0;
             p.flip_iterations = 20;
             p.flip_grid = 32;

@@ -15,7 +15,7 @@ export function compute(ctx, particleSystem, count) {
   const minScale = Number(turb?.minScale);
   const maxScale = Number(turb?.maxScale);
   const lo = Number.isFinite(minScale) ? minScale : 0.008;
-  const hi = Number.isFinite(maxScale) ? maxScale : 0.03;
+  const hi = Number.isFinite(maxScale) ? maxScale : 0.04;
   const span = hi - lo;
   const gain = ctx.simParams?.rendering?.maxDensity;
   const fallback =

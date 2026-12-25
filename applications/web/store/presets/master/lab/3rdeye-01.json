@@ -6,11 +6,11 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.71,
-        "FadInSpd": 0.04,
-        "FadOutSpd": 0,
+        "Sensitivity": 0.26,
+        "FadInSpd": 0.07,
+        "FadOutSpd": 0.16,
         "Time Step": 0.016666666666666666,
-        "SimSpeed": 0.3,
+        "SimSpeed": 0.1,
         "Engine": "rust"
       }
     },
@@ -30,17 +30,20 @@
     "gravityUi": {
       "controllers": {
         "G-X": 0,
-        "G-Y": 0
+        "G-Y": 0,
+        "G-Mode": "none"
       }
     },
     "collisionUi": {
       "controllers": {
-        "C-Enabled": true,
         "C-Repulse": 0.5,
         "C-GridRez": 10,
         "C-Bounce": 0.8,
         "C-Damping": 0.98,
-        "C-RestDens": 6.8
+        "C-RestDens": 14.1,
+        "C-ContactDamp": true,
+        "C-CorrCap": true,
+        "C-GSink": true
       }
     },
     "boundaryUi": {
@@ -67,18 +70,22 @@
         "T-AfScaleF": false,
         "T-AfSwurl": false,
         "T-AfScale": true,
-        "T-Position": 1,
+        "T-Pos B/W": 1,
         "T-Pos Sens": 3.6,
-        "T-Field": 1,
+        "T-Field B/W": 1,
         "T-Field Sens": 0.81,
+        "T-Swurl B/W": 0,
+        "T-Swurl": 0,
+        "T-Swurl Size": 0.2,
         "T-Scale": 1,
         "T-Speed": 1.917,
-        "T-Black Size": 0.003,
-        "T-White Size": 0.009,
+        "T-Size B": 0.003,
+        "T-Size W": 0.009,
         "T-Size Smooth": 0.98,
         "T-Rot": 0,
         "T-RotSpd": 0,
-        "T-Decay": 0.9717,
+        "T-Decay B/W": 0,
+        "T-Decay": 0.027,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -140,9 +147,30 @@
         "Class": false,
         "Cell Mode": false,
         "Engine": false,
-        "C-Enabled": false,
-        "T-Size Smooth": false,
+        "G-Mode": false,
+        "C-ContactDamp": false,
+        "C-CorrCap": false,
+        "C-GSink": false,
+        "T-AfSwurl": false,
+        "T-Swurl B/W": false,
+        "T-Swurl": false,
+        "T-Swurl Size": false,
         "T-SplineLook": false,
+        "Theme": false,
+        "inv.": false,
+        "Background": false,
+        "Screen Width": false,
+        "Screen Height": false,
+        "Center X Offset": false,
+        "Center Y Offset": false,
+        "Target Cells": false,
+        "Grid Gap": false,
+        "Cell Ratio": false,
+        "Grid Scale": false,
+        "Allow Cut": false,
+        "Shadow Intensity": false,
+        "Shadow Threshold": false,
+        "Blur Amount": false,
         "Enable External": false,
         "Enable IMU": false,
         "Mode": false,
@@ -174,18 +202,19 @@
         "T-AfPosition": false,
         "T-AfPopulate": false,
         "T-AfScaleF": false,
-        "T-AfSwurl": false,
         "T-AfScale": false,
-        "T-Position": false,
+        "T-Pos B/W": false,
         "T-Pos Sens": false,
-        "T-Field": false,
+        "T-Field B/W": false,
         "T-Field Sens": false,
         "T-Scale": false,
         "T-Speed": false,
-        "T-Black Size": false,
-        "T-White Size": false,
+        "T-Size B": false,
+        "T-Size W": false,
+        "T-Size Smooth": false,
         "T-Rot": false,
         "T-RotSpd": false,
+        "T-Decay B/W": false,
         "T-Decay": false,
         "T-DirX": false,
         "T-DirY": false,
@@ -237,12 +266,12 @@
     },
     "gridUi": {
       "screen": {
-        "width": 800,
-        "height": 800,
+        "width": 240,
+        "height": 240,
         "shape": "circular"
       },
       "gridSpecs": {
-        "targetCellCount": 341,
+        "targetCellCount": 338,
         "gap": 1,
         "aspectRatio": 1,
         "scale": 1,
@@ -269,6 +298,16 @@
           0,
           0
         ]
+      }
+    },
+    "inputsUi": {
+      "controllers": {
+        "J-X": 0,
+        "J-Y": 0,
+        "J-G-Strength": 0.1,
+        "J-T-BiasStrength": 0.3,
+        "Enable External": true,
+        "Enable IMU": false
       }
     }
   }

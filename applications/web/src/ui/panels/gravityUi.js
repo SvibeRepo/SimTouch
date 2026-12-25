@@ -93,7 +93,7 @@ export class GravityUi extends BaseUi {
     const ps = this.main.ps;
     if (!ps?.randomizeRadii) return;
     const minScale = turb?.minScale ?? 0.008;
-    const maxScale = turb?.maxScale ?? 0.03;
+    const maxScale = turb?.maxScale ?? 0.04;
     ps.randomizeRadii(minScale, maxScale);
     eventBus.emit("uiControlChanged", { paramPath: "gravity.rSize", value: 1 });
   }
