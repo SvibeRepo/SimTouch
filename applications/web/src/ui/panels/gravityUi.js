@@ -23,21 +23,21 @@ export class GravityUi extends BaseUi {
 
     this.initGravityControls();
     this._onParams = ({ simParams }) => {
-      this.syncRSizeEnabled(simParams);
-      this.syncModeHint(simParams);
+      this.syncGravityVisibility(simParams);
     };
     eventBus.on('simParamsUpdated', this._onParams);
     eventBus.on('uiControlChanged', this._onUiChanged = ({ paramPath }) => {
       if (
         paramPath === 'turbulence.affectScale' ||
+        paramPath === 'turbulence.minScale' ||
+        paramPath === 'turbulence.maxScale' ||
         paramPath === 'gravity.mode' ||
         paramPath === 'gravity.rSize' ||
         paramPath === 'gravity.cycleSpeed' ||
         paramPath === 'gravity.cycleSpread' ||
         paramPath === 'simulation.particleRadius'
       ) {
-        this.syncRSizeEnabled();
-        this.syncModeHint();
+        this.syncGravityVisibility();
       }
     });
   }
@@ -78,18 +78,18 @@ export class GravityUi extends BaseUi {
       .onChange((value) => {
         eventBus.emit('uiControlChanged', { paramPath: 'gravity.mode', value });
         if (this.main.ps?.gravity) this.main.ps.gravity.setMode(value);
-        this.syncModeHint();
+        this.syncGravityVisibility();
       });
 
     this.rSizeController = this.gui
       .add(this._rSizeAction, "randomize")
       .name("R Size");
 
-    // Same row: G-Mode + R Size (theme + inv. pattern).
-    this.gravityModeController.domElement.classList.add("left-input");
+    // Same row: G-Mode + R Size. Grow G-Mode so the dropdown fills the row.
+    this.gravityModeController.domElement.classList.add("left-input", "theme-select");
     this.rSizeController.domElement.classList.add("right-input");
     const modeRow = document.createElement("div");
-    modeRow.className = "theme-row-container";
+    modeRow.className = "theme-row-container gravity-mode-row";
     const children = this.gui.domElement.querySelector(".children");
     if (children) {
       children.insertBefore(modeRow, this.gravityModeController.domElement);
@@ -105,6 +105,20 @@ export class GravityUi extends BaseUi {
     } else if (children) {
       children.appendChild(this.modeHint);
     }
+
+    const turb = this.main.simParams.turbulence;
+    this.minScaleController = this.gui
+      .add(turb, "minScale", 0.001, 0.05, 0.001)
+      .name("G-MinSize")
+      .onChange((value) => {
+        eventBus.emit("uiControlChanged", { paramPath: "turbulence.minScale", value });
+      });
+    this.maxScaleController = this.gui
+      .add(turb, "maxScale", 0.001, 0.05, 0.001)
+      .name("G-MaxSize")
+      .onChange((value) => {
+        eventBus.emit("uiControlChanged", { paramPath: "turbulence.maxScale", value });
+      });
 
     this.cycleSpeedController = this.gui
       .add(this.main.simParams.gravity, "cycleSpeed", 0, 1, 0.01)
@@ -124,8 +138,19 @@ export class GravityUi extends BaseUi {
         this.syncModeHint();
       });
 
-    this.syncRSizeEnabled();
-    this.syncModeHint();
+    this.syncGravityVisibility();
+  }
+
+  gravityModeOn(simParams = this.main.simParams) {
+    const mode = simParams?.gravity?.mode;
+    return mode === "buoyancy" || mode === "weights" || mode === 1 || mode === 2;
+  }
+
+  syncGravityVisibility(simParams = this.main.simParams) {
+    this.syncRSizeEnabled(simParams);
+    this.syncSizeRange(simParams);
+    this.syncCycleVisible(simParams);
+    this.syncModeHint(simParams);
   }
 
   syncRSizeEnabled(simParams = this.main.simParams) {
@@ -133,6 +158,21 @@ export class GravityUi extends BaseUi {
     if (!this.rSizeController) return;
     if (sizeOn) this.rSizeController.disable();
     else this.rSizeController.enable();
+  }
+
+  syncSizeRange(simParams = this.main.simParams) {
+    const sizeOn = !!simParams?.turbulence?.affectScale;
+    const show = !sizeOn && this.gravityModeOn(simParams);
+    this.minScaleController?.show(show);
+    this.maxScaleController?.show(show);
+    this.minScaleController?.updateDisplay?.();
+    this.maxScaleController?.updateDisplay?.();
+  }
+
+  syncCycleVisible(simParams = this.main.simParams) {
+    const on = this.gravityModeOn(simParams);
+    this.cycleSpeedController?.show(on);
+    this.cycleSpreadController?.show(on);
   }
 
   syncModeHint(simParams = this.main.simParams) {
@@ -278,8 +318,7 @@ export class GravityUi extends BaseUi {
     safeUpdateDisplay(this.gravityModeController);
     safeUpdateDisplay(this.cycleSpeedController);
     safeUpdateDisplay(this.cycleSpreadController);
-    this.syncRSizeEnabled();
-    this.syncModeHint();
+    this.syncGravityVisibility();
   }
 
   // Clean up when UI is destroyed

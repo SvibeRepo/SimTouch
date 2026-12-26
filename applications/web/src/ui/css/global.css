@@ -246,6 +246,125 @@ select.preset-select option:hover:not(:checked) {
   text-overflow: ellipsis;
 }
 
+.class-mode-liquid-row {
+  padding-right: 8px;
+  box-sizing: border-box;
+}
+
+.class-mode-liquid-row > .controller .name {
+  width: auto !important;
+  min-width: 0;
+  padding-right: 4px;
+}
+
+.class-mode-liquid-row > .controller.option:first-child {
+  flex: 0 0 auto;
+}
+
+.class-mode-liquid-row > .controller.option:first-child .widget {
+  flex: 0 0 auto;
+  width: auto !important;
+}
+
+.class-mode-liquid-row > .controller.option:first-child .display {
+  width: auto !important;
+}
+
+.class-mode-liquid-row > .controller.option:first-child select {
+  width: 100% !important;
+}
+
+.class-mode-liquid-row > .controller.option:nth-child(2) {
+  flex: 1 1 auto;
+}
+
+.class-mode-row > .liquid-toggle,
+.liquid-row > .liquid-toggle {
+  display: inline-block;
+  flex: 0 0 50px;
+  width: 50px;
+  min-width: 50px;
+  height: 20px;
+  margin: 0;
+}
+
+.liquid-row > .liquid-melt {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.liquid-row .liquid-field {
+  flex: 0 0 auto;
+  width: auto;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.liquid-row .liquid-field .name {
+  display: none;
+}
+
+.liquid-row .liquid-field .widget {
+  flex: 0 0 auto;
+  width: auto !important;
+}
+
+.liquid-row .liquid-field .display {
+  width: auto !important;
+}
+
+.liquid-row .liquid-field select {
+  width: 100% !important;
+}
+
+.liquid-row .liquid-melt > .widget {
+  flex: 1 1 auto;
+}
+
+.pause-engine-row {
+  margin-bottom: 0;
+}
+
+.pause-engine-row > .controller.function {
+  flex: 1 1 auto;
+}
+
+.pause-engine-row > .controller.function .widget,
+.pause-engine-row > .controller.function button {
+  width: 100%;
+}
+
+.pause-engine-row > .controller.function .name {
+  width: 100% !important;
+  min-width: 0;
+  text-align: center;
+}
+
+.pause-engine-row > .controller.option {
+  flex: 0 0 auto;
+}
+
+.pause-engine-row > .controller.option .name {
+  width: auto !important;
+  min-width: 0;
+  padding-right: 6px;
+}
+
+.pause-engine-row > .controller.option .widget {
+  flex: 0 0 auto;
+  width: auto !important;
+}
+
+.pause-engine-row > .controller.option .display {
+  width: auto !important;
+  min-width: 0;
+}
+
+.pause-engine-row > .controller.option select {
+  width: 100% !important;
+  min-width: 0;
+}
+
 /* Envelope or Step shares one mic-modulator row with Hit. The visible left control takes the row when Hit is hidden. */
 .envelope-hit-row {
   display: flex;

@@ -51,8 +51,6 @@ export class ParticleUi extends BaseUi {
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'particleRenderer.color', value }));
     this.particleColorController.domElement.classList.add("particleColor-selector");
 
-    colorContainer.appendChild(this.particleColorController.domElement);
-
 
 
 
@@ -85,6 +83,7 @@ export class ParticleUi extends BaseUi {
 
     colorContainer.appendChild(veloDebugButton);
     colorContainer.appendChild(veloColorButton);
+    colorContainer.appendChild(this.particleColorController.domElement);
     this.gui.domElement.querySelector(".children").appendChild(colorContainer);
 
     this.ratioPicFlip = this.gui.add(this.main.simParams.simulation, "picFlipRatio", 0, 1, 0.01).name("PIC → FLIP")

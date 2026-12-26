@@ -4,6 +4,9 @@
     "paramUi": {
       "controllers": {
         "Class": "particle",
+        "Liquid": true,
+        "Melt": 1.4,
+        "Field": 4,
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
         "Sensitivity": 0.7400000095367432,

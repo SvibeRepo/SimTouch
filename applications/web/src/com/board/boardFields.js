@@ -69,6 +69,9 @@ export const cppByPath = {
   "turbulence.sizeSmooth": 230,
   "rendering.cellMode": 140,
   "rendering.outputClass": 167,
+  "rendering.liquid": 242,
+  "rendering.melt": 243,
+  "rendering.liquidDiv": 244,
   "rendering.maxDensity": 141,
   "colors.gradientPreset": 146,
   "colors.gradientInvert": 214,
@@ -203,6 +206,13 @@ export function encodeControl(path, value) {
     return key === undefined ? undefined : cellMode[key];
   }
   if (path === "rendering.outputClass") return value === "particle" ? 1 : 0;
+  if (path === "rendering.liquid") return value === true || value === 1 || value === "1" ? 1 : 0;
+  if (path === "rendering.liquidDiv") {
+    if (value === 8 || value === "8" || value === "1/8") return 8;
+    if (value === 4 || value === "4" || value === "1/4") return 4;
+    const n = Number(value);
+    return n === 8 ? 8 : 4;
+  }
   if (path === "boundary.mode") {
     if (value === "BOUNCE") return 0;
     if (value === "WARP") return 1;

@@ -66,25 +66,57 @@
 
 .particleColor-container {
   display: flex;
-  justify-content: space-evenly;
-  gap: 0px;
-  padding-left: 0px;
-  padding-right: 6px;
-  padding-top: 2px !important;
-  padding-bottom: 6px !important;
-  width: 100%;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 20px;
+  margin: 4px 8px 8px;
+  padding: 0;
+  width: calc(100% - 16px);
 }
 
 .particleColor-selector {
-  margin : 0 !important;
+  margin: 0 !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto !important;
+  padding: 0 !important;
+}
+
+.particleColor-selector .widget {
+  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.particleColor-selector .display {
+  flex: 0 0 8px;
+  width: 8px;
+}
+
+.particleColor-selector .display input[type="color"] {
+  width: 8px;
+}
+
+.particleColor-selector input[type="text"] {
+  width: 0;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .particleColor-container .name {
   display: none !important;
 }
 
-.particleColor-container .toggle-button{
-  flex-grow: 2 !important;
+.particleColor-container .toggle-button {
+  flex: 0 0 58px !important;
+  flex-grow: 0 !important;
+  width: 58px;
+  min-width: 58px;
+  margin: 0;
+  padding: 0;
 }
 
 .screenRez-container {
@@ -101,6 +133,22 @@
   gap: 0px;
   padding: 0px;
   width: 100%;
+}
+
+.gravity-mode-row > .left-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto !important;
+}
+
+.gravity-mode-row > .left-input .widget,
+.gravity-mode-row > .left-input select {
+  width: 100% !important;
+}
+
+.gravity-mode-row > .right-input {
+  flex: 0 0 auto;
+  padding-right: 8px !important;
 }
 
 .gravity-mode-hint {

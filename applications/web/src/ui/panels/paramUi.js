@@ -3,6 +3,15 @@ import { GridField } from "../../simulation/grid/render_modes/grid_render_manage
 import { Behaviors } from "../../simulation/particles/behaviors/organic.js";
 import { eventBus } from "../../util/eventManager.js";
 import { debugManager } from '../../util/debugManager.js';
+
+function parseLiquidDiv(value) {
+  return value === 8 || value === "8" || value === "1/8" ? 8 : 4;
+}
+
+function liquidDivLabel(value) {
+  return parseLiquidDiv(value) === 8 ? "1/8" : "1/4";
+}
+
 export class ParamUi extends BaseUi {
   constructor(main, container) {
     super(main, container);
@@ -36,8 +45,18 @@ export class ParamUi extends BaseUi {
 
     // Set initial button text based on current simParams state
     this.pauseButtonController.name(this.main.simParams.simulation.paused ? "Resume" : "Pause");
-    this.pauseButtonController.domElement.style.marginBottom = "10px";
 
+    this.engineController = this.gui.add(this.main.simParams.simulation, "engine", ["js", "rust"]).name("Engine")
+      .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.engine', value }); });
+
+    const pauseEngineRow = document.createElement("div");
+    pauseEngineRow.className = "class-mode-row pause-engine-row";
+    pauseEngineRow.appendChild(this.pauseButtonController.domElement);
+    pauseEngineRow.appendChild(this.engineController.domElement);
+    const guiChildren = this.gui.domElement.querySelector(".children");
+    if (guiChildren) {
+      guiChildren.insertBefore(pauseEngineRow, guiChildren.firstChild);
+    }
 
     this.outputClassController = this.gui
       .add(this.main.simParams.rendering, "outputClass", ["cell", "particle"])
@@ -59,15 +78,98 @@ export class ParamUi extends BaseUi {
         eventBus.emit("uiControlChanged", { paramPath: "rendering.cellMode", value });
       });
 
+    if (this.main.simParams.rendering.liquid === undefined) {
+      this.main.simParams.rendering.liquid = false;
+    }
+    if (this.main.simParams.rendering.melt === undefined) {
+      this.main.simParams.rendering.melt = 1.4;
+    }
+    this.main.simParams.rendering.liquidDiv = parseLiquidDiv(
+      this.main.simParams.rendering.liquidDiv
+    );
+
+    this.liquidButton = document.createElement("button");
+    this.liquidButton.type = "button";
+    this.liquidButton.textContent = "Liquid";
+    this.liquidButton.className = "toggle-button liquid-toggle";
+    this.liquidButton.classList.toggle("active", !!this.main.simParams.rendering.liquid);
+    this.liquidButton.addEventListener("click", () => {
+      const next = !this.main.simParams.rendering.liquid;
+      this.main.simParams.rendering.liquid = next;
+      this.liquidButton.classList.toggle("active", next);
+      this.syncLiquidRow();
+      eventBus.emit("uiControlChanged", { paramPath: "rendering.liquid", value: next });
+    });
+
     const classModeRow = document.createElement("div");
-    classModeRow.className = "class-mode-row";
+    classModeRow.className = "class-mode-row class-mode-liquid-row";
     classModeRow.appendChild(this.outputClassController.domElement);
     classModeRow.appendChild(this.fieldTypeController.domElement);
-    const guiChildren = this.gui.domElement.querySelector(".children");
-    const pauseEl = this.pauseButtonController.domElement;
-    if (guiChildren && pauseEl) {
-      guiChildren.insertBefore(classModeRow, pauseEl.nextSibling);
+    classModeRow.appendChild(this.liquidButton);
+    if (guiChildren && pauseEngineRow.parentNode === guiChildren) {
+      guiChildren.insertBefore(classModeRow, pauseEngineRow.nextSibling);
     }
+    this.liquidController = {
+      getValue: () => !!this.main.simParams.rendering.liquid,
+      setValue: (value) => {
+        const on = value === true;
+        this.main.simParams.rendering.liquid = on;
+        this.liquidButton?.classList.toggle("active", on);
+        this.syncLiquidRow();
+        eventBus.emit("uiControlChanged", { paramPath: "rendering.liquid", value: on });
+      },
+      updateDisplay: () => {
+        this.liquidButton?.classList.toggle("active", !!this.main.simParams.rendering.liquid);
+        this.syncLiquidRow();
+      },
+    };
+
+    this.liquidFieldChoice = {
+      value: liquidDivLabel(this.main.simParams.rendering.liquidDiv),
+    };
+    const fieldGui = this.gui
+      .add(this.liquidFieldChoice, "value", ["1/4", "1/8"])
+      .name("Field")
+      .onChange((value) => {
+        const div = parseLiquidDiv(value);
+        this.main.simParams.rendering.liquidDiv = div;
+        eventBus.emit("uiControlChanged", { paramPath: "rendering.liquidDiv", value: div });
+      });
+    this.liquidDivController = {
+      getValue: () => parseLiquidDiv(this.main.simParams.rendering.liquidDiv),
+      setValue: (value) => {
+        const div = parseLiquidDiv(value);
+        this.main.simParams.rendering.liquidDiv = div;
+        this.liquidFieldChoice.value = liquidDivLabel(div);
+        fieldGui.updateDisplay();
+        eventBus.emit("uiControlChanged", { paramPath: "rendering.liquidDiv", value: div });
+      },
+      updateDisplay: () => {
+        this.liquidFieldChoice.value = liquidDivLabel(this.main.simParams.rendering.liquidDiv);
+        fieldGui.updateDisplay();
+      },
+      domElement: fieldGui.domElement,
+    };
+
+    this.meltController = this.gui
+      .add(this.main.simParams.rendering, "melt", 0.6, 2.5, 0.01)
+      .name("Melt")
+      .onChange((value) => {
+        eventBus.emit("uiControlChanged", { paramPath: "rendering.melt", value });
+      });
+
+    this.liquidRow = document.createElement("div");
+    this.liquidRow.className = "class-mode-row liquid-row";
+    const meltEl = this.meltController.domElement;
+    const fieldEl = this.liquidDivController.domElement;
+    meltEl.classList.add("liquid-melt");
+    fieldEl.classList.add("liquid-field");
+    this.liquidRow.appendChild(meltEl);
+    meltEl.insertBefore(fieldEl, meltEl.querySelector(".widget"));
+    if (guiChildren && classModeRow.parentNode === guiChildren) {
+      guiChildren.insertBefore(this.liquidRow, classModeRow.nextSibling);
+    }
+    this.syncLiquidRow();
 
     // Gain: 0 = dim, 1 = bright. Converted to engine divisor at apply edge.
     this.maxDensityController = this.gui.add(this.main.simParams.rendering, "maxDensity", 0, 1, 0.01)
@@ -101,10 +203,6 @@ export class ParamUi extends BaseUi {
       .onFinishChange((value) => {
         if (this.db) console.log(`Animation speed: ${value}x`);
       });
-    this.timeScaleController.domElement.style.marginBottom = "12px";
-
-    this.engineController = this.gui.add(this.main.simParams.simulation, "engine", ["js", "rust"]).name("Engine")
-      .onChange((value) => { eventBus.emit('uiControlChanged', { paramPath: 'simulation.engine', value }); });
 
   }
   //#endregion
@@ -115,6 +213,9 @@ export class ParamUi extends BaseUi {
     targets["Cell Mode"] = this.fieldTypeController;
     // Legacy factory / user presets still key the mode as "Mode".
     targets["Mode"] = this.fieldTypeController;
+    targets["Liquid"] = this.liquidController;
+    targets["Field"] = this.liquidDivController;
+    targets["Melt"] = this.meltController;
     targets["Sensitivity"] = this.maxDensityController;
     targets["FadInSpd"] = this.fadeInSpeedController;
     targets["FadOutSpd"] = this.fadeOutSpeedController;
@@ -154,8 +255,20 @@ export class ParamUi extends BaseUi {
         targets.Class.setValue(outputClass);
       }
 
+      // Older presets have no Liquid key. Load them as disks.
+      if (targets.Liquid && typeof targets.Liquid.setValue === "function") {
+        targets.Liquid.setValue(data.controllers.Liquid === true);
+      }
+      if (targets.Melt && typeof targets.Melt.setValue === "function") {
+        const melt = Number(data.controllers.Melt);
+        targets.Melt.setValue(Number.isFinite(melt) ? melt : 1.4);
+      }
+      if (targets.Field && typeof targets.Field.setValue === "function") {
+        targets.Field.setValue(parseLiquidDiv(data.controllers.Field));
+      }
+
       for (const [key, value] of Object.entries(data.controllers)) {
-        if (key === "Class") continue;
+        if (key === "Class" || key === "Liquid" || key === "Melt" || key === "Field") continue;
         if (targets[key] && typeof targets[key].setValue === "function") {
           targets[key].setValue(value);
         }
@@ -185,12 +298,20 @@ export class ParamUi extends BaseUi {
     // Update render mode controllers
     safeUpdateDisplay(this.outputClassController);
     safeUpdateDisplay(this.fieldTypeController);
+    safeUpdateDisplay(this.liquidController);
+    safeUpdateDisplay(this.liquidDivController);
+    safeUpdateDisplay(this.meltController);
     safeUpdateDisplay(this.maxDensityController);
     safeUpdateDisplay(this.fadeInSpeedController);
     safeUpdateDisplay(this.fadeOutSpeedController);
     safeUpdateDisplay(this.timeStepController);
     safeUpdateDisplay(this.timeScaleController);
     safeUpdateDisplay(this.engineController);
+  }
+
+  syncLiquidRow() {
+    if (!this.liquidRow) return;
+    this.liquidRow.style.display = this.main.simParams.rendering.liquid ? "flex" : "none";
   }
 
   get db() {

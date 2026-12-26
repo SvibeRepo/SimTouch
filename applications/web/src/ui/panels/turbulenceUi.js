@@ -283,6 +283,10 @@ export class TurbulenceUi extends BaseUi {
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.minScale', value }));
     this.turbulenceMaxScaleController = this.gui.add(turbulenceParams, "maxScale", 0.001, 0.05, 0.001).name("T-Size W")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.maxScale', value }));
+    eventBus.on('uiControlChanged', ({ paramPath }) => {
+      if (paramPath === 'turbulence.minScale') this.turbulenceMinScaleController?.updateDisplay?.();
+      if (paramPath === 'turbulence.maxScale') this.turbulenceMaxScaleController?.updateDisplay?.();
+    });
     this.turbulenceSizeSmoothController = this.gui.add(turbulenceParams, "sizeSmooth", 0, 1, 0.01).name("T-Size Smooth")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.sizeSmooth', value }));
     this.turbulenceSizeSmoothController.domElement.classList.add("controller-section-gap");
@@ -954,6 +958,10 @@ export class TurbulenceUi extends BaseUi {
     this.turbulenceMinScaleController?.show(sizeOn);
     this.turbulenceMaxScaleController?.show(sizeOn);
     this.turbulenceSizeSmoothController?.show(sizeOn);
+    if (sizeOn) {
+      this.turbulenceMinScaleController?.updateDisplay?.();
+      this.turbulenceMaxScaleController?.updateDisplay?.();
+    }
   }
 
   syncSplinePatternVisibility(patternStyle) {

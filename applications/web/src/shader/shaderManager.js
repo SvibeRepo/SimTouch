@@ -297,6 +297,24 @@ export class ShaderManager {
             }
         `,
     },
+    liquidBlit: {
+      vert: `
+          attribute vec2 position;
+          varying vec2 vUv;
+          void main() {
+            vUv = position * 0.5 + 0.5;
+            gl_Position = vec4(position, 0.0, 1.0);
+          }
+        `,
+      frag: `
+          precision mediump float;
+          varying vec2 vUv;
+          uniform sampler2D uTex;
+          void main() {
+            gl_FragColor = texture2D(uTex, vUv);
+          }
+        `,
+    },
     barGraph: {
       vert: `
         attribute vec2 position; // Base quad vertex (0 to 1)

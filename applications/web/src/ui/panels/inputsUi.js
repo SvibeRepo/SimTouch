@@ -1,6 +1,7 @@
 import { BaseUi } from "../baseUi.js";
 import { debugManager } from "../../util/debugManager.js";
 import { boardLink } from "../../com/board/boardLink.js";
+import { applyJoystickSlider } from "../../input/joystickSlider.js";
 
 export class InputsUi extends BaseUi {
   constructor(main, container) {
@@ -386,29 +387,17 @@ export class InputsUi extends BaseUi {
     // Add X position slider
     this.joystickXController = this.sliderFolder.add(joystickPosition, "x", -1, 1, 0.01).name("J-X")
       .onChange((value) => {
-        if (this.main.joystickRenderer) {
-          // Update the joystick X position (scaled to -10,10 range)
-          this.main.joystickRenderer.joystickX = value * 10;
-          this.main.joystickRenderer.joystickActive = true;
-
-          // Apply the changes immediately to both gravity and turbulence
-          this.main.joystickRenderer.updateGravityUI();
-          this.main.joystickRenderer.updateTurbulenceBiasUI();
-        }
+        applyJoystickSlider(this.main.joystickRenderer, "x", value, {
+          driveGravity: !this._applyingPreset,
+        });
       });
 
     // Add Y position slider
     this.joystickYController = this.sliderFolder.add(joystickPosition, "y", -1, 1, 0.01).name("J-Y")
       .onChange((value) => {
-        if (this.main.joystickRenderer) {
-          // Update the joystick Y position (scaled to -10,10 range)
-          this.main.joystickRenderer.joystickY = value * 10;
-          this.main.joystickRenderer.joystickActive = true;
-
-          // Apply the changes immediately to both gravity and turbulence
-          this.main.joystickRenderer.updateGravityUI();
-          this.main.joystickRenderer.updateTurbulenceBiasUI();
-        }
+        applyJoystickSlider(this.main.joystickRenderer, "y", value, {
+          driveGravity: !this._applyingPreset,
+        });
       });
 
     // Wait until controllers are created, then register them as modulation targets
@@ -605,11 +594,18 @@ export class InputsUi extends BaseUi {
     }
     // Older presets omit Enable IMU. Treat that as off so a leftover ON cannot stick.
     if (controllers["Enable IMU"] === undefined) controllers["Enable IMU"] = false;
-    for (const [key, value] of Object.entries(controllers)) {
-      if (key === "Enable EMU") continue;
-      if (targets[key] && typeof targets[key].setValue === "function") {
-        targets[key].setValue(value);
+    // Gravity is applied before Inputs. Restoring J-X/J-Y must not mark the
+    // joystick active and write 0,0 over that preset G-X/G-Y.
+    this._applyingPreset = true;
+    try {
+      for (const [key, value] of Object.entries(controllers)) {
+        if (key === "Enable EMU") continue;
+        if (targets[key] && typeof targets[key].setValue === "function") {
+          targets[key].setValue(value);
+        }
       }
+    } finally {
+      this._applyingPreset = false;
     }
     return true;
   }

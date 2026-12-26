@@ -775,6 +775,9 @@ class BoardLink {
     return [
       "rendering.outputClass",
       "rendering.cellMode",
+      "rendering.liquid",
+      "rendering.melt",
+      "rendering.liquidDiv",
       "simulation.particleCount",
       "simulation.particleRadius",
       "turbulence.affectScale",

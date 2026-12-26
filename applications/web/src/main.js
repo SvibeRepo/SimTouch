@@ -21,6 +21,7 @@ import { SoundVisualizer } from "./sound/soundVisualizer.js";
 import { GridGenRenderer } from "./renderer/gridGenRenderer.js";
 import { BoundaryRenderer } from "./renderer/boundaryRenderer.js";
 import { ParticleRenderer } from "./renderer/particleRenderer.js";
+import { LiquidRenderer } from "./renderer/liquidRenderer.js";
 // Udp
 import { ModulatorManager } from "./input/modulatorManager.js";
 import { comManager } from "./com/comManager.js";
@@ -72,7 +73,12 @@ export class Main {
         outputClass: "particle",
         cellMode: "Velocity",
         // Gain 0..1 (0 = dim, 1 = bright). Linear divisor flip of prior engine max 2.10.
-        maxDensity: 0.83193
+        maxDensity: 0.83193,
+        // Lab Liquid wax. Off keeps particle disks. Melt fattens coarse-field kernels.
+        liquid: false,
+        melt: 1.4,
+        // Coarse field divisor: 4 = 1/4 glass, 8 = 1/8 glass.
+        liquidDiv: 4
       },
       // Duration (0 = instant, 0.5 = longest). Linear-in-time from prior rates 0.1 / 0.05.
       smoothing: {
@@ -282,6 +288,7 @@ export class Main {
     this.modulatorManager = new ModulatorManager();
 
     this.particleRenderer = new ParticleRenderer(this.gl, this.shaderManager);
+    this.liquidRenderer = new LiquidRenderer(this.gl, this.shaderManager);
     this.gridGenRenderer = new GridGenRenderer(
       this.gl,
       this.shaderManager,
@@ -456,6 +463,16 @@ export class Main {
     if (this.simParams.rendering.outputClass === "particle") {
       const levels = this.gridGenRenderer.computeParticleLevels();
       const gradientValues = this.gridGenRenderer.gradient?.getValues?.();
+      if (this.simParams.rendering.liquid) {
+        this.liquidRenderer.draw(buffers, {
+          levels,
+          gradientValues,
+          melt: this.simParams.rendering.melt,
+          liquidDiv: this.simParams.rendering.liquidDiv,
+          background: this.gridParams?.colors?.gridBackgroundColor,
+        });
+        return;
+      }
       this.particleRenderer.draw(buffers, { levels, gradientValues });
       return;
     }
