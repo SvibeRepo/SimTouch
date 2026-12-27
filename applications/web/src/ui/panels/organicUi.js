@@ -47,7 +47,6 @@ export class OrganicUi extends BaseUi {
 
   initOrganicControls() {
     const organicParams = this.main.simParams.organic;
-    const organicBehavior = this.main.ps.organicBehavior;
 
     this.behaviorTypeController = this.gui
       .add(organicParams, "behavior", Object.values(Behaviors))
@@ -59,11 +58,7 @@ export class OrganicUi extends BaseUi {
 
     this.behaviorTypeController.domElement.classList.add("full-width");
     this.addGlobalForceControl();
-
-    this.fluidFolder = this.gui.addFolder("Fluid Parameters");
-    this.swarmFolder = this.gui.addFolder("Swarm Parameters");
-    this.automataFolder = this.gui.addFolder("Automata Parameters");
-    this.chainFolder = this.gui.addFolder("Chain Parameters");
+    this.addBehaviorSpacer();
 
     this.initFluidControls();
     this.initSwarmControls();
@@ -71,6 +66,19 @@ export class OrganicUi extends BaseUi {
     this.initChainControls();
 
     this.updateOrganicFolders(organicParams.behavior);
+  }
+
+  addBehaviorSpacer() {
+    this.behaviorSpacer = document.createElement("div");
+    this.behaviorSpacer.className = "organic-behavior-spacer";
+    this.behaviorSpacer.style.cssText = "height:12px;width:100%";
+    const children = this.gui.domElement.querySelector(".children");
+    if (children && this.globalRadiusController?.domElement) {
+      children.insertBefore(
+        this.behaviorSpacer,
+        this.globalRadiusController.domElement.nextSibling
+      );
+    }
   }
 
   addGlobalForceControl() {
@@ -88,11 +96,11 @@ export class OrganicUi extends BaseUi {
     if (!organicParams || !organicParams.Fluid) return;
     const fluidParams = organicParams.Fluid;
 
-    this.fluidSurfaceTensionController = this.fluidFolder.add(fluidParams, "surfaceTension", 0, 1).name("F-SurfaceT")
+    this.fluidSurfaceTensionController = this.gui.add(fluidParams, "surfaceTension", 0, 1).name("F-SurfaceT")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Fluid.surfaceTension', value }));
-    this.fluidViscosityController = this.fluidFolder.add(fluidParams, "viscosity", 0, 1).name("F-Visco")
+    this.fluidViscosityController = this.gui.add(fluidParams, "viscosity", 0, 1).name("F-Visco")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Fluid.viscosity', value }));
-    this.fluidDampingController = this.fluidFolder.add(fluidParams, "damping", 0, 1).name("F-Damp")
+    this.fluidDampingController = this.gui.add(fluidParams, "damping", 0, 1).name("F-Damp")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Fluid.damping', value }));
   }
 
@@ -101,13 +109,13 @@ export class OrganicUi extends BaseUi {
     if (!organicParams || !organicParams.Swarm) return;
     const swarmParams = organicParams.Swarm;
 
-    this.swarmCohesionController = this.swarmFolder.add(swarmParams, "cohesion", 0, 2).name("S-Cohesion")
+    this.swarmCohesionController = this.gui.add(swarmParams, "cohesion", 0, 2).name("S-Cohesion")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Swarm.cohesion', value }));
-    this.swarmAlignmentController = this.swarmFolder.add(swarmParams, "alignment", 0, 2).name("S-Align")
+    this.swarmAlignmentController = this.gui.add(swarmParams, "alignment", 0, 2).name("S-Align")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Swarm.alignment', value }));
-    this.swarmSeparationController = this.swarmFolder.add(swarmParams, "separation", 0, 2).name("S-Separation")
+    this.swarmSeparationController = this.gui.add(swarmParams, "separation", 0, 2).name("S-Separation")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Swarm.separation', value }));
-    this.swarmMaxSpeedController = this.swarmFolder.add(swarmParams, "maxSpeed", 0, 1).name("S-MaxSpeed")
+    this.swarmMaxSpeedController = this.gui.add(swarmParams, "maxSpeed", 0, 1).name("S-MaxSpeed")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Swarm.maxSpeed', value }));
   }
 
@@ -116,11 +124,11 @@ export class OrganicUi extends BaseUi {
     if (!organicParams || !organicParams.Automata) return;
     const automataParams = organicParams.Automata;
 
-    this.automataRepulsionController = this.automataFolder.add(automataParams, "repulsion", 0, 2).name("A-Repulse")
+    this.automataRepulsionController = this.gui.add(automataParams, "repulsion", 0, 2).name("A-Repulse")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Automata.repulsion', value }));
-    this.automataAttractionController = this.automataFolder.add(automataParams, "attraction", 0, 10).name("A-Attract")
+    this.automataAttractionController = this.gui.add(automataParams, "attraction", 0, 10).name("A-Attract")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Automata.attraction', value }));
-    this.automataThresholdController = this.automataFolder.add(automataParams, "threshold", 0, 1).name("A-Threshold")
+    this.automataThresholdController = this.gui.add(automataParams, "threshold", 0, 1).name("A-Threshold")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Automata.threshold', value }));
   }
 
@@ -129,64 +137,71 @@ export class OrganicUi extends BaseUi {
     if (!organicParams || !organicParams.Chain) return;
     const chainParams = organicParams.Chain;
 
-    this.chainLinkDistController = this.chainFolder.add(chainParams, "linkDistance", 0.01, 50, 0.1).name("Ch-LinkDist")
+    this.chainLinkDistController = this.gui.add(chainParams, "linkDistance", 0.01, 50, 0.1).name("Ch-LinkDist")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Chain.linkDistance', value }));
-    this.chainLinkStrengthController = this.chainFolder.add(chainParams, "linkStrength", 0, 10).name("Ch-LinkStr")
+    this.chainLinkStrengthController = this.gui.add(chainParams, "linkStrength", 0, 10).name("Ch-LinkStr")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Chain.linkStrength', value }));
-    this.chainAlignController = this.chainFolder.add(chainParams, "alignment", 0, 10, 0.1).name("Ch-Align")
+    this.chainAlignController = this.gui.add(chainParams, "alignment", 0, 10, 0.1).name("Ch-Align")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Chain.alignment', value }));
-    this.chainBranchController = this.chainFolder.add(chainParams, "branchProb", 0, 10, 1).name("Ch-Branch")
+    this.chainBranchController = this.gui.add(chainParams, "branchProb", 0, 10, 1).name("Ch-Branch")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Chain.branchProb', value }));
-    this.chainMaxLinksController = this.chainFolder.add(chainParams, "maxLinks", 2, 100, 1).name("Ch-MaxLen")
+    this.chainMaxLinksController = this.gui.add(chainParams, "maxLinks", 2, 100, 1).name("Ch-MaxLen")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Chain.maxLinks', value }));
   }
 
   updateOrganicFolders(mode) {
-    const fluidEnabled = mode === "Fluid";
-    const swarmEnabled = mode === "Swarm";
-    const automataEnabled = mode === "Automata";
-    const chainEnabled = mode === "Chain";
-    if (this.db) console.log(`Updating organic folders for mode: ${mode}`);
+    const behaviorOn =
+      mode === "Fluid" || mode === "Swarm" || mode === "Automata" || mode === "Chain";
+    if (this.db) console.log(`Updating organic controls for mode: ${mode}`);
 
-    const enableControllers = (folder, enabled) => {
-      if (!folder || !folder.controllers) {
-        return;
-      }
-
-      folder.controllers.forEach((controller) => {
-        if (controller.enable) controller.enable(enabled);
-      });
-    };
-
-    // Set folder visibility based on active mode
-    if (fluidEnabled) {
-      this.fluidFolder.open();
-      this.swarmFolder.close();
-      this.automataFolder.close();
-      this.chainFolder.close();
-    } else if (swarmEnabled) {
-      this.fluidFolder.close();
-      this.swarmFolder.open();
-      this.automataFolder.close();
-      this.chainFolder.close();
-    } else if (automataEnabled) {
-      this.fluidFolder.close();
-      this.swarmFolder.close();
-      this.automataFolder.open();
-      this.chainFolder.close();
-    } else if (chainEnabled) {
-      this.fluidFolder.close();
-      this.swarmFolder.close();
-      this.automataFolder.close();
-      this.chainFolder.open();
-    } else {
-      this.fluidFolder.open();
-      this.swarmFolder.open();
-      this.automataFolder.open();
-      this.chainFolder.open();
+    this.globalForceController?.show(behaviorOn);
+    this.globalRadiusController?.show(behaviorOn);
+    if (this.behaviorSpacer) {
+      this.behaviorSpacer.style.display = behaviorOn ? "" : "none";
     }
 
-    // Update the organic behavior mode
+    const showGroup = (controllers, on) => {
+      for (const controller of controllers) {
+        controller?.show(on);
+      }
+    };
+
+    showGroup(
+      [
+        this.fluidSurfaceTensionController,
+        this.fluidViscosityController,
+        this.fluidDampingController,
+      ],
+      mode === "Fluid"
+    );
+    showGroup(
+      [
+        this.swarmCohesionController,
+        this.swarmAlignmentController,
+        this.swarmSeparationController,
+        this.swarmMaxSpeedController,
+      ],
+      mode === "Swarm"
+    );
+    showGroup(
+      [
+        this.automataRepulsionController,
+        this.automataAttractionController,
+        this.automataThresholdController,
+      ],
+      mode === "Automata"
+    );
+    showGroup(
+      [
+        this.chainLinkDistController,
+        this.chainLinkStrengthController,
+        this.chainAlignController,
+        this.chainBranchController,
+        this.chainMaxLinksController,
+      ],
+      mode === "Chain"
+    );
+
     if (this.main.ps && this.main.ps.organicBehavior) {
       this.main.ps.organicBehavior.currentBehavior = mode;
     }
@@ -246,6 +261,9 @@ export class OrganicUi extends BaseUi {
         }
       }
       this.updateControllerDisplays();
+      this.updateOrganicFolders(
+        this.behaviorTypeController?.getValue?.() ?? this.main.simParams.organic.behavior
+      );
       return true;
     } catch (error) {
       console.error("Error applying Organics preset:", error);
