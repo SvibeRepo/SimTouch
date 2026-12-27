@@ -6,9 +6,9 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.6700000166893005,
+        "Sensitivity": 0.8999999761581421,
         "FadInSpd": 0.029999999329447746,
-        "FadOutSpd": 0.39,
+        "FadOutSpd": 0.2800000011920929,
         "Time Step": 0.027000000700354576,
         "SimSpeed": 1,
         "Engine": "rust"
@@ -17,7 +17,7 @@
     "particleUi": {
       "controllers": {
         "P-Count": 333,
-        "P-Size": 0.01600000075995922,
+        "P-Size": 0.017999999225139618,
         "P-VeloMax": 1,
         "P-VeloDamp": 0,
         "P-VeloHold": 0,
@@ -36,10 +36,10 @@
     },
     "collisionUi": {
       "controllers": {
-        "C-Repulse": 0,
+        "C-Repulse": 0.17000000178813934,
         "C-GridRez": 10,
-        "C-Bounce": 0.8,
-        "C-Damping": 0,
+        "C-Bounce": 0,
+        "C-Damping": 1,
         "C-RestDens": 0,
         "C-ContactDamp": true,
         "C-CorrCap": true,
@@ -60,26 +60,26 @@
     },
     "inputModUi": {
       "enabled": true,
-      "sensitivity": 0.9,
+      "sensitivity": 5,
       "modulators": [
         {
           "type": "input",
           "inputSource": "mic",
           "enabled": true,
-          "frequencyBand": "LowMid",
-          "sensitivity": 1.57,
+          "frequencyBand": "Custom",
+          "sensitivity": 2.11,
           "smoothing": 0.7,
           "attack": 0,
           "release": 0,
-          "threshold": 0.42,
-          "envelope": "Follow",
+          "threshold": 0.58,
+          "envelope": "Pulse",
           "hit": "Rise",
           "fallThreshold": 0,
-          "min": 0.6,
-          "max": 1.06,
+          "min": 0.98,
+          "max": 0.75,
           "targetName": "T-Scale",
-          "customFreq": 1000,
-          "customWidth": 100
+          "customFreq": 1750,
+          "customWidth": 2270
         }
       ]
     },
@@ -89,23 +89,23 @@
         "T-AfPopulate": true,
         "T-AfScaleF": false,
         "T-AfSwurl": false,
-        "T-AfScale": true,
+        "T-AfScale": false,
         "T-Pos B/W": 1,
-        "T-Pos Sens": 10,
+        "T-Pos Sens": 6.929999828338623,
         "T-Field B/W": 1,
         "T-Field Sens": 3.369999885559082,
         "T-Swurl B/W": 0,
         "T-Swurl": 0,
         "T-Swurl Size": 0.2,
-        "T-Scale": 0.609374463558197,
+        "T-Scale": 1.086833119392395,
         "T-Speed": 0,
-        "T-Size B": 0.0010000000474974513,
-        "T-Size W": 0.02199999988079071,
-        "T-Size Smooth": 1,
+        "T-Size B": 0.0020000000949949026,
+        "T-Size W": 0.019999999552965164,
+        "T-Size Smooth": 0.6899999976158142,
         "T-Rot": 0,
         "T-RotSpd": 0,
         "T-Decay B/W": 0,
-        "T-Decay": 0,
+        "T-Decay": 0.5,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -121,7 +121,7 @@
         "T-OffsetY": 0,
         "T-BiasX Spd": 0,
         "T-BiasY Spd": 0,
-        "T-Bias Amt": 0.3,
+        "T-Bias Amt": 0.30000001192092896,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
         "T-SplineFile": "heart_02.svg"
@@ -318,6 +318,16 @@
           0,
           0
         ]
+      }
+    },
+    "inputsUi": {
+      "controllers": {
+        "J-X": 0,
+        "J-Y": 0,
+        "J-G-Strength": 0.1,
+        "J-T-BiasStrength": 0.3,
+        "Enable External": true,
+        "Enable IMU": false
       }
     }
   }

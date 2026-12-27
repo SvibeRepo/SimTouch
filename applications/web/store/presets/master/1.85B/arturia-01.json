@@ -6,7 +6,7 @@
         "Class": "particle",
         "Cell Mode": "Velocity",
         "Mode": "Velocity",
-        "Sensitivity": 0.91,
+        "Sensitivity": 0.8600000143051147,
         "FadInSpd": 0.029999999329447746,
         "FadOutSpd": 0.20000000298023224,
         "Time Step": 0.024000000208616257,
@@ -17,7 +17,7 @@
     "particleUi": {
       "controllers": {
         "P-Count": 364,
-        "P-Size": 0.012,
+        "P-Size": 0.012000000104308128,
         "P-VeloMax": 0.46000000834465027,
         "P-VeloDamp": 0.026000000536441803,
         "P-VeloHold": 0,
@@ -36,11 +36,11 @@
     },
     "collisionUi": {
       "controllers": {
-        "C-Repulse": 2.190000057220459,
+        "C-Repulse": 1.100000023841858,
         "C-GridRez": 16,
         "C-Bounce": 0,
         "C-Damping": 1,
-        "C-RestDens": 24.200000762939453,
+        "C-RestDens": 16.8,
         "C-ContactDamp": true,
         "C-CorrCap": true,
         "C-GSink": true
@@ -122,13 +122,13 @@
     },
     "turbulenceUi": {
       "controllers": {
-        "T-AfPosition": false,
-        "T-AfPopulate": true,
+        "T-AfPosition": true,
+        "T-AfPopulate": false,
         "T-AfScaleF": true,
         "T-AfSwurl": false,
         "T-AfScale": true,
         "T-Pos B/W": 1,
-        "T-Pos Sens": 0.89,
+        "T-Pos Sens": 0.5,
         "T-Field B/W": -1,
         "T-Field Sens": 0.73,
         "T-Swurl B/W": 0,
@@ -136,13 +136,13 @@
         "T-Swurl Size": 0.2,
         "T-Scale": 1,
         "T-Speed": 0,
-        "T-Size B": 0.002,
-        "T-Size W": 0.012,
-        "T-Size Smooth": 1,
+        "T-Size B": 0.0020000000949949026,
+        "T-Size W": 0.012000000104308128,
+        "T-Size Smooth": 0.9100000262260437,
         "T-Rot": 0,
         "T-RotSpd": 0,
         "T-Decay B/W": 1,
-        "T-Decay": 0.9179999828338623,
+        "T-Decay": 0.9959999918937683,
         "T-DirX": 0,
         "T-DirY": 0,
         "T-DomWarp": 0,
@@ -158,7 +158,7 @@
         "T-OffsetY": 0,
         "T-BiasX Spd": 0,
         "T-BiasY Spd": 0,
-        "T-Bias Amt": 0.30000001192092896,
+        "T-Bias Amt": 0.3,
         "T-Contrast": 0.5,
         "T-Quantize": 0,
         "T-SplineFile": "arturia.svg"
@@ -355,6 +355,16 @@
           0,
           0
         ]
+      }
+    },
+    "inputsUi": {
+      "controllers": {
+        "J-X": 0,
+        "J-Y": 0,
+        "J-G-Strength": 0.1,
+        "J-T-BiasStrength": 0.3,
+        "Enable External": true,
+        "Enable IMU": false
       }
     }
   }
