@@ -281,7 +281,7 @@ export class TurbulenceUi extends BaseUi {
 
     this.turbulenceMinScaleController = this.gui.add(turbulenceParams, "minScale", 0.001, 0.05, 0.001).name("T-Size B")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.minScale', value }));
-    this.turbulenceMaxScaleController = this.gui.add(turbulenceParams, "maxScale", 0.001, 0.05, 0.001).name("T-Size W")
+    this.turbulenceMaxScaleController = this.gui.add(turbulenceParams, "maxScale", 0.001, 0.08, 0.001).name("T-Size W")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'turbulence.maxScale', value }));
     eventBus.on('uiControlChanged', ({ paramPath }) => {
       if (paramPath === 'turbulence.minScale') this.turbulenceMinScaleController?.updateDisplay?.();

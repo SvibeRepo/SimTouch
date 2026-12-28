@@ -114,7 +114,7 @@ export class GravityUi extends BaseUi {
         eventBus.emit("uiControlChanged", { paramPath: "turbulence.minScale", value });
       });
     this.maxScaleController = this.gui
-      .add(turb, "maxScale", 0.001, 0.05, 0.001)
+      .add(turb, "maxScale", 0.001, 0.08, 0.001)
       .name("G-MaxSize")
       .onChange((value) => {
         eventBus.emit("uiControlChanged", { paramPath: "turbulence.maxScale", value });

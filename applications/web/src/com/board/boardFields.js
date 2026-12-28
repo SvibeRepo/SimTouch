@@ -208,10 +208,13 @@ export function encodeControl(path, value) {
   if (path === "rendering.outputClass") return value === "particle" ? 1 : 0;
   if (path === "rendering.liquid") return value === true || value === 1 || value === "1" ? 1 : 0;
   if (path === "rendering.liquidDiv") {
+    if (value === 16 || value === "16" || value === "1/16") return 16;
     if (value === 8 || value === "8" || value === "1/8") return 8;
     if (value === 4 || value === "4" || value === "1/4") return 4;
     const n = Number(value);
-    return n === 8 ? 8 : 4;
+    if (n === 16) return 16;
+    if (n === 8) return 8;
+    return 4;
   }
   if (path === "boundary.mode") {
     if (value === "BOUNCE") return 0;

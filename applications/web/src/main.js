@@ -77,7 +77,7 @@ export class Main {
         // Lab Liquid wax. Off keeps particle disks. Melt fattens coarse-field kernels.
         liquid: false,
         melt: 1.4,
-        // Coarse field divisor: 4 = 1/4 glass, 8 = 1/8 glass.
+        // Coarse field divisor: 4 = 1/4 glass, 8 = 1/8 glass, 16 = 1/16 glass.
         liquidDiv: 4
       },
       // Duration (0 = instant, 0.5 = longest). Linear-in-time from prior rates 0.1 / 0.05.

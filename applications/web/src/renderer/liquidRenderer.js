@@ -5,7 +5,9 @@ const THRESHOLD = 0.42;
 const EDGE = 0.1;
 
 function fieldDiv(value) {
-  return value === 8 || value === "8" || value === "1/8" ? 8 : FIELD_DIV_DEFAULT;
+  if (value === 16 || value === "16" || value === "1/16") return 16;
+  if (value === 8 || value === "8" || value === "1/8") return 8;
+  return FIELD_DIV_DEFAULT;
 }
 
 function clamp(v, lo, hi) {
@@ -34,7 +36,7 @@ function sampleField(buf, fw, fh, x, y) {
 }
 
 /**
- * Lab Liquid wax. Coarse CPU density field at 1/4 or 1/8 glass, then expand.
+ * Lab Liquid wax. Coarse CPU density field at 1/4, 1/8, or 1/16 glass, then expand.
  * Kernel radius follows live particle radii × Melt. Theme levels tint the fill.
  */
 export class LiquidRenderer extends BaseRenderer {

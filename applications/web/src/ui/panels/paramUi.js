@@ -5,11 +5,16 @@ import { eventBus } from "../../util/eventManager.js";
 import { debugManager } from '../../util/debugManager.js';
 
 function parseLiquidDiv(value) {
-  return value === 8 || value === "8" || value === "1/8" ? 8 : 4;
+  if (value === 16 || value === "16" || value === "1/16") return 16;
+  if (value === 8 || value === "8" || value === "1/8") return 8;
+  return 4;
 }
 
 function liquidDivLabel(value) {
-  return parseLiquidDiv(value) === 8 ? "1/8" : "1/4";
+  const div = parseLiquidDiv(value);
+  if (div === 16) return "1/16";
+  if (div === 8) return "1/8";
+  return "1/4";
 }
 
 export class ParamUi extends BaseUi {
@@ -128,7 +133,7 @@ export class ParamUi extends BaseUi {
       value: liquidDivLabel(this.main.simParams.rendering.liquidDiv),
     };
     const fieldGui = this.gui
-      .add(this.liquidFieldChoice, "value", ["1/4", "1/8"])
+      .add(this.liquidFieldChoice, "value", ["1/4", "1/8", "1/16"])
       .name("Field")
       .onChange((value) => {
         const div = parseLiquidDiv(value);
@@ -152,7 +157,7 @@ export class ParamUi extends BaseUi {
     };
 
     this.meltController = this.gui
-      .add(this.main.simParams.rendering, "melt", 0.6, 2.5, 0.01)
+      .add(this.main.simParams.rendering, "melt", 0.6, 4, 0.01)
       .name("Melt")
       .onChange((value) => {
         eventBus.emit("uiControlChanged", { paramPath: "rendering.melt", value });
