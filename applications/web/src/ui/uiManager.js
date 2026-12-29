@@ -7,6 +7,7 @@ import { InputModulationUi } from "./panels/inputModulationUi.js";
 import { PresetUi } from "./panels/presetUi.js";
 import { PlaylistUi } from "./panels/playlistUi.js";
 import { PresetManager } from "../presets/presetManager.js";
+import { applyPresetUrl } from "../presets/presetUrl.js";
 import { InputsUi } from "./panels/inputsUi.js";
 import { DebugUi } from "./panels/debugUi.js";
 import { ParamUi } from "./panels/paramUi.js";
@@ -261,6 +262,7 @@ export class UiManager {
     // Dropdowns already show selectedPreset; apply so UI (Noise/Spline folders,
     // controllers, modulators) matches those names instead of init defaults.
     this.presetManager.applySelectedPresetsAtStartup();
+    applyPresetUrl(this.presetManager, window.location.search);
   }
 
   // Update method for UiManager

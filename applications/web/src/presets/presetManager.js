@@ -35,6 +35,7 @@ export class PresetManager {
     this.uiComponents = uiComponents;
     this.presetControls = {};
     this.eventListeners = {};
+    this.urlBoardLocked = false;
 
     // Define minimal defaults (used if storage is empty AND factory defaults are missing for type)
     const minimalTurbulenceDefaults = { Default: { controllers: {} } };
@@ -434,6 +435,10 @@ export class PresetManager {
     const handler = this.getHandler(PresetManager.TYPES.MASTER);
     if (!handler?.setActiveBoardIfPresent) return false;
     if (!board) return false;
+    if (this.urlBoardLocked) {
+      console.warn(`[presets] hello board "${board}" ignored; URL board is locked`);
+      return false;
+    }
     const folder = matchBoardFolder(board, handler.getBoards());
     if (!folder) {
       console.warn(`[presets] hello board "${board}" not in store; keeping ${handler.getActiveBoard()}`);
