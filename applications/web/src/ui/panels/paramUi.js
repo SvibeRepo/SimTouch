@@ -17,6 +17,25 @@ function liquidDivLabel(value) {
   return "1/4";
 }
 
+function parseLiquidExpand(value) {
+  if (value === 6 || value === "6" || value === "1/16") return 6;
+  if (value === 13 || value === "13" || value === "1/8") return 13;
+  if (value === 25 || value === "25" || value === "1/4") return 25;
+  if (value === 50 || value === "50" || value === "1/2") return 50;
+  if (value === 75 || value === "75" || value === "3/4") return 75;
+  return 100;
+}
+
+function liquidExpandLabel(value) {
+  const pct = parseLiquidExpand(value);
+  if (pct === 6) return "1/16";
+  if (pct === 13) return "1/8";
+  if (pct === 25) return "1/4";
+  if (pct === 50) return "1/2";
+  if (pct === 75) return "3/4";
+  return "1";
+}
+
 export class ParamUi extends BaseUi {
   constructor(main, container) {
     super(main, container);
@@ -92,6 +111,9 @@ export class ParamUi extends BaseUi {
     this.main.simParams.rendering.liquidDiv = parseLiquidDiv(
       this.main.simParams.rendering.liquidDiv
     );
+    this.main.simParams.rendering.liquidExpand = parseLiquidExpand(
+      this.main.simParams.rendering.liquidExpand
+    );
 
     this.liquidButton = document.createElement("button");
     this.liquidButton.type = "button";
@@ -156,6 +178,33 @@ export class ParamUi extends BaseUi {
       domElement: fieldGui.domElement,
     };
 
+    this.liquidExpandChoice = {
+      value: liquidExpandLabel(this.main.simParams.rendering.liquidExpand),
+    };
+    const expandGui = this.gui
+      .add(this.liquidExpandChoice, "value", ["1", "3/4", "1/2", "1/4", "1/8", "1/16"])
+      .name("Expand")
+      .onChange((value) => {
+        const pct = parseLiquidExpand(value);
+        this.main.simParams.rendering.liquidExpand = pct;
+        eventBus.emit("uiControlChanged", { paramPath: "rendering.liquidExpand", value: pct });
+      });
+    this.liquidExpandController = {
+      getValue: () => parseLiquidExpand(this.main.simParams.rendering.liquidExpand),
+      setValue: (value) => {
+        const pct = parseLiquidExpand(value);
+        this.main.simParams.rendering.liquidExpand = pct;
+        this.liquidExpandChoice.value = liquidExpandLabel(pct);
+        expandGui.updateDisplay();
+        eventBus.emit("uiControlChanged", { paramPath: "rendering.liquidExpand", value: pct });
+      },
+      updateDisplay: () => {
+        this.liquidExpandChoice.value = liquidExpandLabel(this.main.simParams.rendering.liquidExpand);
+        expandGui.updateDisplay();
+      },
+      domElement: expandGui.domElement,
+    };
+
     this.meltController = this.gui
       .add(this.main.simParams.rendering, "melt", 0.6, 4, 0.01)
       .name("Melt")
@@ -167,10 +216,14 @@ export class ParamUi extends BaseUi {
     this.liquidRow.className = "class-mode-row liquid-row";
     const meltEl = this.meltController.domElement;
     const fieldEl = this.liquidDivController.domElement;
+    const expandEl = this.liquidExpandController.domElement;
     meltEl.classList.add("liquid-melt");
     fieldEl.classList.add("liquid-field");
+    expandEl.classList.add("liquid-expand");
     this.liquidRow.appendChild(meltEl);
-    meltEl.insertBefore(fieldEl, meltEl.querySelector(".widget"));
+    const meltWidget = meltEl.querySelector(".widget");
+    meltEl.insertBefore(fieldEl, meltWidget);
+    meltEl.insertBefore(expandEl, meltWidget);
     if (guiChildren && classModeRow.parentNode === guiChildren) {
       guiChildren.insertBefore(this.liquidRow, classModeRow.nextSibling);
     }
@@ -220,6 +273,7 @@ export class ParamUi extends BaseUi {
     targets["Mode"] = this.fieldTypeController;
     targets["Liquid"] = this.liquidController;
     targets["Field"] = this.liquidDivController;
+    targets["Expand"] = this.liquidExpandController;
     targets["Melt"] = this.meltController;
     targets["Sensitivity"] = this.maxDensityController;
     targets["FadInSpd"] = this.fadeInSpeedController;
@@ -271,9 +325,12 @@ export class ParamUi extends BaseUi {
       if (targets.Field && typeof targets.Field.setValue === "function") {
         targets.Field.setValue(parseLiquidDiv(data.controllers.Field));
       }
+      if (targets.Expand && typeof targets.Expand.setValue === "function") {
+        targets.Expand.setValue(parseLiquidExpand(data.controllers.Expand));
+      }
 
       for (const [key, value] of Object.entries(data.controllers)) {
-        if (key === "Class" || key === "Liquid" || key === "Melt" || key === "Field") continue;
+        if (key === "Class" || key === "Liquid" || key === "Melt" || key === "Field" || key === "Expand") continue;
         if (targets[key] && typeof targets[key].setValue === "function") {
           targets[key].setValue(value);
         }
@@ -305,6 +362,7 @@ export class ParamUi extends BaseUi {
     safeUpdateDisplay(this.fieldTypeController);
     safeUpdateDisplay(this.liquidController);
     safeUpdateDisplay(this.liquidDivController);
+    safeUpdateDisplay(this.liquidExpandController);
     safeUpdateDisplay(this.meltController);
     safeUpdateDisplay(this.maxDensityController);
     safeUpdateDisplay(this.fadeInSpeedController);

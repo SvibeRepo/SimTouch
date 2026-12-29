@@ -778,6 +778,7 @@ class BoardLink {
       "rendering.liquid",
       "rendering.melt",
       "rendering.liquidDiv",
+      "rendering.liquidExpand",
       "simulation.particleCount",
       "simulation.particleRadius",
       "turbulence.affectScale",

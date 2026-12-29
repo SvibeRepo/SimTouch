@@ -1,6 +1,7 @@
 import { BaseRenderer } from "./baseRenderer.js";
 
 const FIELD_DIV_DEFAULT = 4;
+const EXPAND_DEFAULT = 100;
 const THRESHOLD = 0.42;
 const EDGE = 0.1;
 
@@ -8,6 +9,22 @@ function fieldDiv(value) {
   if (value === 16 || value === "16" || value === "1/16") return 16;
   if (value === 8 || value === "8" || value === "1/8") return 8;
   return FIELD_DIV_DEFAULT;
+}
+
+function liquidExpandPct(value) {
+  if (value === 6 || value === "6" || value === "1/16") return 6;
+  if (value === 13 || value === "13" || value === "1/8") return 13;
+  if (value === 25 || value === "25" || value === "1/4") return 25;
+  if (value === 50 || value === "50" || value === "1/2") return 50;
+  if (value === 75 || value === "75" || value === "3/4") return 75;
+  return EXPAND_DEFAULT;
+}
+
+function expandSpan(glass, pct) {
+  if (pct >= 100) return Math.max(1, glass);
+  if (pct === 6) return Math.max(1, Math.round(glass / 16));
+  if (pct === 13) return Math.max(1, Math.round(glass / 8));
+  return Math.max(1, Math.round((glass * pct) / 100));
 }
 
 function clamp(v, lo, hi) {
@@ -36,7 +53,8 @@ function sampleField(buf, fw, fh, x, y) {
 }
 
 /**
- * Lab Liquid wax. Coarse CPU density field at 1/4, 1/8, or 1/16 glass, then expand.
+ * Lab Liquid wax. Coarse CPU density field at 1/4, 1/8, or 1/16 glass, then expand
+ * onto a wax raster at glass × Expand (1, 3/4, 1/2, 1/4, 1/8, 1/16). LINEAR blit scales to canvas.
  * Kernel radius follows live particle radii × Melt. Theme levels tint the fill.
  */
 export class LiquidRenderer extends BaseRenderer {
@@ -47,7 +65,10 @@ export class LiquidRenderer extends BaseRenderer {
     this.fieldH = 0;
     this.glassW = 0;
     this.glassH = 0;
+    this.waxW = 0;
+    this.waxH = 0;
     this.fieldDiv = FIELD_DIV_DEFAULT;
+    this.expandPct = EXPAND_DEFAULT;
     this.density = new Float32Array(0);
     this.weighted = new Float32Array(0);
     this.rgba = new Uint8Array(0);
@@ -66,27 +87,36 @@ export class LiquidRenderer extends BaseRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
-  ensureSize(glassW, glassH, div) {
+  ensureSize(glassW, glassH, div, expand) {
     const useDiv = fieldDiv(div);
+    const useExpand = liquidExpandPct(expand);
     const fw = Math.max(1, Math.ceil(glassW / useDiv));
     const fh = Math.max(1, Math.ceil(glassH / useDiv));
+    const waxW = expandSpan(glassW, useExpand);
+    const waxH = expandSpan(glassH, useExpand);
     if (
       this.glassW === glassW &&
       this.glassH === glassH &&
       this.fieldDiv === useDiv &&
+      this.expandPct === useExpand &&
       this.fieldW === fw &&
-      this.fieldH === fh
+      this.fieldH === fh &&
+      this.waxW === waxW &&
+      this.waxH === waxH
     ) {
       return;
     }
     this.glassW = glassW;
     this.glassH = glassH;
     this.fieldDiv = useDiv;
+    this.expandPct = useExpand;
     this.fieldW = fw;
     this.fieldH = fh;
+    this.waxW = waxW;
+    this.waxH = waxH;
     this.density = new Float32Array(fw * fh);
     this.weighted = new Float32Array(fw * fh);
-    this.rgba = new Uint8Array(glassW * glassH * 4);
+    this.rgba = new Uint8Array(waxW * waxH * 4);
   }
 
   splat(view, levels, melt) {
@@ -137,8 +167,8 @@ export class LiquidRenderer extends BaseRenderer {
   }
 
   expand(gradientValues, background) {
-    const glassW = this.glassW;
-    const glassH = this.glassH;
+    const waxW = this.waxW;
+    const waxH = this.waxH;
     const fw = this.fieldW;
     const fh = this.fieldH;
     const rgba = this.rgba;
@@ -147,15 +177,15 @@ export class LiquidRenderer extends BaseRenderer {
     const bgB = Math.round(clamp(background[2] ?? 0, 0, 1) * 255);
     const lo = THRESHOLD - EDGE;
     const hi = THRESHOLD + EDGE;
-    const scaleX = fw / glassW;
-    const scaleY = fh / glassH;
+    const scaleX = fw / waxW;
+    const scaleY = fh / waxH;
 
-    for (let gy = 0; gy < glassH; gy++) {
+    for (let gy = 0; gy < waxH; gy++) {
       const fy = (gy + 0.5) * scaleY - 0.5;
-      for (let gx = 0; gx < glassW; gx++) {
+      for (let gx = 0; gx < waxW; gx++) {
         const fx = (gx + 0.5) * scaleX - 0.5;
         const dens = sampleField(this.density, fw, fh, fx, fy);
-        const o = (gy * glassW + gx) * 4;
+        const o = (gy * waxW + gx) * 4;
         if (dens <= lo) {
           rgba[o] = bgR;
           rgba[o + 1] = bgG;
@@ -190,8 +220,8 @@ export class LiquidRenderer extends BaseRenderer {
       gl.TEXTURE_2D,
       0,
       gl.RGBA,
-      this.glassW,
-      this.glassH,
+      this.waxW,
+      this.waxH,
       0,
       gl.RGBA,
       gl.UNSIGNED_BYTE,
@@ -215,7 +245,7 @@ export class LiquidRenderer extends BaseRenderer {
 
   /**
    * @param {object} view SoA buffers from particleBuffers
-   * @param {{ levels?: Float32Array|null, gradientValues?: Array|null, melt?: number, liquidDiv?: number, background?: number[] }} [opts]
+   * @param {{ levels?: Float32Array|null, gradientValues?: Array|null, melt?: number, liquidDiv?: number, liquidExpand?: number, background?: number[] }} [opts]
    */
   draw(view, opts = {}) {
     if (!view || typeof view.count !== "number") {
@@ -224,7 +254,7 @@ export class LiquidRenderer extends BaseRenderer {
     const canvas = this.gl.canvas;
     const glassW = canvas.width || 1;
     const glassH = canvas.height || 1;
-    this.ensureSize(glassW, glassH, opts.liquidDiv);
+    this.ensureSize(glassW, glassH, opts.liquidDiv, opts.liquidExpand);
     this.splat(view, opts.levels, opts.melt);
     this.expand(opts.gradientValues, opts.background || [0, 0, 0]);
     this.blit();

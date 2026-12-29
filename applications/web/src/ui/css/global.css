@@ -317,6 +317,30 @@ select.preset-select option:hover:not(:checked) {
   width: 100% !important;
 }
 
+.liquid-row .liquid-expand {
+  flex: 0 0 auto;
+  width: auto;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+.liquid-row .liquid-expand .name {
+  display: none;
+}
+
+.liquid-row .liquid-expand .widget {
+  flex: 0 0 auto;
+  width: auto !important;
+}
+
+.liquid-row .liquid-expand .display {
+  width: auto !important;
+}
+
+.liquid-row .liquid-expand select {
+  width: 100% !important;
+}
+
 .liquid-row .liquid-melt > .widget {
   flex: 1 1 auto;
 }

@@ -78,7 +78,9 @@ export class Main {
         liquid: false,
         melt: 1.4,
         // Coarse field divisor: 4 = 1/4 glass, 8 = 1/8 glass, 16 = 1/16 glass.
-        liquidDiv: 4
+        liquidDiv: 4,
+        // Wax raster as glass percent: 100 = 1, 75 = 3/4, 50 = 1/2, 25 = 1/4.
+        liquidExpand: 100
       },
       // Duration (0 = instant, 0.5 = longest). Linear-in-time from prior rates 0.1 / 0.05.
       smoothing: {
@@ -468,6 +470,7 @@ export class Main {
           gradientValues,
           melt: this.simParams.rendering.melt,
           liquidDiv: this.simParams.rendering.liquidDiv,
+          liquidExpand: this.simParams.rendering.liquidExpand,
           background: this.gridParams?.colors?.gridBackgroundColor,
         });
         return;

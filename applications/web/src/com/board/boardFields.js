@@ -72,6 +72,7 @@ export const cppByPath = {
   "rendering.liquid": 242,
   "rendering.melt": 243,
   "rendering.liquidDiv": 244,
+  "rendering.liquidExpand": 219,
   "rendering.maxDensity": 141,
   "colors.gradientPreset": 146,
   "colors.gradientInvert": 214,
@@ -243,6 +244,17 @@ export function encodeControl(path, value) {
     if (n === 16) return 16;
     if (n === 8) return 8;
     return 4;
+  }
+  if (path === "rendering.liquidExpand") {
+    if (value === 6 || value === "6" || value === "1/16") return 6;
+    if (value === 13 || value === "13" || value === "1/8") return 13;
+    if (value === 25 || value === "25" || value === "1/4") return 25;
+    if (value === 50 || value === "50" || value === "1/2") return 50;
+    if (value === 75 || value === "75" || value === "3/4") return 75;
+    if (value === 100 || value === "100" || value === "1") return 100;
+    const n = Number(value);
+    if (n === 6 || n === 13 || n === 25 || n === 50 || n === 75) return n;
+    return 100;
   }
   if (path === "boundary.mode") {
     if (value === "BOUNCE") return 0;
