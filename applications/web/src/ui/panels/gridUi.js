@@ -1,4 +1,3 @@
-import GUI from "lil-gui";
 import { BaseUi } from "../baseUi.js";
 import { eventBus } from '../../util/eventManager.js';
 import { PresetManager } from "../../presets/presetManager.js";
@@ -30,11 +29,7 @@ export class GridUi extends BaseUi {
     this.presetControls = null;
 
     try {
-      this.gui.title("Grid");
-      const appearance = new GUI({ container: this.gui.domElement.parentElement, title: "Appearance" });
-      appearance.domElement.classList.add("gui-titleless");
-      this.gui.domElement.parentElement.insertBefore(appearance.domElement, this.gui.domElement);
-      this.appearanceGui = appearance;
+      this.gui.title("Theme");
 
       // Initialize internal UI state with deep copies
       this.uiGridParams = {
@@ -49,15 +44,11 @@ export class GridUi extends BaseUi {
       // this.viewScale = 1.0;
       this.initGridControls();
 
-      this.gui.open(false);
+      this.gui.open();
+      this.gridFolder?.open(false);
     } catch (error) {
       console.error("Error initializing GridUi:", error);
     }
-  }
-
-  dispose() {
-    this.appearanceGui?.destroy();
-    super.dispose();
   }
 
   get db() {
@@ -78,18 +69,6 @@ export class GridUi extends BaseUi {
     //   .onChange((value) => { this.viewScale = value; });
 
 
-    // Create main folders in a logical hierarchy
-    const gridParamFolder = this.gui.addFolder("Grid Parameters");
-    const statsFolder = this.gui.addFolder("Grid Statistics");
-    const offsetFolder = this.gui.addFolder("Offsets");
-    const displayFolder = this.gui.addFolder("Display Options");
-    const shadowFolder = this.gui.addFolder("Shadow");
-    displayFolder.open(false);
-    offsetFolder.open(false);
-    shadowFolder.open(false);
-
-
-
     const gradient = this.main.gridGenRenderer.gradient;
 
     // Theme + inv. on one row (same pattern as screen W×H)
@@ -98,7 +77,7 @@ export class GridUi extends BaseUi {
     }
     const presetOptions = gradient.getPresetOptions();
 
-    this.themeController = this.appearanceGui
+    this.themeController = this.gui
       .add(this.uiGridParams.colors, "gradientPreset", presetOptions)
       .name("Theme")
       .onChange((presetName) => {
@@ -106,7 +85,7 @@ export class GridUi extends BaseUi {
       });
     this.themeController.domElement.classList.add("left-input", "theme-select");
 
-    this.invertController = this.appearanceGui
+    this.invertController = this.gui
       .add(this.uiGridParams.colors, "gradientInvert")
       .name("inv.")
       .onChange((value) => {
@@ -116,15 +95,15 @@ export class GridUi extends BaseUi {
 
     const themeRow = document.createElement("div");
     themeRow.classList = "theme-row-container";
-    const appearanceChildren = this.appearanceGui.domElement.querySelector(".children");
-    appearanceChildren.insertBefore(themeRow, this.themeController.domElement);
+    const themeChildren = this.gui.domElement.querySelector(".children");
+    themeChildren.insertBefore(themeRow, this.themeController.domElement);
     themeRow.appendChild(this.themeController.domElement);
     themeRow.appendChild(this.invertController.domElement);
 
     this.backgroundColorUi = {
       color: rgbToHex(this.uiGridParams.colors.gridBackgroundColor)
     };
-    this.backgroundColorController = this.appearanceGui
+    this.backgroundColorController = this.gui
       .addColor(this.backgroundColorUi, "color")
       .name("Background")
       .onChange((hex) => {
@@ -132,6 +111,17 @@ export class GridUi extends BaseUi {
         this.uiGridParams.colors.gridBackgroundColor = rgb;
         eventBus.emit('gridChanged', { paramPath: 'colors.gridBackgroundColor', value: rgb });
       });
+
+    const gridFolder = this.gui.addFolder("Grid");
+    this.gridFolder = gridFolder;
+    const gridParamFolder = gridFolder.addFolder("Grid Parameters");
+    const statsFolder = gridFolder.addFolder("Grid Statistics");
+    const offsetFolder = gridFolder.addFolder("Offsets");
+    const displayFolder = gridFolder.addFolder("Display Options");
+    const shadowFolder = gridFolder.addFolder("Shadow");
+    displayFolder.open(false);
+    offsetFolder.open(false);
+    shadowFolder.open(false);
 
 
     // --- SCREEN CONFIGURATION ---
@@ -181,13 +171,13 @@ export class GridUi extends BaseUi {
       this.screenShapeButton.textContent = this.uiGridParams.screen.shape === "rectangular" ? "R" : "C";
     });
 
-    // Add the button container to the GUI children
-    const guiChildren = this.gui.domElement.querySelector(".children");
-    if (!guiChildren) {
+    // Add the button container to the Grid folder
+    const gridChildren = this.gridFolder.domElement.querySelector(".children");
+    if (!gridChildren) {
       throw new Error("GUI children container not found");
     }
 
-    guiChildren.insertBefore(screenRezContainer, guiChildren.firstChild);
+    gridChildren.insertBefore(screenRezContainer, gridChildren.firstChild);
 
 
 
@@ -314,7 +304,7 @@ export class GridUi extends BaseUi {
       return;
     }
 
-    const gridContainer = this.gui.domElement.querySelector(".children");
+    const gridContainer = this.gridFolder.domElement.querySelector(".children");
     if (gridContainer) {
       this.presetControls = this.presetManager.createPresetControls(
         PresetManager.TYPES.GRID,
