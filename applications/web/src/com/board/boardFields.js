@@ -99,6 +99,24 @@ export const cppByPath = {
   "boardPerf.turbParallel": 226,
   "boardPerf.modeOnce": 227,
   "boardPerf.paintStamp": 228,
+  // Organic Behavior. 245..255 then 60..65 (registry indices are u8).
+  "organic.behavior": 245,
+  "organic.globalForce": 246,
+  "organic.globalRadius": 247,
+  "organic.Fluid.surfaceTension": 248,
+  "organic.Fluid.viscosity": 249,
+  "organic.Swarm.cohesion": 250,
+  "organic.Swarm.alignment": 251,
+  "organic.Swarm.separation": 252,
+  "organic.Swarm.maxSpeed": 253,
+  "organic.Automata.repulsion": 254,
+  "organic.Automata.attraction": 255,
+  "organic.Automata.threshold": 60,
+  "organic.Chain.linkDistance": 61,
+  "organic.Chain.linkStrength": 62,
+  "organic.Chain.alignment": 63,
+  "organic.Chain.branchProb": 64,
+  "organic.Chain.maxLinks": 65,
 };
 
 // Connect / product defaults — must match C++ SimConfig and Com → Board perf labels.
@@ -162,6 +180,16 @@ export const PATTERN_NAMES = [
 ];
 
 const patternStyle = Object.fromEntries(PATTERN_NAMES.map((name, i) => [name, i]));
+
+const organicBehavior = {
+  none: 0,
+  fluid: 1,
+  swarm: 2,
+  automata: 3,
+  chain: 4,
+};
+
+const ORGANIC_BEHAVIOR_NAMES = ["None", "Fluid", "Swarm", "Automata", "Chain"];
 
 const cellMode = {
   "--- NOISE ---": 0,
@@ -231,6 +259,13 @@ export function encodeControl(path, value) {
     if (key === "weights" || key === "2") return 2;
     return 0;
   }
+  if (path === "organic.behavior") {
+    const key = String(value).toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(organicBehavior, key)) return organicBehavior[key];
+    const n = Number(value);
+    if (Number.isFinite(n)) return Math.max(0, Math.min(4, Math.round(n)));
+    return 0;
+  }
   return undefined;
 }
 
@@ -262,6 +297,10 @@ export function decodeControl(path, value) {
     if (i === 1) return "buoyancy";
     if (i === 2) return "weights";
     return "none";
+  }
+  if (path === "organic.behavior") {
+    const i = Math.max(0, Math.min(4, Math.round(Number(value))));
+    return ORGANIC_BEHAVIOR_NAMES[i];
   }
   return value;
 }

@@ -959,6 +959,9 @@ class BoardLink {
     if (path === "gravity.mode" && this.ui.main?.ps?.gravity) {
       this.ui.main.ps.gravity.setMode?.(this.ui.main.simParams?.gravity?.mode);
     }
+    if (path === "organic.behavior") {
+      this.ui.organicUi?.updateOrganicFolders?.(decoded);
+    }
     const objects = new Map();
     indexTree(this.ui.main?.simParams, "", objects);
     indexTree(this.ui.gridUi?.uiGridParams, "", objects);

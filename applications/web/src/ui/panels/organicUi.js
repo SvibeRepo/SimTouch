@@ -100,8 +100,6 @@ export class OrganicUi extends BaseUi {
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Fluid.surfaceTension', value }));
     this.fluidViscosityController = this.gui.add(fluidParams, "viscosity", 0, 1).name("F-Visco")
       .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Fluid.viscosity', value }));
-    this.fluidDampingController = this.gui.add(fluidParams, "damping", 0, 1).name("F-Damp")
-      .onChange(value => eventBus.emit('uiControlChanged', { paramPath: 'organic.Fluid.damping', value }));
   }
 
   initSwarmControls() {
@@ -170,7 +168,6 @@ export class OrganicUi extends BaseUi {
       [
         this.fluidSurfaceTensionController,
         this.fluidViscosityController,
-        this.fluidDampingController,
       ],
       mode === "Fluid"
     );
@@ -215,7 +212,6 @@ export class OrganicUi extends BaseUi {
 
     if (this.fluidSurfaceTensionController) targets["F-SurfaceT"] = this.fluidSurfaceTensionController;
     if (this.fluidViscosityController) targets["F-Visco"] = this.fluidViscosityController;
-    if (this.fluidDampingController) targets["F-Damp"] = this.fluidDampingController;
 
     if (this.swarmCohesionController) targets["S-Cohesion"] = this.swarmCohesionController;
     if (this.swarmAlignmentController) targets["S-Align"] = this.swarmAlignmentController;
@@ -288,7 +284,6 @@ export class OrganicUi extends BaseUi {
 
     safeUpdateDisplay(this.fluidSurfaceTensionController);
     safeUpdateDisplay(this.fluidViscosityController);
-    safeUpdateDisplay(this.fluidDampingController);
 
     safeUpdateDisplay(this.swarmCohesionController);
     safeUpdateDisplay(this.swarmAlignmentController);

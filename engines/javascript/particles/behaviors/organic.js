@@ -21,7 +21,6 @@ export class OrganicBehavior {
         radius: 20,
         surfaceTension: 0.5,
         viscosity: 0.2,
-        damping: 0.98,
         mode: "Fluid",
       },
       Swarm: {
@@ -121,7 +120,6 @@ export class OrganicBehavior {
       if (organicParams.Fluid) {
         this.params.Fluid.surfaceTension = organicParams.Fluid.surfaceTension ?? this.params.Fluid.surfaceTension;
         this.params.Fluid.viscosity = organicParams.Fluid.viscosity ?? this.params.Fluid.viscosity;
-        this.params.Fluid.damping = organicParams.Fluid.damping ?? this.params.Fluid.damping;
       }
       if (organicParams.Swarm) {
         this.params.Swarm.cohesion = organicParams.Swarm.cohesion ?? this.params.Swarm.cohesion;

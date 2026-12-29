@@ -160,8 +160,7 @@ export class Main {
         globalRadius: 30,
         Fluid: {
           surfaceTension: 0.5,
-          viscosity: 0.2,
-          damping: 0.98
+          viscosity: 0.2
         },
         Swarm: {
           cohesion: 1.0,
