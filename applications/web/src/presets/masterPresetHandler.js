@@ -1,6 +1,7 @@
 import { PresetBaseHandler } from "./presetBaseHandler.js";
 import { debugManager } from "../util/debugManager.js";
 import { presetFlags } from "./presetFlags.js";
+import { syncFeatureGroupFolders } from "./featureGroupFolders.js";
 import {
   DEFAULT_BOARD,
   isBoardFolderName,
@@ -373,6 +374,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
       success = false;
     }
 
+    syncFeatureGroupFolders(this.uiComponents);
     return success;
   }
 
@@ -456,6 +458,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
           if (this.db) console.log(`Successfully applied master preset: ${presetName}`);
         }
       }
+      syncFeatureGroupFolders(this.uiComponents);
       return success;
     }
 
@@ -526,6 +529,7 @@ export class MasterPresetHandler extends PresetBaseHandler {
       if (this.db) console.log(`Successfully applied master preset: ${presetName}`);
     }
 
+    syncFeatureGroupFolders(this.uiComponents);
     return allSuccess;
   }
 
