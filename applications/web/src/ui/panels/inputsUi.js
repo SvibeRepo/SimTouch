@@ -2,6 +2,11 @@ import { BaseUi } from "../baseUi.js";
 import { debugManager } from "../../util/debugManager.js";
 import { boardLink } from "../../com/board/boardLink.js";
 import { applyJoystickSlider } from "../../input/joystickSlider.js";
+import {
+  ACCEL_SENSITIVITY_DEFAULT,
+  readAccelSensitivity,
+  writeAccelSensitivity,
+} from "./inputsPreset.js";
 
 export class InputsUi extends BaseUi {
   constructor(main, container) {
@@ -310,15 +315,15 @@ export class InputsUi extends BaseUi {
     const externalInput = this.main.externalInput;
     const imuForces = externalInput.imuForces;
 
-    // Accel sensitivity
-    this.accelSensitivity = 1.0;
-    this.imuInputFolder
+    // Accel sensitivity. The slider is the lab source of truth for JS, Rust, and the board.
+    this.accelSensitivity = ACCEL_SENSITIVITY_DEFAULT;
+    this.accelSensitivityController = this.imuInputFolder
       .add(this, "accelSensitivity", 0.1, 5.0, 0.1)
       .name("Accel Sensitivity")
       .onChange((value) => {
-        externalInput.setAccelSensitivity(value);
-        boardLink.syncImu();
+        this.applyAccelSensitivity(value);
       });
+    this.applyAccelSensitivity(this.accelSensitivity);
 
     // Calibration button
     const calibrateButton = {
@@ -574,6 +579,14 @@ export class InputsUi extends BaseUi {
     return targets;
   }
 
+  applyAccelSensitivity(value) {
+    const next = Number(value);
+    this.accelSensitivity = Number.isFinite(next) ? next : ACCEL_SENSITIVITY_DEFAULT;
+    this.accelSensitivityController?.updateDisplay?.();
+    this.main.externalInput?.setAccelSensitivity?.(this.accelSensitivity);
+    boardLink.syncImu();
+  }
+
   getData() {
     const controllers = {};
     const targets = this.getControlTargets();
@@ -582,6 +595,7 @@ export class InputsUi extends BaseUi {
         controllers[key] = controller.getValue();
       }
     }
+    writeAccelSensitivity(controllers, this.accelSensitivity);
     return { controllers };
   }
 
@@ -604,6 +618,10 @@ export class InputsUi extends BaseUi {
           targets[key].setValue(value);
         }
       }
+      // Older presets omit Accel Sensitivity. Restore the lab default so a
+      // leftover slider cannot stick, then JS/Rust gravity and the board HAL
+      // both see the same gain.
+      this.applyAccelSensitivity(readAccelSensitivity(controllers));
     } finally {
       this._applyingPreset = false;
     }

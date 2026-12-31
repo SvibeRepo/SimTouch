@@ -5,8 +5,8 @@ export class ImuData {
     this.accelY = 0;
     this.accelZ = 0;
 
-    // Sensitivity multiplier
-    this.accelSensitivity = 5.0;
+    // Sensitivity multiplier. Matches the Inputs slider default.
+    this.accelSensitivity = 1.0;
 
     // Calibration offsets
     this.accelOffsetX = 0;

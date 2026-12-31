@@ -544,6 +544,9 @@ export class MasterPresetHandler extends PresetBaseHandler {
     }
     // Store files and older saves omit Inputs. IMU stays off unless the preset says on.
     if (controllers["Enable IMU"] === undefined) controllers["Enable IMU"] = false;
+    // Older files omit Accel Sensitivity. Restore the lab default so a leftover
+    // slider cannot stick across looks.
+    if (controllers["Accel Sensitivity"] === undefined) controllers["Accel Sensitivity"] = 1;
     try {
       if (this.db) console.log("Applying preset to inputsUi");
       return inputsUi.setData({ ...raw, controllers }) !== false;
